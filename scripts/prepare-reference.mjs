@@ -44,4 +44,6 @@ for (const [rel,buffer] of entries) {
     fs.writeFileSync(dest,result.html); iconCount+=result.count;
   } else fs.writeFileSync(dest,buffer);
 }
+const responsiveCss=fs.readFileSync(path.resolve('app/responsive.css'),'utf8');
+fs.appendFileSync(path.join(target,'preview.css'),'\n'+responsiveCss);
 console.log('Prepared '+manifest.length+' read-only reference routes and '+entries.size+' files; replaced '+iconCount+' matching SVG icons with CoreUI.');

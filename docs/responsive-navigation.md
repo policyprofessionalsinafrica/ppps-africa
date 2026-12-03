@@ -1,0 +1,3 @@
+# Responsive navigation
+
+Native Next.js desktop dropdowns open on mouse hover or click, support keyboard focus and Escape, and close when focus leaves. Mobile and touch devices use native details disclosures with scrolling panels. The read-only imported HTML keeps its original hover menus; shared CSS removes the pointer gap and enables a mobile disclosure at tablet widths and on coarse-pointer devices. The original HTML and image assets remain local. The two partner logos are also committed directly under public/assets/partners. The full reference archive is a separate required upload if it is not already in the repo.
