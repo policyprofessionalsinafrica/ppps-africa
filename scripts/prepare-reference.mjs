@@ -3,6 +3,7 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import {replaceReferenceIcons} from './reference-icons.mjs';
 import {updateReferenceFooter} from './reference-footer.mjs';
+import {completePage,completedPaths} from './complete-pages.mjs';
 
 const archive = path.resolve('ppps-reference.tar.gz');
 const target = path.resolve('public/ppps-reference');
@@ -55,20 +56,24 @@ for(const route of manifest){
 }
 fs.rmSync(target,{recursive:true,force:true});
 let iconCount=0;
+const shellRoute=manifest.find(r=>r.source==='/conference/2027/register');
+const shell=entries.get(shellRoute.destination.slice('/ppps-reference/'.length)).toString('utf8');
 for (const [rel,buffer] of entries) {
   const dest = path.join(target,rel);
   fs.mkdirSync(path.dirname(dest),{recursive:true});
   if(rel.startsWith('pages/') && rel.endsWith('.html')) {
-    const local=buffer.toString('utf8').replace(/\b(href|src|action|poster)\s*=\s*(["'])(?:https?:)?\/\/(?:www\.)?pppsk\.org(?=\/|[?#]|["'])([^"']*)\2/gi,(_all,attr,quote,rest)=>{let url=rest||'/';if(url==='/.')url='/';if(url.startsWith('/.#'))url='/'+url.slice(2);if(url.startsWith('#')||url.startsWith('?'))url='/'+url;return attr+'='+quote+url+quote;});
+    const route=manifest.find(r=>r.destination==='/ppps-reference/'+rel)?.source;
+    const local=completePage(buffer.toString('utf8'),route,shell).replace(/\b(href|src|action|poster)\s*=\s*(["'])(?:https?:)?\/\/(?:www\.)?pppsk\.org(?=\/|[?#]|["'])([^"']*)\2/gi,(_all,attr,quote,rest)=>{let url=rest||'/';if(url==='/.')url='/';if(url.startsWith('/.#'))url='/'+url.slice(2);if(url.startsWith('#')||url.startsWith('?'))url='/'+url;return attr+'='+quote+url+quote;});
     const withAccountLinks=local.replace(/<div class="hidden xl:flex items-center gap-3">\s*<div class="w-44 h-9"><\/div>\s*<\/div>/g,'<div class="ppps-account-actions"><a class="ppps-login-link" href="/login">Login</a><a class="ppps-register-link" href="/register">Register</a></div>');
     const result=replaceReferenceIcons(withAccountLinks);
-    const route=manifest.find(r=>r.destination==='/ppps-reference/'+rel)?.source;
-    fs.writeFileSync(dest,updateReferenceFooter(result.html,route)); iconCount+=result.count;
+    const finished=updateReferenceFooter(result.html,route);
+    if(/Still\s+under\s*(?:<[^>]+>\s*)*construction|It remains pending migration\./i.test(finished))throw new Error('Construction notice remains at '+route);
+    fs.writeFileSync(dest,finished); iconCount+=result.count;
   } else fs.writeFileSync(dest,buffer);
 }
 const responsiveCss=fs.readFileSync(path.resolve('app/responsive.css'),'utf8');
 fs.appendFileSync(path.join(target,'preview.css'),'\n'+responsiveCss);
-const captured=manifest.filter(r=>r.status==='captured').length;
-const summary='Prepared '+manifest.length+' local reference routes ('+captured+' captured, '+(manifest.length-captured)+' incomplete), '+entries.size+' files, '+iconCount+' matching CoreUI icons. Original stylesheet preserved.';
+const rebuilt=manifest.filter(r=>completedPaths.has(r.source)).length;
+const summary='Prepared '+manifest.length+' local routes ('+rebuilt+' editorially completed or account entry pages), '+entries.size+' archive files, '+iconCount+' matching CoreUI icons. Original stylesheet preserved.';
 console.log(summary);
 if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
