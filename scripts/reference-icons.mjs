@@ -45,6 +45,5 @@ export function replaceReferenceIcons(html){
    const img='<img src="/icons/social/'+encodeURIComponent(match[1])+'" alt="" aria-hidden="true" width="22" height="22" style="display:inline-block;vertical-align:middle;object-fit:contain"/>';
    return '<a'+attrs+'>'+body.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/i,img)+'</a>';
  });
- const credit='<div style="padding:6px 12px;text-align:center;font-size:12px;color:inherit">Icons: <a href="https://coreui.io/icons/license/">CoreUI Icons Free</a> (CC BY 4.0; brand icons CC0).</div>';
- return {html:count?withSocial.replace(/<\/body>/i,credit+'</body>'):withSocial,count};
+ return {html:withSocial,count};
 }

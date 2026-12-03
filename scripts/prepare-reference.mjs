@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import {replaceReferenceIcons} from './reference-icons.mjs';
+import {updateReferenceFooter} from './reference-footer.mjs';
 
 const archive = path.resolve('ppps-reference.tar.gz');
 const target = path.resolve('public/ppps-reference');
@@ -61,7 +62,8 @@ for (const [rel,buffer] of entries) {
     const local=buffer.toString('utf8').replace(/\b(href|src|action|poster)\s*=\s*(["'])(?:https?:)?\/\/(?:www\.)?pppsk\.org(?=\/|[?#]|["'])([^"']*)\2/gi,(_all,attr,quote,rest)=>{let url=rest||'/';if(url==='/.')url='/';if(url.startsWith('/.#'))url='/'+url.slice(2);if(url.startsWith('#')||url.startsWith('?'))url='/'+url;return attr+'='+quote+url+quote;});
     const withAccountLinks=local.replace(/<div class="hidden xl:flex items-center gap-3">\s*<div class="w-44 h-9"><\/div>\s*<\/div>/g,'<div class="ppps-account-actions"><a class="ppps-login-link" href="/login">Login</a><a class="ppps-register-link" href="/register">Register</a></div>');
     const result=replaceReferenceIcons(withAccountLinks);
-    fs.writeFileSync(dest,result.html); iconCount+=result.count;
+    const route=manifest.find(r=>r.destination==='/ppps-reference/'+rel)?.source;
+    fs.writeFileSync(dest,updateReferenceFooter(result.html,route)); iconCount+=result.count;
   } else fs.writeFileSync(dest,buffer);
 }
 const responsiveCss=fs.readFileSync(path.resolve('app/responsive.css'),'utf8');

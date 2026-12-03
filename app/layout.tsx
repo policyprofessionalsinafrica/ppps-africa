@@ -33,6 +33,6 @@ export default function RootLayout({children}:Readonly<{children:React.ReactNode
  <FooterLinks title="Quick links" links={ [['Membership Plans','/plans'],['Conferences & Events','/events'],['Initiatives','/initiatives'],['News','/news'],['Careers','/get-involved/opportunities'],['FAQ','/contact']] }/>
  <FooterLinks title="Social links" links={ [['Facebook','https://www.facebook.com/profile.php?id=61593749492886'],['𝕏 @PPPSKenya','https://x.com/PPPSKenya'],['@ppps_kenya','https://www.instagram.com/ppps_kenya'],['@pppsk70','https://www.tiktok.com/@pppsk70']] }/>
  <div><h3>Contact Info</h3><p><CoreIcon name="phone" size={16}/> Give Us A Call<br/>PHONE: <a href="tel:+254716390404">+254 716 390 404</a><br/>MOBILE: <a href="tel:+254737971639">+254 737 971 639</a></p><p><CoreIcon name="mail" size={16}/> Reach us via email<br/><a href="mailto:info@pppsk.org">info@pppsk.org</a></p></div></div>
- <div className="ref-wrap ref-footer-bottom"><span>Copyright © 2026 PPPSK · Migration preview · <a href="https://coreui.io/icons/license/">Icons: CoreUI</a></span><div><Link href={'/terms'}>Terms &amp; Conditions</Link><Link href={'/privacy'}>Privacy Policy</Link><Link href="/contact">Contact Us</Link></div></div>
+ <div className="ref-wrap ref-footer-bottom"><span>Copyright © 2026 PPPSK · Migration preview</span><div><Link href={'/terms'}>Terms &amp; Conditions</Link><Link href={'/privacy'}>Privacy Policy</Link><Link href="/contact">Contact Us</Link></div></div>
  </footer>
  </body></html>;}

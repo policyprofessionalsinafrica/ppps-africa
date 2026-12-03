@@ -10,3 +10,5 @@ Attribution: CoreUI / creativeLabs, https://github.com/coreui/coreui-icons — f
 Tabler Flags (MIT, copyright Paweł Kuna) are stored in public/icons/flags with the upstream license. Kenya, Uganda, Tanzania, Rwanda and African Union SVGs are available; use CountryFlag for native pages. The Kenya flag accompanies the verified Nairobi conference venue. No nationality is inferred from a person's name.
 
 Requested social collection: https://github.com/gauravghongde/social-icons (no reuse license was found in the repository). Do not copy its artwork without permission. The SocialIcon component and reference importer support permission-cleared local SVGs from that collection under public/icons/social (Facebook.svg, Instagram.svg, Tik Tok.svg, WhatsApp.svg); otherwise CoreUI brand icons remain the fallback. Social links and text labels remain intact. No external image CDN is required.
+
+Public attribution is maintained at `/credits`, linked from the imported terms page, rather than as a visible footer credit. The license notices and documentation remain intact.
