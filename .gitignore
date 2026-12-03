@@ -17,3 +17,5 @@ backups/
 backup-inventory.json
 migration-private/
 .DS_Store
+
+!supabase/migrations/*.sql
