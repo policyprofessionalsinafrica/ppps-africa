@@ -39,7 +39,8 @@ for (const [rel,buffer] of entries) {
   const dest = path.join(target,rel);
   fs.mkdirSync(path.dirname(dest),{recursive:true});
   if(rel.startsWith('pages/') && rel.endsWith('.html')) {
-    const result=replaceReferenceIcons(buffer.toString('utf8'));
+    const local=buffer.toString('utf8').replace(/\b(href|src|action|poster)\s*=\s*(["'])(?:https?:)?\/\/(?:www\.)?pppsk\.org(?=\/|[?#]|["'])([^"']*)\2/gi,(_all,attr,quote,rest)=>{let url=rest||'/';if(url==='/.')url='/';if(url.startsWith('/.#'))url='/'+url.slice(2);if(url.startsWith('#')||url.startsWith('?'))url='/'+url;return attr+'='+quote+url+quote;});
+    const result=replaceReferenceIcons(local);
     fs.writeFileSync(dest,result.html); iconCount+=result.count;
   } else fs.writeFileSync(dest,buffer);
 }

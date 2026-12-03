@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-const originals = {pppsklogo:'pppsklogo.png',heroimage:'heroimage.png',building:'building.png',books:'books.png',compass:'compass.png',servicesbg:'servicesbg.png',greenbg:'greenbg.png',Obreal:'Obreal.jpeg'} as const;
-export function asset(name:keyof typeof originals):string {
-  const file = name+'.webp';
-  return existsSync(path.join(process.cwd(),'public','assets','images',file)) ? '/assets/images/'+file : 'https://pppsk.org/assets/images/'+originals[name];
+const names=['pppsklogo','heroimage','building','books','compass','servicesbg','greenbg','Obreal'] as const;
+export function asset(name:typeof names[number]):string {
+  for (const directory of ['assets/images','ppps-reference/assets/home']) {
+    const file=directory+'/'+name+'.webp';
+    if(existsSync(path.join(process.cwd(),'public',file)))return '/'+file;
+  }
+  return '/assets/preview-image.svg';
 }
