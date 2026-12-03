@@ -7,7 +7,8 @@ const partners=[
 ] as const;
 export function PartnerLogos(){
  return <div className="partner-logo-grid">{partners.map(p=>{
-   const local='ppps-reference/assets/partners/'+p.file;
+   const archived='ppps-reference/assets/partners/'+p.file;
+   const local=existsSync(path.join(process.cwd(),'public',archived))?archived:'assets/partners/'+p.file;
    const ready=existsSync(path.join(process.cwd(),'public',local));
    return <Link className="partner-logo-card" href={p.href} key={p.name}>
     {ready&&<img src={'/'+local} alt={p.name} width={200} height={112} loading="lazy"/>}
