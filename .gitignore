@@ -19,3 +19,6 @@ migration-private/
 .DS_Store
 
 !supabase/migrations/*.sql
+
+!/ppps-reference.tar.gz
+/public/ppps-reference/
