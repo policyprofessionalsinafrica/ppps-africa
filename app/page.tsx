@@ -1,45 +1,39 @@
 import Link from 'next/link';
+import {asset} from './home-assets';
 
-const services = [
-  {title:'Capacity Building & Training',description:'Develop practical policy skills through professional learning and workshops.',href:'/capacity-building-training',icon:'training'},
-  {title:'Research & Knowledge Hub',description:'Explore policy analysis, research findings and resources for informed decisions.',href:'/policy-research-analysis',icon:'research'},
-  {title:'Advocacy & Engagement',description:'Encourage constructive dialogue and participation in public policy.',href:'/advocacy-public-engagement',icon:'dialogue'},
-  {title:'Networking & Events',description:'Meet fellow professionals through conferences, forums and roundtables.',href:'/events-2',icon:'network'}
+const initiatives=[
+ ['Youth & Emerging Leaders','Mentorship, hands-on labs, competitions and scholarships to nurture young policy professionals.'],
+ ['Policy Research & Analysis','Actionable research and policy briefs that support evidence-based decisions across sectors.'],
+ ['Capacity Building & Training','Workshops, expert masterclasses, simulations and professional certification.'],
+ ['Advocacy & Public Engagement','Public forums, awareness campaigns and policy submissions to encourage inclusive policymaking.']
 ];
 
-function ServiceIcon({name}:{name:string}) {
-  return <svg width="38" height="38" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {name==='training'?<><path d="m4 17 20-10 20 10-20 10L4 17Z"/><path d="M13 22v12c7 7 15 7 22 0V22M44 17v15"/></>:name==='research'?<><path d="M10 7h20l8 8v26H10zM30 7v9h8M16 23h16M16 29h16M16 35h10"/></>:name==='dialogue'?<><path d="M5 9h29v20H17L7 36v-7H5zM38 18h5v19h-8l-6 5v-8"/><path d="M12 16h15M12 22h10"/></>:<><circle cx="24" cy="10" r="5"/><circle cx="10" cy="33" r="5"/><circle cx="38" cy="33" r="5"/><path d="m21 15-8 13m14-13 8 13M15 33h18"/></>}
-  </svg>;
-}
-
 export default function Home(){
-  return <>
-    <section className="home-hero">
-      <div className="hero-pattern" aria-hidden="true"/>
-      <div className="wrap home-hero-grid">
-        <div className="hero-copy">
-          <p className="eyebrow hero-kicker">Public Policy Professionals Society</p>
-          <h1>Shaping better policy.<br/><span>Inspiring progress.</span></h1>
-          <p className="lead">Connect with Kenya’s public policy community and help build a sustainable future through evidence, expertise and collaboration.</p>
-          <div className="actions"><Link className="button" href="/membership-plans">Become a Member <span aria-hidden="true">→</span></Link><Link className="button secondary" href="/events-2">Explore Our Events</Link></div>
-        </div>
-        <div className="purpose-panel">
-          <article><span className="purpose-index">01</span><div><h2>Our Mission</h2><p>Strengthen the policy profession through ethical practice, research, learning, dialogue and partnerships that support inclusive outcomes.</p></div></article>
-          <article><span className="purpose-index">02</span><div><h2>Our Vision</h2><p>Be a leading centre for excellence, integrity and innovation in public policy and governance.</p></div></article>
-        </div>
-      </div>
-    </section>
-    <section className="wrap section services-section" id="what-we-do">
-      <div className="section-intro"><div><p className="eyebrow">What we do</p><h2>Empowering Kenya’s<br className="desktop-break"/> policy professionals</h2></div><p>We bring together practitioners, academics, researchers and students to advance the public policy ecosystem through shared knowledge, professional development and engagement.</p></div>
-      <div className="service-grid">{services.map(s=><article className="service-card" key={s.title}><div className="service-icon"><ServiceIcon name={s.icon}/></div><h3>{s.title}</h3><p>{s.description}</p><Link className="more" href={s.href}>Learn more <span aria-hidden="true">→</span></Link></article>)}</div>
-      <div className="center-action"><Link className="button dark" href="/initiatives">View More Services <span aria-hidden="true">→</span></Link></div>
-    </section>
-    <section className="events-section" id="events"><div className="wrap section">
-      <div className="section-heading"><div><p className="eyebrow">Conferences & events</p><h2>Events & conferences</h2></div><Link className="more" href="/events-2">View all events →</Link></div>
-      <p className="muted">Explore professional gatherings. New dates will be added when confirmed.</p>
-      <article className="event-card"><div className="event-date"><span>OCT</span><strong>26</strong><span>2026</span></div><div className="event-details"><span className="event-status">Past event · 26–30 October 2026</span><h3>International Conference on Public Policy & Innovation</h3><p>Kenyatta International Convention Centre, Nairobi</p><p className="event-organizer">Organized by the Public Policy Professionals Society of Kenya</p></div><Link className="button dark" href="/events-2">Explore Events →</Link></article>
-    </div></section>
-    <section className="membership-section"><div className="wrap membership-inner"><div><p className="eyebrow">Membership</p><h2>Join a community of policy leaders</h2><p>Build your professional network, exchange ideas and contribute to the future of public policy.</p></div><Link className="button" href="/membership-plans">Join Now →</Link></div></section>
-  </>;
+ return <div className="reference-home">
+  <section className="ref-hero" style={{backgroundImage:'url("'+asset('heroimage')+'")'}}>
+   <img className="ref-hero-logo" src={asset('pppsklogo')} alt="Public Policy Professionals Society of Kenya" width={260} height={260}/>
+   <div className="ref-hero-copy"><h1>Shaping Policies, Inspiring Progress.</h1><p>Join Kenya’s premier network of public policy professionals driving evidence-based solutions for sustainable development.</p></div>
+  </section>
+  <section className="ref-purpose">
+   <div className="ref-purpose-bg" style={{backgroundImage:'url("'+asset('building')+'")'}}/>
+   <div className="ref-wide ref-purpose-grid"><h2>Our <br/>Mission <br/>&amp; <br/>Vision</h2>
+    <div className="ref-purpose-cards">
+     <article className="ref-mission"><div><h3>Mission</h3><p>To promote professional growth, ethical standards, and best practices in public policy through research, dialogue, capacity building, and strategic partnerships, contributing to effective and inclusive policy outcomes.</p></div><img src={asset('books')} alt="Books on a desk" width={1063} height={536} loading="lazy"/></article>
+     <article className="ref-vision" style={{backgroundImage:'linear-gradient(#f3f0e680,#f3f0e680),url("'+asset('compass')+'")'}}><h3>Vision</h3><p>A leading global hub for excellence, innovation, and integrity in public policy and governance.</p></article>
+    </div>
+   </div>
+  </section>
+  <section id="about" className="ref-about"><div className="ref-wrap ref-about-grid">
+    <div><h2>About Us &amp;<br/> partnership</h2><img className="ref-seal" src={asset('pppsklogo')} alt="" width={224} height={224} loading="lazy"/></div>
+    <div><h3>Who are we?</h3><p>The Public Policy Professionals Society of Kenya brings together policy practitioners, academics, researchers and students to strengthen Kenya’s public policy ecosystem. Through training, research, advocacy and networking, the Society empowers professionals to influence positive change nationally and regionally.</p>
+     <h3>Why partner with us?</h3><p>By partnering with PPPSK during our International Public Policy Conference, your organization can support public policy in Kenya and beyond. Your support will help us to:</p>
+     <ul><li>Train future public policy leaders</li><li>Support fair and open policy-making</li><li>Use research to guide smart changes</li><li>Host important events with experts from Kenya and other countries</li></ul>
+    </div>
+   </div></section>
+  <section className="ref-partners"><h2>Our Current Partners</h2><a href="https://obreal.org/" target="_blank" rel="noopener noreferrer"><img src={asset('Obreal')} alt="Obreal" width={160} height={80} loading="lazy"/></a></section>
+  <section id="initiatives" className="ref-initiatives">
+    <div className="ref-init-left" style={{backgroundImage:'url("'+asset('servicesbg')+'")'}}><div><h2>Initiatives</h2><div className="ref-init-grid">{initiatives.map(([title,description])=><article key={title}><h3>{title}</h3><p>{description}</p></article>)}</div><div className="ref-cta"><Link href="/initiatives">Learn More</Link><Link href="/membership-plans">View Membership Plans</Link></div></div></div>
+    <div className="ref-init-right" style={{backgroundImage:'linear-gradient(#16382465,#16382465),url("'+asset('greenbg')+'")'}}><div><h2>Driving Kenya’s policy agenda forward</h2><p>The Society runs targeted initiatives that develop leadership, advance evidence-based research, drive inclusive advocacy and connect Kenya’s policy community across sectors and borders.</p></div></div>
+  </section>
+ </div>;
 }
