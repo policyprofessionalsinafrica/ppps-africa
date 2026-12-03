@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import {replaceReferenceIcons} from './reference-icons.mjs';
 import {updateReferenceFooter} from './reference-footer.mjs';
 import {completePage,completedPaths} from './complete-pages.mjs';
+import {createImageOptimizer} from './optimize-images.mjs';
 
 const archive = path.resolve('ppps-reference.tar.gz');
 const target = path.resolve('public/ppps-reference');
@@ -56,6 +57,7 @@ for(const route of manifest){
 }
 fs.rmSync(target,{recursive:true,force:true});
 let iconCount=0;
+const optimizer=await createImageOptimizer(entries,target);
 const shellRoute=manifest.find(r=>r.source==='/conference/2027/register');
 const shell=entries.get(shellRoute.destination.slice('/ppps-reference/'.length)).toString('utf8');
 for (const [rel,buffer] of entries) {
@@ -68,7 +70,7 @@ for (const [rel,buffer] of entries) {
     const result=replaceReferenceIcons(withAccountLinks);
     const finished=updateReferenceFooter(result.html,route);
     if(/Still\s+under\s*(?:<[^>]+>\s*)*construction|It remains pending migration\./i.test(finished))throw new Error('Construction notice remains at '+route);
-    fs.writeFileSync(dest,finished); iconCount+=result.count;
+    fs.writeFileSync(dest,await optimizer.transform(finished,route)); iconCount+=result.count;
   } else fs.writeFileSync(dest,buffer);
 }
 const responsiveCss=fs.readFileSync(path.resolve('app/responsive.css'),'utf8');
@@ -76,4 +78,7 @@ fs.appendFileSync(path.join(target,'preview.css'),'\n'+responsiveCss);
 const rebuilt=manifest.filter(r=>completedPaths.has(r.source)).length;
 const summary='Prepared '+manifest.length+' local routes ('+rebuilt+' editorially completed or account entry pages), '+entries.size+' archive files, '+iconCount+' matching CoreUI icons. Original stylesheet preserved.';
 console.log(summary);
+const imageStats=optimizer.stats();
+console.log('Image optimization: '+JSON.stringify(imageStats));
+if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\nImage optimization: '+JSON.stringify(imageStats)+'\n');
 if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');

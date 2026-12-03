@@ -15,7 +15,7 @@ const nextConfig = {
   },
   async headers() {
     const headers=[{key:'X-Robots-Tag',value:'noindex, nofollow'},{key:'Content-Security-Policy',value:policy},{key:'Referrer-Policy',value:'no-referrer'}];
-    return routes.length ? [...routes.map(({source})=>({source,headers})),{source:'/ppps-reference/:path*',headers}] : [];
+    return routes.length ? [...routes.map(({source})=>({source,headers})),{source:'/ppps-reference/:path*',headers},{source:'/ppps-reference/optimized/:file',headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}]},{source:'/ppps-reference/assets/:path*',headers:[{key:'Cache-Control',value:'public, max-age=86400, stale-while-revalidate=604800'}]}] : [];
   }
 };
 export default nextConfig;
