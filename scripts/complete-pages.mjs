@@ -82,7 +82,7 @@ export function completePage(html,route,shell){
  if(p){
    // The original shell preserves the recovered header, footer and CSS.
    let original=/<main\b/i.test(html)&&/<nav\b/i.test(html)?html:shell;
-   const main=/<main\b[^>]*>[\s\S]*?<\/main>/i;
+   const main=/<main\b[^>]*>[\s\S]*<\/main>/i;
    if(!main.test(original))throw new Error('No main shell for '+route);
    const oldMain=original.match(main)[0];
    const academyFooter=route.startsWith('/academy/')?oldMain.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/i)?.[0]||'':'';
