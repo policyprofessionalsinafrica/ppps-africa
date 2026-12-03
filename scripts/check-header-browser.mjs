@@ -3,7 +3,7 @@ const browser=await chromium.launch({headless:true});
 try{
 for(const width of [320,390,768,1024,1280,1440,1782]){
  const page=await browser.newPage({viewport:{width,height:900}});
- for(const route of ['/','/academy','/conference/2027','/conference','/conference-register','/login','/register','/terms','/privacy']){
+ for(const route of ['/','/academy','/conference/2027','/conference','/conference-register','/events','/login','/register','/terms','/privacy']){
   await page.goto('http://127.0.0.1:3100'+route,{waitUntil:'load'});
   const result=await page.evaluate(()=>{
    const h=document.querySelector('.ppps-shared-header'),bar=h.querySelector('.ppps-shared-bar'),nav=h.querySelector('.ppps-shared-desktop'),mobile=h.querySelector('.ppps-shared-mobile'),sub=h.querySelector('.ppps-shared-submenu'),ticker=h.querySelector('.ppps-shared-ticker');

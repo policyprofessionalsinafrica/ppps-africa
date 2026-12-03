@@ -6,7 +6,7 @@ import {PartnerLogos} from '../partner-logos';
 
 type Props={params:Promise<{section:string[]}>};
 export const dynamicParams=false;
-export function generateStaticParams(){return localPages.filter(p=>!['login','register','privacy','terms','conference','conference/2027/register'].includes(p.slug)).map(p=>({section:p.slug.split('/')}));}
+export function generateStaticParams(){return localPages.filter(p=>!['login','register','privacy','terms','conference','conference/2027/register','events'].includes(p.slug)).map(p=>({section:p.slug.split('/')}));}
 export async function generateMetadata({params}:Props):Promise<Metadata>{const {section}=await params;const p=localPages.find(x=>x.slug===section.join('/'));return {title:p?.title??'Page not found'};}
 export default async function LocalPage({params}:Props){
  const {section}=await params;const slug=section.join('/');const p=localPages.find(x=>x.slug===slug);if(!p)notFound();
