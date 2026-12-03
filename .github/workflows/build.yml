@@ -34,3 +34,4 @@ jobs:
           npm run test:pages || { cat /tmp/ppps-server.log; exit 1; }
           npx playwright install --with-deps chromium
           node scripts/check-header-browser.mjs
+          node scripts/check-register-scroll.mjs
