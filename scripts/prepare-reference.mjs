@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import {replaceReferenceIcons} from './reference-icons.mjs';
 
 const archive = path.resolve('ppps-reference.tar.gz');
 const target = path.resolve('public/ppps-reference');
@@ -33,9 +34,13 @@ for (const route of manifest) {
   if (!/^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*)?$/.test(route.source) || typeof route.destination !== 'string' || !route.destination.startsWith('/ppps-reference/pages/') || !entries.has(route.destination.slice('/ppps-reference/'.length))) throw new Error('Invalid reference route');
 }
 fs.rmSync(target,{recursive:true,force:true});
+let iconCount=0;
 for (const [rel,buffer] of entries) {
   const dest = path.join(target,rel);
   fs.mkdirSync(path.dirname(dest),{recursive:true});
-  fs.writeFileSync(dest,buffer);
+  if(rel.startsWith('pages/') && rel.endsWith('.html')) {
+    const result=replaceReferenceIcons(buffer.toString('utf8'));
+    fs.writeFileSync(dest,result.html); iconCount+=result.count;
+  } else fs.writeFileSync(dest,buffer);
 }
-console.log('Prepared '+manifest.length+' read-only reference routes and '+entries.size+' files.');
+console.log('Prepared '+manifest.length+' read-only reference routes and '+entries.size+' files; replaced '+iconCount+' matching SVG icons with CoreUI.');
