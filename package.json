@@ -24,6 +24,7 @@
     "typescript": "^5.9.3",
     "@types/node": "^22",
     "@types/react": "^19",
-    "@types/react-dom": "^19"
+    "@types/react-dom": "^19",
+    "playwright": "^1.56.0"
   }
 }

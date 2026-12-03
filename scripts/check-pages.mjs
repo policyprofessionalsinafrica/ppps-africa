@@ -11,6 +11,7 @@ const shared=fs.readFileSync('public/ppps-reference/shared-header.html','utf8');
 for(const {source} of [...routes,{source:'/credits'}]){
  const response=await fetch(base+source);
  const html=await response.text();
+ if(!['/login','/register','/privacy','/terms','/credits'].includes(source)&&!html.includes('id="ppps-critical-header"'))bad.push(source+' missing critical header CSS');
  const header=html.match(/<header\b[^>]*data-ppps-header="v1"[^>]*>[\s\S]*?<\/header>/i)?.[0];
  if(header!==shared||!header?.includes('href="/register">Become a Member</a>'))bad.push(source+' shared header mismatch');
  if(!response.ok||forbidden.test(html)||!/<h1\b/i.test(html)&&!/<h2\b/i.test(html)&&source!=='/conference')bad.push(source+' status '+response.status+' or incomplete content');

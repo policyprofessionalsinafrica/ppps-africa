@@ -59,6 +59,8 @@ for(const route of manifest){
 fs.rmSync(target,{recursive:true,force:true});
 let iconCount=0;
 const optimizer=await createImageOptimizer(entries,target);
+const headerCss=fs.readFileSync(path.resolve('app/shared-header.css'),'utf8');
+const responsiveCss=fs.readFileSync(path.resolve('app/responsive.css'),'utf8');
 const sharedHeader=await optimizer.transform(renderSharedHeader(),'/shared-header');
 fs.writeFileSync(path.join(target,'shared-header.html'),sharedHeader);
 const shellRoute=manifest.find(r=>r.source==='/conference/2027/register');
@@ -73,10 +75,11 @@ for (const [rel,buffer] of entries) {
     const result=replaceReferenceIcons(withAccountLinks);
     const finished=updateReferenceFooter(result.html,route);
     if(/Still\s+under\s*(?:<[^>]+>\s*)*construction|It remains pending migration\./i.test(finished))throw new Error('Construction notice remains at '+route);
-    fs.writeFileSync(dest,await optimizer.transform(finished,route)); iconCount+=result.count;
+    if(!/<\/head>/i.test(finished))throw new Error('Missing document head at '+route);
+    const styled=finished.replace(/<\/head>/i,'<style id="ppps-critical-header">'+headerCss+'</style><style id="ppps-responsive-overrides">'+responsiveCss+'</style></head>');
+    fs.writeFileSync(dest,await optimizer.transform(styled,route)); iconCount+=result.count;
   } else fs.writeFileSync(dest,buffer);
 }
-const responsiveCss=fs.readFileSync(path.resolve('app/responsive.css'),'utf8');
 fs.appendFileSync(path.join(target,'preview.css'),'\n'+responsiveCss+'\n'+fs.readFileSync(path.resolve('app/shared-header.css'),'utf8'));
 const rebuilt=manifest.filter(r=>completedPaths.has(r.source)).length;
 const summary='Prepared '+manifest.length+' local routes ('+rebuilt+' editorially completed or account entry pages), '+entries.size+' archive files, '+iconCount+' matching CoreUI icons. Original stylesheet preserved.';

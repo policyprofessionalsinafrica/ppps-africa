@@ -42,3 +42,8 @@
 @media(max-width:1279px),(hover:none),(pointer:coarse){.ppps-shared-desktop{display:none}.ppps-shared-mobile{display:block}.ppps-shared-account{margin-left:auto}.ppps-shared-bar{gap:8px}.ppps-shared-account a{min-height:44px}}
 @media(max-width:480px){.ppps-shared-logo img{width:55px;height:55px}.ppps-shared-bar{padding-inline:10px;gap:5px}.ppps-shared-account{gap:5px}.ppps-shared-account a{padding:8px 7px;font-size:10px;letter-spacing:0}.ppps-shared-account svg{display:none}.ppps-shared-ticker{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.ppps-shared-track{animation:none}.ppps-shared-ticker{overflow-x:auto}}
+
+/* Explicit reset against the captured Tailwind base styles. */
+.ppps-shared-header .ppps-shared-bar{display:flex;flex-direction:row}.ppps-shared-header svg{display:inline-block;vertical-align:middle}.ppps-shared-header .ppps-shared-ticker-copy{display:flex}.ppps-shared-header .ppps-shared-mobile:not([open])>.ppps-shared-mobile-panel{display:none}.ppps-shared-header .ppps-shared-mobile-panel details:not([open])>div{display:none}
+@media(min-width:1280px) and (hover:hover) and (pointer:fine){.ppps-shared-header .ppps-shared-desktop{display:flex}.ppps-shared-header .ppps-shared-mobile{display:none}}
+@media(max-width:1279px),(hover:none),(pointer:coarse){.ppps-shared-header .ppps-shared-desktop{display:none}.ppps-shared-header .ppps-shared-mobile{display:block}}

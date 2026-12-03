@@ -32,3 +32,5 @@ jobs:
           server=$!
           trap 'kill $server 2>/dev/null || true' EXIT
           npm run test:pages || { cat /tmp/ppps-server.log; exit 1; }
+          npx playwright install --with-deps chromium
+          node scripts/check-header-browser.mjs
