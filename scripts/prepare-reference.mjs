@@ -5,6 +5,7 @@ import {replaceReferenceIcons} from './reference-icons.mjs';
 import {updateReferenceFooter} from './reference-footer.mjs';
 import {completePage,completedPaths} from './complete-pages.mjs';
 import {createImageOptimizer} from './optimize-images.mjs';
+import {renderSharedHeader,replaceSharedHeader} from './shared-header.mjs';
 
 const archive = path.resolve('ppps-reference.tar.gz');
 const target = path.resolve('public/ppps-reference');
@@ -58,6 +59,8 @@ for(const route of manifest){
 fs.rmSync(target,{recursive:true,force:true});
 let iconCount=0;
 const optimizer=await createImageOptimizer(entries,target);
+const sharedHeader=await optimizer.transform(renderSharedHeader(),'/shared-header');
+fs.writeFileSync(path.join(target,'shared-header.html'),sharedHeader);
 const shellRoute=manifest.find(r=>r.source==='/conference/2027/register');
 const shell=entries.get(shellRoute.destination.slice('/ppps-reference/'.length)).toString('utf8');
 for (const [rel,buffer] of entries) {
@@ -66,7 +69,7 @@ for (const [rel,buffer] of entries) {
   if(rel.startsWith('pages/') && rel.endsWith('.html')) {
     const route=manifest.find(r=>r.destination==='/ppps-reference/'+rel)?.source;
     const local=completePage(buffer.toString('utf8'),route,shell).replace(/\b(href|src|action|poster)\s*=\s*(["'])(?:https?:)?\/\/(?:www\.)?pppsk\.org(?=\/|[?#]|["'])([^"']*)\2/gi,(_all,attr,quote,rest)=>{let url=rest||'/';if(url==='/.')url='/';if(url.startsWith('/.#'))url='/'+url.slice(2);if(url.startsWith('#')||url.startsWith('?'))url='/'+url;return attr+'='+quote+url+quote;});
-    const withAccountLinks=local.replace(/<div class="hidden xl:flex items-center gap-3">\s*<div class="w-44 h-9"><\/div>\s*<\/div>/g,'<div class="ppps-account-actions"><a class="ppps-login-link" href="/login">Login</a><a class="ppps-register-link" href="/register">Register</a></div>');
+    const withAccountLinks=replaceSharedHeader(local,sharedHeader);
     const result=replaceReferenceIcons(withAccountLinks);
     const finished=updateReferenceFooter(result.html,route);
     if(/Still\s+under\s*(?:<[^>]+>\s*)*construction|It remains pending migration\./i.test(finished))throw new Error('Construction notice remains at '+route);
@@ -74,7 +77,7 @@ for (const [rel,buffer] of entries) {
   } else fs.writeFileSync(dest,buffer);
 }
 const responsiveCss=fs.readFileSync(path.resolve('app/responsive.css'),'utf8');
-fs.appendFileSync(path.join(target,'preview.css'),'\n'+responsiveCss);
+fs.appendFileSync(path.join(target,'preview.css'),'\n'+responsiveCss+'\n'+fs.readFileSync(path.resolve('app/shared-header.css'),'utf8'));
 const rebuilt=manifest.filter(r=>completedPaths.has(r.source)).length;
 const summary='Prepared '+manifest.length+' local routes ('+rebuilt+' editorially completed or account entry pages), '+entries.size+' archive files, '+iconCount+' matching CoreUI icons. Original stylesheet preserved.';
 console.log(summary);

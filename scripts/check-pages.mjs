@@ -7,9 +7,12 @@ for(let i=0;i<40;i++){try{const r=await fetch(base+'/');if(r.ok){ready=true;brea
 if(!ready)throw new Error('Server did not start');
 const bad=[];
 const forbidden=/Still\s+under\s*(?:<[^>]+>\s*)*construction|It remains pending migration\./i;
-for(const {source} of routes){
+const shared=fs.readFileSync('public/ppps-reference/shared-header.html','utf8');
+for(const {source} of [...routes,{source:'/credits'}]){
  const response=await fetch(base+source);
  const html=await response.text();
+ const header=html.match(/<header\b[^>]*data-ppps-header="v1"[^>]*>[\s\S]*?<\/header>/i)?.[0];
+ if(header!==shared||!header?.includes('href="/register">Become a Member</a>'))bad.push(source+' shared header mismatch');
  if(!response.ok||forbidden.test(html)||!/<h1\b/i.test(html)&&!/<h2\b/i.test(html)&&source!=='/conference')bad.push(source+' status '+response.status+' or incomplete content');
  // The main requirement is that every public page is served locally, not redirected to the old website.
  if(new URL(response.url).origin!==new URL(base).origin)bad.push(source+' redirected externally');

@@ -1,0 +1,3 @@
+# Shared navigation
+
+The header is generated once from scripts/shared-header.mjs and reused on the 51 recovered routes and native pages. The supplied screenshot and saved Next.js HTML are the visual reference; the retrieved public source was an older version. Header styles are isolated in app/shared-header.css. The Become a Member button always links to local /register. On desktop, dropdowns open on pointer hover and keyboard focus; on touch devices, the disclosure menu expands on tap. The white navigation and green announcement ticker are consistent. CI compares the served header markup against the shared build output on each public route, including credits. No additional client JavaScript or remote image dependency was added.
