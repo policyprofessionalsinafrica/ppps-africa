@@ -1,0 +1,5 @@
+import type {Metadata} from 'next';
+import Link from 'next/link';
+import {CoreIcon} from '../coreui-icon';
+export const metadata:Metadata={title:'Login'};
+export default function LoginPage(){return <section className="auth-screen auth-login"><div className="auth-card"><Link className="auth-back" href="/"><CoreIcon name="arrow" size={14}/> Back to Home</Link><h1>Welcome back</h1><p>Sign in to your PPPSK account.</p><p className="auth-notice" role="status">Account access is not active yet. These fields are a preview; no information is collected.</p><div className="auth-fields"><label>Email address<input type="email" placeholder="Email address" disabled autoComplete="username"/></label><label>Password<input type="password" placeholder="Password" disabled autoComplete="current-password"/></label><button className="auth-primary" disabled type="button">Login</button></div><p className="auth-bottom">Not yet a member? <Link href="/register">Register</Link></p><p className="auth-bottom">Need help? <Link href="/contact">Contact us</Link></p></div></section>}

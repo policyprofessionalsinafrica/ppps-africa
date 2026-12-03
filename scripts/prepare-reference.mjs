@@ -59,7 +59,8 @@ for (const [rel,buffer] of entries) {
   fs.mkdirSync(path.dirname(dest),{recursive:true});
   if(rel.startsWith('pages/') && rel.endsWith('.html')) {
     const local=buffer.toString('utf8').replace(/\b(href|src|action|poster)\s*=\s*(["'])(?:https?:)?\/\/(?:www\.)?pppsk\.org(?=\/|[?#]|["'])([^"']*)\2/gi,(_all,attr,quote,rest)=>{let url=rest||'/';if(url==='/.')url='/';if(url.startsWith('/.#'))url='/'+url.slice(2);if(url.startsWith('#')||url.startsWith('?'))url='/'+url;return attr+'='+quote+url+quote;});
-    const result=replaceReferenceIcons(local);
+    const withAccountLinks=local.replace(/<div class="hidden xl:flex items-center gap-3">\s*<div class="w-44 h-9"><\/div>\s*<\/div>/g,'<div class="ppps-account-actions"><a class="ppps-login-link" href="/login">Login</a><a class="ppps-register-link" href="/register">Register</a></div>');
+    const result=replaceReferenceIcons(withAccountLinks);
     fs.writeFileSync(dest,result.html); iconCount+=result.count;
   } else fs.writeFileSync(dest,buffer);
 }

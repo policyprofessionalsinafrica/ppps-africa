@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const manifestPath = path.join(process.cwd(),'public','ppps-reference','routes.json');
-const routes = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath,'utf8')) : [];
+const nativeAccountRoutes=new Set(['/login','/register']);
+const routes = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath,'utf8')).filter(r=>!nativeAccountRoutes.has(r.source)) : [];
 const aliases = {'/about-us':'/#about','/policy-research-analysis':'/initiatives#policy-research-analysis','/capacity-building-training':'/initiatives#capacity-building-training','/advocacy-public-engagement':'/initiatives#advocacy-public-engagement','/membership-plans':'/plans','/events-2':'/events','/about-journal':'/journal','/governance-and-secretariat':'/governance','/contact-us':'/contact','/privacy-policy':'/privacy','/terms-and-conditions':'/terms','/opportunities-at-pppsk':'/get-involved/opportunities'};
 const policy = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 const nextConfig = {
