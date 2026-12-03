@@ -35,3 +35,4 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/check-header-browser.mjs
           node scripts/check-register-scroll.mjs
+          node scripts/check-conference.mjs
