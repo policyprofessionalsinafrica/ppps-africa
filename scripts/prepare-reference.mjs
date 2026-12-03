@@ -6,7 +6,10 @@ import {replaceReferenceIcons} from './reference-icons.mjs';
 const archive = path.resolve('ppps-reference.tar.gz');
 const target = path.resolve('public/ppps-reference');
 if (!fs.existsSync(archive)) {
-  console.log('Reference archive not present; using existing Next.js pages.');
+  const message='Reference archive missing: only preliminary Next.js page shells will be built, not the recovered website.';
+  if(process.env.PPPS_REQUIRE_REFERENCE==='1')throw new Error(message);
+  console.warn(message);
+  if(process.env.GITHUB_ACTIONS)console.warn('::warning::'+message);
   process.exit(0);
 }
 const data = gunzipSync(fs.readFileSync(archive), {maxOutputLength: 100 * 1024 * 1024});
@@ -33,6 +36,22 @@ if (!Array.isArray(manifest) || !manifest.some(r=>r.source === '/')) throw new E
 for (const route of manifest) {
   if (!/^\/(?:[a-z0-9-]+(?:\/[a-z0-9-]+)*)?$/.test(route.source) || typeof route.destination !== 'string' || !route.destination.startsWith('/ppps-reference/pages/') || !entries.has(route.destination.slice('/ppps-reference/'.length))) throw new Error('Invalid reference route');
 }
+// Verify every captured page and referenced local asset before replacing any files.
+const sources=new Set(manifest.map(r=>r.source));
+if(sources.size!==manifest.length)throw new Error('Duplicate reference routes');
+if(manifest.length!==51)throw new Error('Expected all 51 recovered page routes');
+const originalCss='assets/_next/static/chunks/10-wad60o59vz.css';
+if(!entries.has(originalCss)||!entries.has('preview.css'))throw new Error('Missing original stylesheet');
+for(const route of manifest){
+  const rel=route.destination.slice('/ppps-reference/'.length);
+  const html=entries.get(rel).toString('utf8');
+  if(/<script\b/i.test(html))throw new Error('Unexpected script in read-only reference page '+route.source);
+  const localRefs=[...html.matchAll(/\b(?:href|src|poster|action)\s*=\s*(["'])(\/ppps-reference\/[^"']+)\1/gi),...html.matchAll(/url\(\s*(["']?)(\/ppps-reference\/[^"')]+)\1\s*\)/gi)];
+  for(const [,quote,url] of localRefs){
+    const local=decodeURIComponent(url.split(/[?#]/)[0].slice('/ppps-reference/'.length));
+    if(!entries.has(local))throw new Error('Missing local asset '+local+' on '+route.source);
+  }
+}
 fs.rmSync(target,{recursive:true,force:true});
 let iconCount=0;
 for (const [rel,buffer] of entries) {
@@ -46,4 +65,7 @@ for (const [rel,buffer] of entries) {
 }
 const responsiveCss=fs.readFileSync(path.resolve('app/responsive.css'),'utf8');
 fs.appendFileSync(path.join(target,'preview.css'),'\n'+responsiveCss);
-console.log('Prepared '+manifest.length+' read-only reference routes and '+entries.size+' files; replaced '+iconCount+' matching SVG icons with CoreUI.');
+const captured=manifest.filter(r=>r.status==='captured').length;
+const summary='Prepared '+manifest.length+' local reference routes ('+captured+' captured, '+(manifest.length-captured)+' incomplete), '+entries.size+' files, '+iconCount+' matching CoreUI icons. Original stylesheet preserved.';
+console.log(summary);
+if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');

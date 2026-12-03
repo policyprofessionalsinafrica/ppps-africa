@@ -1,0 +1,7 @@
+# Visual fidelity requirements
+
+Use the original captured HTML and original stylesheet as the visual reference for all public pages. The prepared archive is the preferred page source; do not substitute redesigned placeholder content. Keep original photographs, typography, colors, proportions, page order and local navigation. The only intentional visual changes are requested CoreUI/social/flag icons, both partner logos, focus/hover behavior and mobile navigation adjustments. Preview-only notices and disabled live forms remain until the backend is implemented.
+
+The archive must be uploaded as `ppps-reference.tar.gz` at the repository root. It includes 51 routes, of which 39 are substantive and 12 incomplete, as well as 159 assets (including image variants, styles and document files). The build validates the route count and local asset references before extraction; the original stylesheet is not altered. A successful build without the archive verifies only the native fallback. Set `PPPS_REQUIRE_REFERENCE=1` in HCode only after adding the archive to prevent accidental deployment of the page shells.
+
+Pixel-perfect equivalence is not yet certified: original JavaScript and database-backed actions are excluded, and the incomplete captures require additional source material. Test the deployed pages at desktop and mobile widths against the supplied HTML before enabling production indexing or forms.

@@ -15,4 +15,12 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      - name: Check reference archive availability
+        run: |
+          if [ -f ppps-reference.tar.gz ]; then
+            echo 'Reference archive present; full local asset validation runs during build.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '::warning::Reference archive missing; this build is only a native fallback preview.'
+            echo 'Reference archive missing: this build does not verify the full website.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - run: npm run build
