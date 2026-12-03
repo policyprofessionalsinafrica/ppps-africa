@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import {asset} from './home-assets';
+import {PartnerLogos} from './partner-logos';
 import {CoreIcon, type IconName} from './coreui-icon';
 
 const initiativeIcons:IconName[]=['people','research','education','advocacy'];
@@ -32,7 +33,7 @@ export default function Home(){
      <ul><li>Train future public policy leaders</li><li>Support fair and open policy-making</li><li>Use research to guide smart changes</li><li>Host important events with experts from Kenya and other countries</li></ul>
     </div>
    </div></section>
-  <section className="ref-partners"><h2>Our Current Partners</h2><a href="https://obreal.org/" target="_blank" rel="noopener noreferrer"><img src={asset('Obreal')} alt="Obreal" width={160} height={80} loading="lazy"/></a></section>
+  <section className="ref-partners"><h2>Our Current Partners</h2><PartnerLogos/></section>
   <section id="initiatives" className="ref-initiatives">
     <div className="ref-init-left" style={{backgroundImage:'url("'+asset('servicesbg')+'")'}}><div><h2>Initiatives</h2><div className="ref-init-grid">{initiatives.map(([title,description],i)=><article key={title}><CoreIcon name={initiativeIcons[i]} size={28} className="initiative-icon"/><h3>{title}</h3><p>{description}</p></article>)}</div><div className="ref-cta"><Link href="/initiatives">Learn More <CoreIcon name="arrow" size={14}/></Link><Link href="/plans">View Membership Plans</Link></div></div></div>
     <div className="ref-init-right" style={{backgroundImage:'linear-gradient(#16382465,#16382465),url("'+asset('greenbg')+'")'}}><div><h2>Driving Kenya’s policy agenda forward</h2><p>The Society runs targeted initiatives that develop leadership, advance evidence-based research, drive inclusive advocacy and connect Kenya’s policy community across sectors and borders.</p></div></div>
