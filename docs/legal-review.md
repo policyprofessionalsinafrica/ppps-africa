@@ -1,0 +1,2 @@
+# Legal review
+Draft website-use terms and privacy notice are available on native /terms and /privacy. Confirm controller identity, actual data processing, processors, retention, cross-border safeguards, cookie inventory, membership eligibility, payments and cancellation terms before approval and activation. Reference: Kenya Data Protection Act 2019, https://kenyalaw.org/akn/ke/act/2019/24/ and ODPC https://www.odpc.go.ke/file-a-complaint/. Registration first-step fields match supplied HTML; all collection disabled. Later steps remain provisional.

@@ -8,6 +8,7 @@ import './responsive.css';
 import {SharedHeader} from './shared-header';
 import './shared-header.css';
 import './auth.css';
+import './polish.css';
 
 export const metadata: Metadata = {title:{default:'PPPSK | Public Policy Professionals Society of Kenya',template:'%s | PPPSK'},description:'Public Policy Professionals Society of Kenya',robots:{index:false,follow:false}};
 
