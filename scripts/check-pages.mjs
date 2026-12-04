@@ -18,6 +18,11 @@ for(const {source} of [...routes,{source:'/credits'},{source:'/conference-regist
  // The main requirement is that every public page is served locally, not redirected to the old website.
  if(new URL(response.url).origin!==new URL(base).origin)bad.push(source+' redirected externally');
 }
+const catalogue=JSON.parse(fs.readFileSync('app/public-catalogue.json','utf8'));
+const detailRoutes=[...catalogue.events.map(x=>['/events/'+x.slug,x.title]),...catalogue.programmes.map(x=>['/academy/programmes/'+x.slug,x.title]),['/academy/e-learning/'+catalogue.course.slug,catalogue.course.title]];
+for(const [route,title] of detailRoutes){const response=await fetch(base+route);const html=await response.text();if(!response.ok||!html.includes('<h1')||forbidden.test(html)||new URL(response.url).origin!==new URL(base).origin)bad.push('Public detail route unavailable '+route);}
+for(const [listing,items] of [['/events',catalogue.events.filter(e=>e.period==='upcoming').map(e=>'/events/'+e.slug)],['/events?when=past',catalogue.events.filter(e=>e.period==='past').map(e=>'/events/'+e.slug)],['/academy/certification-programmes',catalogue.programmes.map(p=>'/academy/programmes/'+p.slug)],['/academy/e-learning',['/academy/e-learning/'+catalogue.course.slug]]]){const html=await(await fetch(base+listing)).text();for(const url of items)if(!html.includes('href="'+url+'"'))bad.push('Missing listing link '+url+' at '+listing);}
+console.log('Verified '+detailRoutes.length+' additional public catalogue detail routes and listing links.');
 const home=await (await fetch(base+'/')).text();
 const urls=[...new Set([...home.matchAll(/\/ppps-reference\/optimized\/[a-f0-9]+\.webp/g)].map(m=>m[0]))];
 if(!urls.length||!home.includes('rel="preload" as="image"'))bad.push('Homepage missing optimized image or hero preload');

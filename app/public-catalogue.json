@@ -1,0 +1,292 @@
+{
+  "events": [
+    {
+      "slug": "public-policy-leadership-fellowship-programme",
+      "title": "Public Policy Leadership Fellowship Programme",
+      "date": "17 May 2027 – 28 December 2027",
+      "venue": "Mombasa",
+      "fee": "Paid",
+      "period": "upcoming"
+    },
+    {
+      "slug": "public-policy-masterclass-series-no-vi",
+      "title": "Public Policy Masterclass Series No. VI",
+      "date": "31 March 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "public-policy-masterclass-series-no-vii",
+      "title": "Public Policy Masterclass Series No. VII",
+      "date": "28 April 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "public-policy-masterclass-series-no-viii",
+      "title": "Public Policy Masterclass Series No. VIII",
+      "date": "26 May 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "public-policy-masterclass-series-no-ix",
+      "title": "Public Policy Masterclass Series No. IX",
+      "date": "7 June 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "public-policy-masterclass-series-no-x",
+      "title": "Public Policy Masterclass Series No. X",
+      "date": "28 July 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "public-policy-masterclass-series-no-xi",
+      "title": "Public Policy Masterclass Series No. XI",
+      "date": "25 August 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "public-policy-masterclass-series-no-xii",
+      "title": "Public Policy Masterclass Series No. XII",
+      "date": "29 September 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "public-policy-masterclass-series-no-xiii",
+      "title": "Public Policy Masterclass Series No. XIII",
+      "date": "27 October 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "public-policy-masterclass-series-no-xiv",
+      "title": "Public Policy Masterclass Series No. XIV",
+      "date": "24 November 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "masterclass-series-no-xv",
+      "title": "Public Policy Masterclass Series No. XV",
+      "date": "1 December 2027",
+      "venue": "Serena Hotel - Nairobi",
+      "fee": "Paid",
+      "period": "upcoming"
+    },
+    {
+      "slug": "masterclass-series-session-v",
+      "title": "Public Policy Masterclass Series No. V",
+      "date": "24 February 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "masterclass-series-session-iv",
+      "title": "Public Policy Masterclass Series No. IV",
+      "date": "27 January 2027",
+      "venue": "Virtual",
+      "fee": "Free",
+      "period": "upcoming"
+    },
+    {
+      "slug": "international-conference-on-public-policy-and-inno",
+      "title": "International Conference on Public Policy and Innovation (ICPPI-2027)",
+      "date": "17 May 2027 – 21 May 2027",
+      "venue": "Serena Hotel, Nairobi-Kenya",
+      "fee": "Paid",
+      "period": "upcoming"
+    },
+    {
+      "slug": "the-state-of-public-policy-practice-in-africa-emer",
+      "title": "Inaugural Public Policy Webinar 2026",
+      "date": "3 December 2026",
+      "venue": "Virtual",
+      "fee": null,
+      "period": "past"
+    },
+    {
+      "slug": "masterclass-session-iii-governance-accountability",
+      "title": "Public Policy Masterclass Series No. III",
+      "date": "4 November 2026",
+      "venue": "Virtual",
+      "fee": null,
+      "period": "past"
+    },
+    {
+      "slug": "pppsk-masterclass-series-session-ii-from-policy-ev",
+      "title": "Public Policy Masterclass Series No. II",
+      "date": "21 October 2026",
+      "venue": "Virtual",
+      "fee": null,
+      "period": "past"
+    },
+    {
+      "slug": "policy-writing-legislative-drafting-workshop",
+      "title": "Policy Writing & Legislative Drafting Workshop",
+      "date": "23 November 2026 – 27 November 2026",
+      "venue": "PrideInn Flamingo Beach Resort, Mombasa",
+      "fee": null,
+      "period": "past"
+    },
+    {
+      "slug": "inaugural-pppsk-public-policy-masterclass",
+      "title": "Inaugural PPPSK Public Policy Masterclass",
+      "date": "28 September 2026",
+      "venue": "Virtual",
+      "fee": null,
+      "period": "past"
+    }
+  ],
+  "programmes": [
+    {
+      "slug": "annual-executive-policy-forum-graduation-ceremony",
+      "title": "PPPSK Annual Executive Policy Forum & Graduation Ceremony",
+      "category": "Conferences, Forums & Policy Dialogues"
+    },
+    {
+      "slug": "pppsk-executive-masterclass-series",
+      "title": "PPPSK Executive Masterclass Series",
+      "category": "Masterclass Series"
+    },
+    {
+      "slug": "policy-simulation-boot-camp",
+      "title": "Policy Simulation Boot Camp",
+      "category": "Policy Simulation Laboratory"
+    },
+    {
+      "slug": "digital-government-ai-public-sector-innovation",
+      "title": "Digital Government, Artificial Intelligence & Public Sector Innovation",
+      "category": "Executive Seminars"
+    },
+    {
+      "slug": "leadership-ethics-corporate-governance",
+      "title": "Leadership, Ethics & Corporate Governance",
+      "category": "Executive Seminars"
+    },
+    {
+      "slug": "behavioural-public-policy-policy-innovation",
+      "title": "Behavioural Public Policy & Policy Innovation",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "digital-government-ai-in-public-policy",
+      "title": "Digital Government & Artificial Intelligence in Public Policy",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "public-private-partnerships-infrastructure-policy",
+      "title": "Public–Private Partnerships (PPPs), Investment & Infrastructure Policy",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "policy-advocacy-communication-strategic-influence",
+      "title": "Policy Advocacy, Communication & Strategic Influence",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "climate-change-policy-sustainability-governance",
+      "title": "Climate Change Policy, Sustainability & Green Governance",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "project-planning-management-evaluation",
+      "title": "Project Planning, Management & Evaluation",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "monitoring-evaluation-accountability-learning-meal",
+      "title": "Monitoring, Evaluation, Accountability & Learning (MEAL)",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "strategic-policy-planning-performance-management",
+      "title": "Strategic Policy Planning & Performance Management",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "public-finance-budget-policy",
+      "title": "Public Finance & Budget Policy",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "policy-writing-legislative-drafting",
+      "title": "Policy Writing & Legislative Drafting",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "public-participation-stakeholder-engagement",
+      "title": "Public Participation & Stakeholder Engagement",
+      "category": "Professional Workshops"
+    },
+    {
+      "slug": "public-policy-leadership-fellowship-programme-pplf",
+      "title": "Public Policy Leadership Fellowship Programme (PPLF)",
+      "category": "Executive Fellowship"
+    },
+    {
+      "slug": "executive-programme-policy-leadership-governance",
+      "title": "Executive Programme in Public Policy Leadership & Governance",
+      "category": "Executive Education Programmes"
+    },
+    {
+      "slug": "executive-programme-in-public-policy-governance",
+      "title": "Executive Programme in Public Policy & Governance",
+      "category": "Executive Education Programmes"
+    },
+    {
+      "slug": "professional-certificate-in-policy-leadership",
+      "title": "Professional Certificate in Policy Leadership",
+      "category": "Professional Certification Programmes"
+    },
+    {
+      "slug": "professional-certificate-in-policy-management",
+      "title": "Professional Certificate in Policy Management",
+      "category": "Professional Certification Programmes"
+    },
+    {
+      "slug": "professional-certificate-in-public-policy-analysis",
+      "title": "Professional Certificate in Public Policy Analysis",
+      "category": "Professional Certification Programmes"
+    },
+    {
+      "slug": "certificate-in-public-policy-practice",
+      "title": "Certificate in Public Policy Practice",
+      "category": "Professional Certification Programmes"
+    }
+  ],
+  "course": {
+    "slug": "introduction-to-public-policy-analysis-pppa-101",
+    "title": "Introduction to Public Policy Analysis (PPPA 101)",
+    "hours": 20,
+    "feeKES": 12500,
+    "feeUSD": 125,
+    "sections": [
+      "Module Overview",
+      "Understanding Public Policy",
+      "Evolution of Public Policy",
+      "Types of Public Policy",
+      "The Public Policy Environment",
+      "Principles of Good Public Policy",
+      "Public Policy and National Development",
+      "Public Policy in Practice — Case Studies",
+      "Common Public Policy Challenges",
+      "Worked Example — Analysing a Public Policy"
+    ]
+  }
+}
