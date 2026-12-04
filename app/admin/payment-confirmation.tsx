@@ -1,0 +1,9 @@
+'use client';
+import {useActionState,useEffect} from 'react';
+import {useRouter} from 'next/navigation';
+import {confirmPaymentAction,type PaymentResult} from './payment-actions';
+import {money,type InvoiceRecord} from '../server/invoice-types';
+export function PaymentConfirmation({invoice}:{invoice:InvoiceRecord}){const router=useRouter();const [state,action,pending]=useActionState<PaymentResult,FormData>(confirmPaymentAction,{ok:false,message:''});
+ useEffect(()=>{if(state.ok)router.refresh();},[state.ok,router]);
+ return <section className="ap-document-panel"><h3>Confirm independently verified payment</h3><p>Confirm full settlement of {money(invoice.amount_minor)} only after checking the actual transaction and unused receipt number. This updates the invoice and records an audit entry.</p><form className="ap-payment-form" action={action}><input type="hidden" name="invoice" value={invoice.invoice_number}/><label>Verified amount (KES)<input name="amount" type="number" min=".01" step=".01" defaultValue={Number(invoice.amount_minor)/100} required/></label><label>Receipt number<input name="receipt" placeholder="PPPSK-RCP-YYYY-NNNNNN" maxLength={60} required/></label><label>Payment method<select name="method" required><option value="">Select method</option><option value="bank">Bank</option><option value="mpesa">M-Pesa</option><option value="card">Card</option><option value="other">Other</option></select></label><label>Verified transaction reference<input name="reference" minLength={3} maxLength={160} required/></label><label className="ap-payment-ack"><input type="checkbox" name="acknowledged" value="yes" required/> I checked the transaction independently, confirmed full settlement and verified that the receipt number is unused.</label><button type="submit" className="ap-primary" disabled={pending||state.ok}>{pending?'Confirming…':'Confirm payment'}</button></form>{state.message&&<p role="status">{state.message}</p>}</section>;
+}

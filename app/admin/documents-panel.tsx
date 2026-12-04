@@ -1,0 +1,10 @@
+'use client';
+import {useEffect,useState,type FormEvent} from 'react';
+type DocumentRow={name:string;created_at?:string};
+export function DocumentsPanel({prefix,title}:{prefix:string;title:string}){
+ const [rows,setRows]=useState<DocumentRow[]>([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
+ async function refresh(){try{const r=await fetch('/api/admin/documents?prefix='+encodeURIComponent(prefix),{cache:'no-store'});if(!r.ok)throw Error();const d=await r.json();setRows(Array.isArray(d.rows)?d.rows:[]);}catch{setMessage('Unable to load documents. Sign in again or contact support.');}finally{setLoading(false);}}
+ useEffect(()=>{setRows([]);setMessage('');setLoading(true);void refresh();},[prefix]);
+ async function upload(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget;const data=new FormData(form);data.set('prefix',prefix);setBusy(true);setMessage('');try{const r=await fetch('/api/admin/documents',{method:'POST',body:data});if(!r.ok)throw Error();setMessage('Original PDF stored privately.');form.reset();await refresh();}catch{setMessage('Upload failed. Check your session, PDF format and 20 MB limit.');}finally{setBusy(false);}}
+ return <section className="ap-document-panel"><h3>{title}</h3><p className="ap-muted">Upload the original PDF only after verifying the selected record. Files are private and never overwritten.</p>{loading?<p>Loading documents…</p>:rows.length?<ul>{rows.map(x=><li key={x.name}><a href={'/api/admin/documents?key='+encodeURIComponent(prefix+'/'+x.name)}>Download PDF</a>{x.created_at&&<small> · {new Date(x.created_at).toLocaleDateString('en-KE')}</small>}</li>)}</ul>:<p className="ap-muted">No PDF attached to this record.</p>}<form onSubmit={upload}><label>Original PDF<input name="file" type="file" accept="application/pdf,.pdf" required disabled={busy}/></label><button className="ap-secondary" type="submit" disabled={busy}>{busy?'Uploading…':'Upload PDF'}</button></form>{message&&<p role="status">{message}</p>}</section>;
+}
