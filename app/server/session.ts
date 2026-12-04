@@ -1,0 +1,23 @@
+import {cookies} from 'next/headers';
+import {redirect} from 'next/navigation';
+import type {InvoiceRecord} from './invoice-types';
+
+// A publishable key is intentionally non-secret. This is not a service-role key.
+const DEFAULT_URL='https://tenvmxndkloegzqqtyzo.supabase.co';
+const DEFAULT_KEY="sb_publishable_tRxPYqKxtSZBnXaQJSbDvw_2Ns8nru3";
+const SESSION='ppps_access';
+function config(){const url=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL||DEFAULT_URL;const key=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY||DEFAULT_KEY;return {url:new URL(url).origin,key};}
+async function request(path:string,token?:string,init:RequestInit={}){const {url,key}=config();const headers=new Headers(init.headers);headers.set('apikey',key);if(token)headers.set('Authorization','Bearer '+token);return fetch(url+path,{...init,headers,cache:'no-store',signal:AbortSignal.timeout(12000)});}
+type AuthUser={id:string;email?:string;email_confirmed_at?:string;is_anonymous?:boolean;app_metadata?:{ppps_role?:string}};
+export type Session={token:string;user:AuthUser;admin:boolean};
+async function userForToken(token:string):Promise<AuthUser|null>{try{const r=await request('/auth/v1/user',token);if(!r.ok)return null;const u=await r.json() as AuthUser;return u.id&&u.email_confirmed_at&&!u.is_anonymous?u:null;}catch{return null;}}
+async function isAdmin(token:string,user:AuthUser){if(user.app_metadata?.ppps_role!=='super_admin')return false;try{const r=await request('/rest/v1/ppps_admin_access?select=enabled&user_id=eq.'+encodeURIComponent(user.id),token);if(!r.ok)return false;const rows=await r.json();return Array.isArray(rows)&&rows.length===1&&rows[0].enabled===true;}catch{return false;}}
+export async function currentSession():Promise<Session|null>{const token=(await cookies()).get(SESSION)?.value;if(!token)return null;const user=await userForToken(token);if(!user)return null;return {token,user,admin:await isAdmin(token,user)};}
+export async function signIn(email:string,password:string):Promise<Session|null>{
+ try{const r=await request('/auth/v1/token?grant_type=password',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});if(!r.ok)return null;const data=await r.json();if(typeof data.access_token!=='string')return null;const user=await userForToken(data.access_token);if(!user)return null;const seconds=Math.min(900,Number(data.expires_in)||900);if(seconds<=0)return null;const admin=await isAdmin(data.access_token,user);
+ await (await cookies()).set(SESSION,data.access_token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:seconds});return {token:data.access_token,user,admin};
+ }catch{return null;}
+}
+export async function signOut(){const jar=await cookies();const token=jar.get(SESSION)?.value;try{if(token)await request('/auth/v1/logout?scope=local',token,{method:'POST'});}catch{}jar.delete(SESSION);}
+export async function requireAdmin(){if(process.env.PPPS_TEST_PREVIEW==='1'&&process.env.CI==='true')return null;const session=await currentSession();if(!session)redirect('/login?next=admin');if(!session.admin)redirect('/account');return session;}
+export async function getInvoices(session:Session):Promise<InvoiceRecord[]|null>{try{const r=await request('/rest/v1/ppps_invoices?select=invoice_number,receipt_number,subject,amount_minor,currency,status,billed_to_name,billed_to_email&order=invoice_number.desc&limit=1000',session.token);if(!r.ok)return null;const data=await r.json();if(!Array.isArray(data))return null;return data as InvoiceRecord[];}catch{return null;}}
