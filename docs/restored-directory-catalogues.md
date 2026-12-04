@@ -1,0 +1,3 @@
+# Restored member and catalogue records
+
+173 member directory records, 75 invoice records, 24 programme listings, 5 course module titles, and 22 event listings in Supabase. Protected authenticated admin read models. Member and catalogue list/detail views preserve source IDs. No account ownership inferred from email; invoice email matches in member details are candidates for staff review only. Full account identities, document files, lesson bodies and event registrations remain subject to source migration. Resend domain pppsafrica.org verified in connected account, deployment sending key not verified.

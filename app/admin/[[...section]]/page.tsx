@@ -2,9 +2,21 @@ import '../admin-tailwind.css';
 import {notFound} from 'next/navigation';
 import {AdminPortal} from '../admin-portal';
 import {adminPages} from '../admin-data';
-import {requireAdmin,getInvoices} from '../../server/session';
+import {requireAdmin,getInvoices,getRestoredRows} from '../../server/session';
 import {invoiceScopes} from '../../server/invoice-types';
+import {memberPaths,programmePaths,type RestoredData,type MemberRecord,type ProgrammeRecord,type EventRecord,type CourseModule} from '../../server/restored-types';
 type Props={params:Promise<{section?:string[]}>};
 export const dynamic='force-dynamic';
-export async function generateMetadata({params}:Props){const {section}=await params;const path='/admin'+(section?.length?'/'+section.join('/'):'');return {title:(adminPages.find(p=>p.path===path)?.title??'Admin')+' · Admin Portal',robots:{index:false,follow:false}};}
-export default async function AdminPage({params}:Props){const {section}=await params;const path='/admin'+(section?.length?'/'+section.join('/'):'');if(!adminPages.some(p=>p.path===path))notFound();const session=await requireAdmin();const records=session&&(path==='/admin'||Object.prototype.hasOwnProperty.call(invoiceScopes,path))?await getInvoices(session):null;return <AdminPortal path={path} authenticated={Boolean(session)} records={records}/>;}
+function identify(path:string){if(adminPages.some(p=>p.path===path))return {base:path,detail:undefined};
+ const m=path.match(/^\/admin\/members\/([0-9a-f-]{36})$/i);if(m)return {base:'/admin/members',detail:m[1]};
+ const p=path.match(/^\/admin\/academy\/programmes\/([a-z0-9-]+)$/);if(p)return {base:'/admin/academy/programmes',detail:p[1]};
+ const e=path.match(/^\/admin\/events\/([0-9a-f-]{36})$/i);if(e)return {base:'/admin/events',detail:e[1]};return null;}
+export async function generateMetadata({params}:Props){const {section}=await params;const path='/admin'+(section?.length?'/'+section.join('/'):'');const base=identify(path)?.base;return {title:(adminPages.find(p=>p.path===base)?.title??'Admin')+' · Admin Portal',robots:{index:false,follow:false}};}
+export default async function AdminPage({params}:Props){const {section}=await params;const path='/admin'+(section?.length?'/'+section.join('/'):'');const route=identify(path);if(!route)notFound();const {base,detail}=route;const session=await requireAdmin();const restored:RestoredData={detail};let records=null;
+ if(session){const tasks:Promise<void>[]=[];
+ if(base==='/admin'||Object.prototype.hasOwnProperty.call(invoiceScopes,base)||base==='/admin/members'&&detail)tasks.push(getInvoices(session).then(x=>{records=x;}));
+ if(base==='/admin'||memberPaths.includes(base))tasks.push(getRestoredRows<MemberRecord>(session,'ppps_members','select=source_record_id,full_name,email,membership_tier,annual_fee_minor,legacy_status,membership_number,joined_on&order=joined_on.desc,source_record_id&limit=1000'+(detail?'&source_record_id=eq.'+encodeURIComponent(detail):'')).then(x=>{restored.members=x;}));
+ if(programmePaths.includes(base)){tasks.push(getRestoredRows<ProgrammeRecord>(session,'ppps_programmes','select=*&order=title&limit=1000'+(detail?'&slug=eq.'+encodeURIComponent(detail):'')).then(x=>{restored.programmes=x;}));if(detail)tasks.push(getRestoredRows<CourseModule>(session,'ppps_course_modules','select=*&order=position&programme_slug=eq.'+encodeURIComponent(detail)).then(x=>{restored.courseModules=x;}));}
+ if(base==='/admin/events')tasks.push(getRestoredRows<EventRecord>(session,'ppps_events','select=*&order=starts_on.desc,source_id&limit=1000'+(detail?'&source_id=eq.'+encodeURIComponent(detail):'')).then(x=>{restored.events=x;}));
+ await Promise.all(tasks);}
+ return <AdminPortal path={base} authenticated={Boolean(session)} records={records} restored={restored}/>;}
