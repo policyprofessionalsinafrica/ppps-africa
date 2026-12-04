@@ -23,6 +23,7 @@ jobs:
             echo '::warning::Reference archive missing; this build is only a native fallback preview.'
             echo 'Reference archive missing: this build does not verify the full website.' >> "$GITHUB_STEP_SUMMARY"
           fi
+      - run: node scripts/check-legacy-invoices.mjs
       - run: npm run build
         env:
           PPPS_REQUIRE_REFERENCE: '1'
