@@ -22,7 +22,8 @@
     "pdfkit": "0.17.2",
     "@fontsource/noto-sans": "5.2.10",
     "standardwebhooks": "1.0.0",
-    "bootstrap-icons": "1.13.1"
+    "bootstrap-icons": "1.13.1",
+    "fflate": "0.8.2"
   },
   "devDependencies": {
     "typescript": "^5.9.3",
