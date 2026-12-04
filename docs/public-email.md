@@ -1,0 +1,3 @@
+# Public contact email
+
+The public Secretariat email remains info@pppsk.org, not a new mailbox. The supplied Cloudflare URL decodes to that exact address. Captured HTML is protected with Cloudflare's documented email_off markers; the native shared footer uses the same markers. HTML responses request Cache-Control: no-transform; private routes retain private/no-store directives, while static asset cache rules remain. The build checks for readable mailto links and rejects Cloudflare placeholder markup in recovered public pages. If an upstream proxy still rewrites the address, disable Email Address Obfuscation for the public hostname at its CDN configuration; do not weaken the captured-page script CSP. Live delivery must be tested after deployment.
