@@ -1,4 +1,4 @@
-export type InvoiceRecord={invoice_number:string;receipt_number:string|null;subject:string;amount_minor:number;currency:string;status:'paid'|'issued'|'void'|'draft';billed_to_name:string;billed_to_email:string};
+export type InvoiceRecord={invoice_number:string;receipt_number:string|null;subject:string;amount_minor:number;currency:string;status:'paid'|'issued'|'void'|'draft';billed_to_name:string;billed_to_email:string;owner_user_id?:string|null};
 export const invoiceScopes:Record<string,string[]|null>={
  '/admin/payments':null,
  '/admin/members/invoices':['membership'],

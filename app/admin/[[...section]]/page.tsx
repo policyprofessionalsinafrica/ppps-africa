@@ -4,7 +4,7 @@ import {AdminPortal} from '../admin-portal';
 import {adminPages} from '../admin-data';
 import {requireAdmin,getInvoices,getRestoredRows} from '../../server/session';
 import {invoiceScopes} from '../../server/invoice-types';
-import {memberPaths,programmePaths,type RestoredData,type MemberRecord,type ProgrammeRecord,type EventRecord,type CourseModule,type EventRegistration,type CertificateReview,type OfferingRecord,type IntakeRecord} from '../../server/restored-types';
+import {memberPaths,programmePaths,type RestoredData,type MemberRecord,type ProgrammeRecord,type EventRecord,type CourseModule,type EventRegistration,type CertificateReview,type OfferingRecord,type IntakeRecord,type AcademyEnrolment} from '../../server/restored-types';
 type Props={params:Promise<{section?:string[]}>};
 export const dynamic='force-dynamic';
 function identify(path:string){if(adminPages.some(p=>p.path===path))return {base:path,detail:undefined};
@@ -23,5 +23,6 @@ export default async function AdminPage({params}:Props){const {section}=await pa
  if(base==='/admin/certificates')tasks.push(getRestoredRows<CertificateReview>(session,'ppps_certificate_reviews','select=invoice_number,candidate_member_id,status,reason,created_at&order=created_at.desc&limit=1000').then(x=>{restored.certificateReviews=x;}));
  if(base==='/admin/academy/offerings')tasks.push(getRestoredRows<OfferingRecord>(session,'ppps_offerings','select=*&order=starts_on,source_id&limit=1000'+(detail?'&source_id=eq.'+encodeURIComponent(detail):'')).then(x=>{restored.offerings=x;}));
  if(base==='/admin/member-support'||base==='/admin/conference/submissions')tasks.push(getRestoredRows<IntakeRecord>(session,'ppps_intake_requests','select=id,request_type,topic,message,status,created_at&order=created_at.desc&limit=1000'+(base==='/admin/conference/submissions'?'&request_type=eq.conference_interest':'&request_type=in.(account_access,membership_interest)')).then(x=>{restored.intake=x;}));
+ if(base==='/admin/academy/enrollments')tasks.push(getRestoredRows<AcademyEnrolment>(session,'ppps_academy_enrolment_snapshot','select=*&order=applied_on.desc&limit=1000').then(x=>{restored.enrolments=x;}));
  await Promise.all(tasks);}
  return <AdminPortal path={base} authenticated={Boolean(session)} records={records} restored={restored}/>;}
