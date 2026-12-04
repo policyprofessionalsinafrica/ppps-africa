@@ -17,6 +17,12 @@ try {
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Admin overflow '+route);
   for(const b of await page.locator('button.ap-primary').all())if(!await b.isDisabled())throw Error('Unsecured action '+route);
  }
+ await page.goto('http://127.0.0.1:3100/admin');
+ await page.locator('.ap-metric-amount .ap-metric-value').evaluate(el=>{el.textContent='312,000.00'});
+ for(const width of [320,390,768,1024,1280,1440,1720,1920]){await page.setViewportSize({width,height:900});await page.evaluate(()=>document.fonts.ready);const overflow=await page.evaluate(()=>{const card=document.querySelector('.ap-metric-amount')?.closest('.ap-metric');const value=document.querySelector('.ap-metric-amount .ap-metric-value');if(!card||!value)return true;const c=card.getBoundingClientRect(),v=value.getBoundingClientRect();return document.documentElement.scrollWidth>innerWidth+2||v.right>c.right+1||value.scrollWidth>value.clientWidth+2;});if(overflow)throw Error('Revenue card overflow at '+width);}
+ await page.locator('input[aria-label="Find admin pages"]').fill('All Members');await page.locator('.ap-search-results').getByRole('link',{name:/All Members/}).click();await page.getByRole('heading',{name:'All Members',level:1}).waitFor();
+ await page.setViewportSize({width:390,height:844});for(const route of routes){await page.goto('http://127.0.0.1:3100'+route);await page.locator('[data-admin-portal="preview"]').waitFor();if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Mobile admin overflow '+route);}
+ await page.setViewportSize({width:1440,height:900});
  await page.goto('http://127.0.0.1:3100/admin/payments');
  await page.getByRole('button',{name:'Issued',exact:true}).click();
  if(await page.getByRole('button',{name:'Issued',exact:true}).getAttribute('aria-pressed')!=='true')throw Error('Filter not applied');
