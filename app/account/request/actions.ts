@@ -1,5 +1,5 @@
 'use server';
-import {currentSession,submitIntake,linkVerifiedMember} from '../server/session';
+import {currentSession,submitIntake,linkVerifiedMember} from '../../server/session';
 import {revalidatePath} from 'next/cache';
 export type IntakeState={ok:boolean;message:string};
 export async function intakeAction(_state:IntakeState,form:FormData):Promise<IntakeState>{
