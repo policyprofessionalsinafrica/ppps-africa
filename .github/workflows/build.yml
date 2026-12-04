@@ -36,3 +36,4 @@ jobs:
           node scripts/check-header-browser.mjs
           node scripts/check-register-scroll.mjs
           node scripts/check-conference.mjs
+          node scripts/check-admin.mjs
