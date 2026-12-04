@@ -1,3 +1,4 @@
+import '../admin-tailwind.css';
 import {notFound} from 'next/navigation';
 import {AdminPortal} from '../admin-portal';
 import {adminPages} from '../admin-data';
