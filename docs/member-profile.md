@@ -1,0 +1,2 @@
+# Member detail
+Source-inspired responsive profile with personal, location, professional, expertise, motivation, supporting document and membership sections. Source profile fields are admin-only and separately imported; one supplied source profile is restored. Missing data is explicit. Supporting document filenames are metadata, not uploaded bytes. Documents are private; original expiring source URLs are not copied. Existing membership invoice and certificate tools remain available; certificate regeneration is disabled pending approved issuance workflow.
