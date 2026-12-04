@@ -1,13 +1,12 @@
 import {createHash} from 'node:crypto';
+import {originalDocumentRegistry} from '../../../server/original-document-registry.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,adminStorage,getInvoice,getRestoredRows,readReleasedPdf,releasedDocuments,releaseDocument} from '../../../server/session';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
-const manifestDigest='4d43f608927f59b74f67c1b1b85305168dcd92e61fb03199aba25e04577ab55c';
 const bucket='ppps-private-documents';
 const digest=(v:Buffer|string)=>createHash('sha256').update(v).digest('hex');
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
-type Entry={path:string;identifier:string;sha256:string;bytes:number;status:string};
 type Match={serial:string;member_id:string|null;match_status:string};
 function objectId(hex:string){return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20,32)].join('-');}
 export async function POST(req:Request){
@@ -15,11 +14,10 @@ export async function POST(req:Request){
  if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
  const len=Number(req.headers.get('content-length'));if(!Number.isFinite(len)||len<=0||len>21*1024*1024)return reply({error:'File too large or missing length'},413);
  try{
-  const form=await req.formData(),manifest=String(form.get('manifest')??''),path=String(form.get('path')??''),file=form.get('file');
-  if(manifest.length>64000||digest(manifest)!==manifestDigest||!(file instanceof File))return reply({error:'Original archive manifest required'},400);
-  const rows=JSON.parse(manifest) as Entry[];if(!Array.isArray(rows)||rows.length!==104)return reply({error:'Invalid archive'},400);
-  const entry=rows.find(x=>x.path===path);if(!entry||file.size!==entry.bytes||file.size<5||file.size>20*1024*1024)return reply({error:'File does not match original archive'},400);
-  const bytes=Buffer.from(await file.arrayBuffer());if(bytes.subarray(0,5).toString()!=='%PDF-'||digest(bytes)!==entry.sha256)return reply({error:'Original PDF checksum mismatch'},400);
+  const form=await req.formData(),file=form.get('file');
+  if(!(file instanceof File)||file.size<5||file.size>20*1024*1024)return reply({error:'Select an original PDF up to 20 MB'},400);
+  const bytes=Buffer.from(await file.arrayBuffer());if(bytes.subarray(0,5).toString()!=='%PDF-')return reply({error:'PDF required'},400);
+  const entry=originalDocumentRegistry().get(digest(bytes));if(!entry)return reply({error:'Not one of the verified original PDFs'},400);
   let prefix='review',eligible=false,kind:'invoice'|'certificate'|null=null;
   if((entry.status==='matched'||entry.status==='review_required')&&/^PPPSK-INV-[0-9]{4}-[0-9]+$/.test(entry.identifier)){
    const row=await getInvoice(s,entry.identifier);if(!row||row.status==='draft')return reply({error:'Original invoice record unavailable'},409);
