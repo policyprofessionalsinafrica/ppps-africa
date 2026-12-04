@@ -1,0 +1,62 @@
+# Original admin section audit — 4 December 2026
+Read-only authenticated Chrome inspection across 52 section routes. No individual private record exports or database imports. No bulk-export controls identified among inspected section observations. This is a section inventory, not a complete data backup.
+## Observed routes
+- /admin — Overview
+- /admin/members/pending — Verification Queue
+- /admin/members — All Members
+- /admin/members/invoices — Member Invoices
+- /admin/nominations — Honorary Nominations
+- /admin/payments — All Invoices & Receipts
+- /admin/refunds — Refunds
+- /admin/certificates — Certificates
+- /admin/users — User Management
+- /admin/member-support — Member Support
+- /admin/member-invoicing — Member Invoicing
+- /admin/conference — Conference
+- /admin/innovation — Innovation
+- /admin/academy — Academy
+- /admin/events — Events
+- /admin/campaigns — Content Management
+- /admin/conference/submissions — Submissions
+- /editorial — Editorial
+- /admin/conference/rounds — Review Rounds
+- /admin/conference/reviewers — Reviewer Applications
+- /admin/conference/config — Configuration
+- /admin/conference/categories — Submission Categories
+- /admin/conference/invoices — Conference Invoices
+- /admin/innovation/cohorts — Cohorts
+- /admin/innovation/judges — Judge Applications
+- /admin/innovation/submissions — Submissions
+- /admin/innovation/invoices — Innovation Invoices
+- /admin/academy/programmes — Programmes
+- /admin/academy/offerings — Offerings
+- /admin/academy/enrollments — Enrollments
+- /admin/academy/invoices — Academy Invoices
+- /admin/academy/bookings — Institutional Bookings
+- /admin/academy/training-resources — Training Resources
+- /admin/academy/e-learning/programmes — E-Learning Programmes
+- /admin/academy/e-learning/enrollments — E-Learning Enrollments
+- /admin/academy/e-learning/quiz-attempts — Quiz Attempts
+- /admin/academy/e-learning/progress — Module Progress
+- /admin/academy/e-learning/credits — Learner Credits
+- /admin/events/create — Create Event
+- /admin/events/registrations — All Registrations
+- /admin/events/institutional-orders — Institutional Orders
+- /admin/events/refund-requests — Refund Requests
+- /admin/events/invoices — Event Invoices
+- /admin/events/marketing — Marketing Attribution
+- /admin/events/agencies — Agencies
+- /admin/events/promo-codes — Promo Codes
+- /editorial/news — News Articles
+- /editorial/gallery — Gallery
+- /editorial/journal — Journal Issues
+- /editorial/campaigns — Campaigns
+- /editorial/newsletters — Newsletters
+- /editorial/team — Team Management
+## Observed aggregate counts (source snapshot, not live dashboard defaults)
+- Members: 173, active 35, pending review 1, pending payment 20.
+- Invoices: 75, paid 41, issued 33, void 1; total collected KES 312,000. Membership invoices 60 (39 paid, 20 issued, 1 void).
+- Academy: 24 programmes, 33 offerings (27 published, 0 draft), 5 enrolments; 3 issued invoices. E-learning: 2 enrolments, 0 quiz attempts, 0 module progress, 0 learner credits.
+- Events: 22 events, 25 registrations (8 pending), 11 invoices (9 issued, 2 paid), 0 institutional orders and 0 event refund requests.
+- Conference: 1 reviewer application, 0 conference invoices. Innovation: 0 judge applications, 1 issued invoice. General refunds: 1 request.
+Record-specific programme management links and individual event management controls exist; their full configurations and records have not been exported. Need authorized source database/storage transfer before activating operational services. Added missing section routes as non-operational design previews with observed navigation, filters and labels; forms/actions remain disabled. Do not interpret the snapshot as migration of records.

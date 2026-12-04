@@ -8,6 +8,7 @@ try {
  if(await page.locator('.ap-quick').count()!==8)throw Error('Missing quick links');
  if(await page.locator('.ppps-native-header').isVisible())throw Error('Public header visible in admin');
  const routes=await page.locator('.ap-sidebar .ap-nav-link').evaluateAll(els=>els.map(e=>e.getAttribute('href')));
+ if(routes.length!==52||new Set(routes).size!==52)throw Error('Expected 52 distinct admin section routes');
  for(const route of routes){
   const r=await page.goto('http://127.0.0.1:3100'+route);
   if(!r?.ok())throw Error('Admin page failed '+route);
