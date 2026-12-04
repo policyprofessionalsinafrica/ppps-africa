@@ -1,0 +1,3 @@
+# Original invoice PDF policy
+
+Historical invoice View and Download serve the unchanged bytes of the single original PDF in private storage, subject to verified account ownership and approval. No historical reconstruction, overlays, edits, payment-status stamping or added notes. Missing or ambiguous files produce a clear unavailable/review response rather than a substitute. Only newly created platform drafts may use the invoice generator. The attached invoice archive has been checked: 75 PDFs with matching invoice identifiers, none containing the old reconstruction note. Original binaries remain outside GitHub and require a successful secure transfer to storage. Existing database financial states are not overwritten by historical PDFs.

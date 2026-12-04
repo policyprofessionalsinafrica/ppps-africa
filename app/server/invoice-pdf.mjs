@@ -7,6 +7,7 @@ const display=v=>clean(v)||'—';
 const title=v=>clean(v).replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 const date=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Africa/Nairobi'}).format(d);};
 export async function renderInvoice(row){
+ if(row.source!=='new_platform_draft'||row.status!=='draft')throw new Error('Only new platform drafts may be generated; historical invoices require their original PDF.');
  const doc=new PDFDocument({size:'A4',margin:0,autoFirstPage:true,info:{Title:row.invoice_number,Author:'PPPS Africa'}});
  const chunks=[];const result=new Promise((resolve,reject)=>{doc.on('data',b=>chunks.push(b));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);});
  const left=36,w=523,right=left+w;
@@ -41,7 +42,7 @@ export async function renderInvoice(row){
  else if(approved&&((paybill&&account)||(bank&&bankAccount&&bankName))){let y=559;if(paybill&&account){text('Paybill: '+paybill+'  |  Account: '+account,left+15,y,w-30,{size:9,b:true});y+=23;}if(bank&&bankAccount&&bankName){text('Bank: '+bank+'  |  Account: '+bankAccount,left+15,y,w-30,{size:9,b:true});text('Account name: '+bankName,left+15,y+20,w-30,{size:9});}}
  else{text('Payment instructions have not been verified for this migrated platform. Contact the Secretariat before paying.',left+15,559,w-30,{size:9,height:60});}
  box(left,662,w,94,'#fff9e8');box(left,662,3,94,'#eda53c');text('Notes',left+15,674,w-30,{size:9,b:true,color:'#77502a'});
- const note=row.source==='new_platform_draft'?'Draft generated from the verified member tier and fee. Not issued; no payment requested.':'Reconstructed from the historical invoice register. Original document may contain additional details. Unknown fields are shown as —.';
+ const note='Draft generated from the verified member tier and fee. Not issued; no payment requested.';
  text(note,left+15,691,w-30,{size:8.4,height:39});text('System-generated PDF. No physical signature required.',left+15,731,w-30,{size:8});
  line(788);text('PPPS Africa • Membership and billing',left,799,320,{size:7,color:muted});text('pppsafrica.org',373,799,186,{size:7,color:muted,align:'right'});
  doc.end();return result;
