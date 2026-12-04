@@ -7,7 +7,7 @@ const DEFAULT_URL='https://tenvmxndkloegzqqtyzo.supabase.co';
 const DEFAULT_KEY="sb_publishable_tRxPYqKxtSZBnXaQJSbDvw_2Ns8nru3";
 const SESSION='ppps_access';
 function config(){const url=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL||DEFAULT_URL;const key=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY||DEFAULT_KEY;return {url:new URL(url).origin,key};}
-async function request(path:string,token?:string,init:RequestInit={}){const {url,key}=config();const headers=new Headers(init.headers);headers.set('apikey',key);if(token)headers.set('Authorization','Bearer '+token);return fetch(url+path,{...init,headers,cache:'no-store',signal:AbortSignal.timeout(12000)});}
+async function request(path:string,token?:string,init:RequestInit={}){const {url,key}=config();const headers=new Headers(init.headers);headers.set('apikey',key);if(token)headers.set('Authorization','Bearer '+token);return fetch(url+path,{...init,headers,cache:'no-store',signal:init.signal??AbortSignal.timeout(12000)});}
 type AuthUser={id:string;email?:string;email_confirmed_at?:string;is_anonymous?:boolean;app_metadata?:{ppps_role?:string}};
 export type Session={token:string;user:AuthUser;admin:boolean};
 async function userForToken(token:string):Promise<AuthUser|null>{try{const r=await request('/auth/v1/user',token);if(!r.ok)return null;const u=await r.json() as AuthUser;return u.id&&u.email_confirmed_at&&!u.is_anonymous?u:null;}catch{return null;}}
@@ -24,7 +24,8 @@ export async function getInvoices(session:Session):Promise<InvoiceRecord[]|null>
 
 export async function getRestoredRows<T>(session:Session,table:'ppps_members'|'ppps_programmes'|'ppps_events'|'ppps_course_modules'|'ppps_event_registration_snapshot'|'ppps_certificate_reviews'|'ppps_offerings'|'ppps_intake_requests'|'ppps_academy_enrolment_snapshot'|'ppps_member_profiles'|'ppps_certificate_attachment_map',query:string):Promise<T[]|null>{try{const r=await request('/rest/v1/'+table+'?'+query,session.token);if(!r.ok)return null;const rows=await r.json();return Array.isArray(rows)?rows as T[]:null;}catch{return null;}}
 
-export async function adminStorage(session:Session,path:string,init:RequestInit={}){if(!session.admin)throw Error('Unauthorized');return request('/storage/v1/'+path,session.token,init);}
+export function adminStorageOrigin(session:Session){if(!session.admin)throw Error('Unauthorized');return config().url;}
+export async function adminStorage(session:Session,path:string,init:RequestInit={}){if(!session.admin)throw Error('Unauthorized');return request('/storage/v1/'+path,session.token,{...init,signal:init.signal??AbortSignal.timeout(40000)});}
 export async function submitPaymentConfirmation(session:Session,payload:{p_invoice:string;p_receipt:string;p_amount_minor:number;p_method:string;p_reference:string;p_acknowledged:boolean}):Promise<boolean>{
  if(!session.admin)return false;
  try{const r=await request('/rest/v1/rpc/ppps_confirm_payment',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});return r.ok;}catch{return false;}
@@ -43,4 +44,4 @@ export async function createInvoiceDraft(session:Session,member:string):Promise<
 export type ReleasedDocument={id:string;object_key:string;invoice_number:string|null;member_id:string|null;kind:'invoice'|'certificate';approved_at:string};
 export async function releasedDocuments(session:Session,kind:'invoice'|'certificate',invoice?:string):Promise<ReleasedDocument[]|null>{try{const r=await request('/rest/v1/ppps_document_release?select=id,object_key,invoice_number,member_id,kind,approved_at&revoked_at=is.null&kind=eq.'+kind+(invoice?'&invoice_number=eq.'+encodeURIComponent(invoice):'')+'&order=approved_at.desc&limit=1000',session.token);if(!r.ok)return null;const x=await r.json();return Array.isArray(x)?x:null;}catch{return null;}}
 export async function releaseDocument(session:Session,key:string):Promise<boolean>{if(!session.admin)return false;try{const r=await request('/rest/v1/rpc/ppps_release_original_document',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_key:key,p_ack:true})});return r.ok;}catch{return false;}}
-export async function readReleasedPdf(session:Session,key:string):Promise<Response>{return request('/storage/v1/object/authenticated/ppps-private-documents/'+key.split('/').map(encodeURIComponent).join('/'),session.token);}
+export async function readReleasedPdf(session:Session,key:string):Promise<Response>{return request('/storage/v1/object/authenticated/ppps-private-documents/'+key.split('/').map(encodeURIComponent).join('/'),session.token,{signal:AbortSignal.timeout(40000)});}
