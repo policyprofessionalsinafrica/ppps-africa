@@ -1,0 +1,4 @@
+'use server';
+import {currentSession,createInvoiceDraft} from '../server/session';
+import {revalidatePath} from 'next/cache';
+export async function createDraftAction(_state:{ok:boolean;message:string;invoice?:string},data:FormData){const s=await currentSession();if(!s?.admin)return {ok:false,message:'Not authorized.'};const member=String(data.get('member')??'');if(!/^[0-9a-f-]{36}$/i.test(member)||data.get('ack')!=='yes')return {ok:false,message:'Confirm the draft details.'};const invoice=await createInvoiceDraft(s,member);if(!invoice)return {ok:false,message:'Draft unavailable: check member tier, fee and existing open invoices.'};revalidatePath('/admin/payments');revalidatePath('/admin/members/invoices');return {ok:true,message:'Draft created. Issuance is disabled until numbering and payment destinations are verified.',invoice};}
