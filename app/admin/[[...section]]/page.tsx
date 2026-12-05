@@ -11,6 +11,7 @@ function identify(path:string){if(adminPages.some(p=>p.path===path))return {base
  const m=path.match(/^\/admin\/members\/([0-9a-f-]{36})$/i);if(m)return {base:'/admin/members',detail:m[1]};
  const p=path.match(/^\/admin\/academy\/programmes\/([a-z0-9-]+)$/);if(p)return {base:'/admin/academy/programmes',detail:p[1]};
  const o=path.match(/^\/admin\/academy\/offerings\/([0-9a-f-]{36})$/i);if(o)return {base:'/admin/academy/offerings',detail:o[1]};
+ const c=path.match(/^\/admin\/conference\/submissions\/([a-z0-9-]+)$/);if(c)return {base:'/admin/conference/submissions',detail:c[1]};
  const e=path.match(/^\/admin\/events\/([0-9a-f-]{36})$/i);if(e)return {base:'/admin/events',detail:e[1]};return null;}
 export async function generateMetadata({params}:Props){const {section}=await params;const path='/admin'+(section?.length?'/'+section.join('/'):'');const base=identify(path)?.base;return {title:(adminPages.find(p=>p.path===base)?.title??'Admin')+' · Admin Portal',robots:{index:false,follow:false}};}
 export default async function AdminPage({params}:Props){const {section}=await params;const path='/admin'+(section?.length?'/'+section.join('/'):'');const route=identify(path);if(!route)notFound();const {base,detail}=route;const session=await requireAdmin();const restored:RestoredData={detail};let records=null;
