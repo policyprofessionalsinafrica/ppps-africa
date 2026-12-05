@@ -1,5 +1,5 @@
 'use client';
-import {useActionState,useState} from 'react';
+import {useActionState,useEffect,useState} from 'react';
 import Link from 'next/link';
 import {createRegistrationAccount,resendCodeAction,verifyCodeAction,submitApplicationAction,type RegistrationState} from './actions';
 const empty:RegistrationState={ok:false,message:''};
@@ -11,6 +11,7 @@ export function RegistrationPreview({signedIn,email}:{signedIn:boolean;email?:st
  const [application,submit,submitting]=useActionState(submitApplicationAction,empty);
  const [verifyOnly,setVerifyOnly]=useState(false);
  const [step,setStep]=useState(0);
+ useEffect(()=>{const pane=document.querySelector('.auth-register-scroll');if(pane)pane.scrollTop=0;},[step,signup.ok,verifyOnly]);
  const stages=['Personal & location details','Professional details','Declaration'];
  const cutoff=new Date();cutoff.setFullYear(cutoff.getFullYear()-18);
  function next(button:HTMLButtonElement){const form=button.form;if(!form)return;const fields=form.querySelectorAll<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>('[data-stage="'+step+'"] input,[data-stage="'+step+'"] textarea,[data-stage="'+step+'"] select');for(const field of fields){if(!field.reportValidity())return;}setStep(s=>Math.min(s+1,2));}
