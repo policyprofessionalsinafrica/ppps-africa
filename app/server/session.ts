@@ -190,3 +190,8 @@ export async function confirmOwnInvoice(session:Session,tier:string):Promise<{st
  return typeof d==='string'&&/^PPPSK-INV-\d{4}-\d+$/.test(d)?{state:'issued',invoice:d}:{state:'ineligible'};
  }catch{return {state:'unavailable'};}
 }
+
+export async function markInvoicesPaid(session:Session,payload:{p_invoices:string[];p_method:string;p_reference:string;p_acknowledged:boolean}):Promise<string[]|null>{
+ if(!session.admin)return null;
+ try{const r=await request('/rest/v1/rpc/ppps_admin_mark_invoices_paid',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;const d=await r.json();return Array.isArray(d)?d.map(String):null;}catch{return null;}
+}
