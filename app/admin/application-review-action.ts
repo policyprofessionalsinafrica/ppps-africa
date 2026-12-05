@@ -2,6 +2,7 @@
 import {currentSession,reviewRegistration} from '../server/session';
 import {revalidatePath} from 'next/cache';
 import {plans} from '../server/plan-catalogue';
+import {issueAndEmailMembershipInvoice} from '../server/membership-invoice-email';
 export async function reviewApplicationAction(_state:{ok:boolean;message:string},form:FormData){
  const s=await currentSession();if(!s?.admin)return {ok:false,message:'Not authorized.'};
  const member=String(form.get('member')??''),decision=String(form.get('decision')??''),tier=String(form.get('tier')??'').trim(),fee=Number(form.get('fee'));
@@ -9,5 +10,6 @@ export async function reviewApplicationAction(_state:{ok:boolean;message:string}
  const plan=plans.find(p=>p.tier===tier);if(decision==='approve'&&((!plan&&tier!=='Corporate')||(plan&&Math.round(fee*100)!==plan.fee)||(tier==='Corporate'&&fee<25000)))return {ok:false,message:'Choose a published tier and its correct fee.'};
  const ok=await reviewRegistration(s,member,decision as 'approve'|'reject',decision==='approve'?tier:null,decision==='approve'?Math.round(fee*100):null);
  if(ok){revalidatePath('/admin/members/'+member);revalidatePath('/admin/members');revalidatePath('/admin/members/pending');}
- return {ok,message:ok?(decision==='approve'?'Application approved for payment. The member can review the approved plan and proceed to checkout when available.':'Application rejected.'):'Review failed. Check that the application is still pending.'};
+ if(ok&&decision==='approve'){const delivery=await issueAndEmailMembershipInvoice(s,member);return {ok:true,message:'Application approved. '+delivery.message};}
+ return {ok,message:ok?'Application rejected.':'Review failed. Check that the application is still pending.'};
 }

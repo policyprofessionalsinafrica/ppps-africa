@@ -6,8 +6,10 @@ const clean=v=>String(v??'').replace(/[\x00-\x1f\x7f]/g,' ').trim();
 const display=v=>clean(v)||'—';
 const title=v=>clean(v).replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 const date=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Africa/Nairobi'}).format(d);};
-export async function renderInvoice(row){
- if(row.source!=='new_platform_draft'||row.status!=='draft')throw new Error('Only new platform drafts may be generated; historical invoices require their original PDF.');
+export async function renderInvoice(row,details){
+ const draft=row.source==='new_platform_draft'&&row.status==='draft';const issued=row.source==='new_platform_issued'&&['issued','paid','void'].includes(row.status);
+ if(!draft&&!issued)throw new Error('Historical invoices require their original PDF.');
+ if(row.status==='issued'&&(!details||!['paybill','paybillAccount','bank','branch','bankName','bankAccount'].every(k=>typeof details[k]==='string'&&details[k].trim())))throw new Error('Approved invoice payment details are unavailable.');
  const doc=new PDFDocument({size:'A4',margin:0,autoFirstPage:true,info:{Title:row.invoice_number,Author:'PPPS Africa'}});
  const chunks=[];const result=new Promise((resolve,reject)=>{doc.on('data',b=>chunks.push(b));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);});
  const left=36,w=523,right=left+w;
@@ -34,16 +36,18 @@ export async function renderInvoice(row){
  const amount=(Number(row.amount_minor)/100).toFixed(2);
  text(row.description||title(row.subject),left+10,432,270,{size:9,height:40});text('1',322,432,38,{align:'center'});text(amount,369,432,84,{align:'right'});text(amount,460,432,89,{align:'right'});line(478,green,1.5);
  text(row.status==='paid'?'TOTAL PAID:':row.status==='void'?'VOID — ORIGINAL AMOUNT:':row.status==='draft'?'DRAFT TOTAL:':'TOTAL AMOUNT DUE:',230,489,203,{size:10,b:true,align:'right'});text('KES '+amount,440,489,119,{size:10.5,b:true,color:green,align:'right'});
- box(left,525,w,119,pale);box(left,525,3,119,green);text('PAYMENT INFORMATION',left+15,536,w-30,{size:9,b:true,color:green});
- // Payment destinations are never copied automatically from a historical sample.
- const paybill=clean(process.env.PPPS_VERIFIED_PAYBILL),account=clean(process.env.PPPS_VERIFIED_PAYBILL_ACCOUNT),bank=clean(process.env.PPPS_VERIFIED_BANK),bankAccount=clean(process.env.PPPS_VERIFIED_BANK_ACCOUNT),bankName=clean(process.env.PPPS_VERIFIED_BANK_ACCOUNT_NAME);
- const approved=process.env.PPPS_PAYMENT_DETAILS_APPROVED==='1';
- if(row.status==='draft'||row.status==='void'||row.status==='paid'){text(row.status==='paid'?'Payment recorded. Receipt: '+display(row.receipt_number):row.status==='void'?'This invoice is void. Do not pay.':'Draft only — not a request for payment.',left+15,562,w-30,{size:10,b:true,height:62});}
- else if(approved&&((paybill&&account)||(bank&&bankAccount&&bankName))){let y=559;if(paybill&&account){text('Paybill: '+paybill+'  |  Account: '+account,left+15,y,w-30,{size:9,b:true});y+=23;}if(bank&&bankAccount&&bankName){text('Bank: '+bank+'  |  Account: '+bankAccount,left+15,y,w-30,{size:9,b:true});text('Account name: '+bankName,left+15,y+20,w-30,{size:9});}}
- else{text('Payment instructions have not been verified for this migrated platform. Contact the Secretariat before paying.',left+15,559,w-30,{size:9,height:60});}
- box(left,662,w,94,'#fff9e8');box(left,662,3,94,'#eda53c');text('Notes',left+15,674,w-30,{size:9,b:true,color:'#77502a'});
- const note='Draft generated from the verified member tier and fee. Not issued; no payment requested.';
- text(note,left+15,691,w-30,{size:8.4,height:39});text('System-generated PDF. No physical signature required.',left+15,731,w-30,{size:8});
+
+ box(left,520,w,178,pale);box(left,520,3,178,green);text('PAYMENT INFORMATION',left+15,531,w-30,{size:9,b:true,color:green});
+ if(row.status==='issued'){
+  const paymentLine=(label,value,y)=>{text(label,left+15,y,235,{size:9,height:14});text(value,left+250,y,w-265,{size:9,b:true,height:15});};
+  paymentLine('Paybill Number:',details.paybill,552);paymentLine('Account Number:',details.paybillAccount,569);
+  doc.moveTo(left+15,589).lineTo(right-15,589).strokeColor('#bccdc1').lineWidth(.7).stroke();
+  text('BANK TRANSFER:',left+15,598,w-30,{size:9,b:true});
+  paymentLine('Bank Name:',details.bank,616);paymentLine('Branch:',details.branch,633);paymentLine('Account Name:',details.bankName,650);paymentLine('Account Number:',details.bankAccount,667);
+ }else{text(row.status==='paid'?'Payment recorded. Receipt: '+display(row.receipt_number):row.status==='void'?'This invoice is void. Do not pay.':'Draft only — not a request for payment.',left+15,558,w-30,{size:10,b:true,height:62});}
+ box(left,710,w,66,'#fff9e8');box(left,710,3,66,'#eda53c');text('Notes',left+15,718,w-30,{size:9,b:true,color:'#77502a'});
+ const note=row.status==='issued'?'Thank you for registering for membership. Keep your invoice number and payment confirmation for reconciliation.':row.status==='paid'?'Payment has been recorded. This invoice is not an additional payment request.':row.status==='void'?'Do not pay this void invoice.':'Draft generated from the member tier and fee. Not issued; no payment requested.';
+ text(note,left+15,733,w-30,{size:8.4,height:27});text('System-generated PDF. No physical signature required.',left+15,761,w-30,{size:7});
  line(788);text('PPPS Africa • Membership and billing',left,799,320,{size:7,color:muted});text('pppsafrica.org',373,799,186,{size:7,color:muted,align:'right'});
  doc.end();return result;
 }

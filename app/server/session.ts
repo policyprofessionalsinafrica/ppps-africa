@@ -1,6 +1,7 @@
 import {cookies} from 'next/headers';
 import {redirect} from 'next/navigation';
 import type {InvoiceRecord} from './invoice-types';
+import type {InvoiceDispatch,PaymentDetails} from './invoice-payment-details';
 import {validPlanId} from './plan-confirmation';
 
 // A publishable key is intentionally non-secret. This is not a service-role key.
@@ -148,4 +149,15 @@ export async function verifyRegistrationLink(hash:string):Promise<boolean>{
 export async function selectMembershipPlan(session:Session,tier:string):Promise<boolean>{
  if(session.admin)return false;
  try{const r=await request('/rest/v1/rpc/ppps_select_membership_plan',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_tier:tier})});return r.ok&&(await r.json())===true;}catch{return false;}
+}
+
+export async function issueMembershipInvoice(session:Session,member:string,details:PaymentDetails):Promise<string|null>{
+ if(!session.admin)return null;
+ try{const r=await request('/rest/v1/rpc/ppps_issue_membership_invoice',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_member:member,p_details:details})});if(!r.ok)return null;const d=await r.json();return typeof d==='string'&&/^PPPSK-INV-\d{4}-\d+$/.test(d)?d:null;}catch{return null;}
+}
+export async function getInvoiceDispatch(session:Session,invoice:string):Promise<InvoiceDispatch|null>{
+ try{const r=await request('/rest/v1/ppps_invoice_dispatch?select=invoice_number,payment_details,status,accepted_at,created_at&invoice_number=eq.'+encodeURIComponent(invoice)+'&limit=1',session.token);if(!r.ok)return null;const d=await r.json();return Array.isArray(d)&&d.length===1?d[0]:null;}catch{return null;}
+}
+export async function getInvoiceDeliveryStatuses(session:Session):Promise<{invoice_number:string;status:InvoiceDispatch['status'];accepted_at:string|null}[]|null>{
+ try{const r=await request('/rest/v1/ppps_invoice_dispatch?select=invoice_number,status,accepted_at&order=created_at.desc&limit=1000',session.token);if(!r.ok)return null;const d=await r.json();return Array.isArray(d)?d:null;}catch{return null;}
 }

@@ -1,4 +1,4 @@
-import {currentSession,getInvoice,releasedDocuments,readReleasedPdf,adminStorage} from '../../../../server/session';
+import {currentSession,getInvoice,getInvoiceDispatch,releasedDocuments,readReleasedPdf,adminStorage} from '../../../../server/session';
 import {renderInvoice} from '../../../../server/invoice-pdf.mjs';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
@@ -11,6 +11,11 @@ export async function GET(req:Request,{params}:{params:Promise<{invoice:string}>
  const row=await getInvoice(session,invoice);if(!row||(!session.admin&&row.owner_user_id!==session.user.id))return new Response('Not found',{status:404,headers:noStore});
  const headers={...noStore,'Content-Type':'application/pdf','Content-Disposition':(new URL(req.url).searchParams.get('download')==='1'?'attachment':'inline')+'; filename="'+invoice+'.pdf"'};
  try{
+  // A new issued invoice uses its immutable approved payment snapshot, not mutable environment settings.
+  if(row.source==='new_platform_issued'){
+   const delivery=await getInvoiceDispatch(session,invoice);if(!delivery)return new Response('Issued invoice details unavailable',{status:502,headers:noStore});
+   const bytes=await renderInvoice(row,delivery.payment_details);return new Response(new Uint8Array(bytes),{headers});
+  }
   const released=await releasedDocuments(session,'invoice',invoice);if(released===null)return new Response('Document service unavailable',{status:502,headers:noStore});
   if(released.length===1){const original=await readReleasedPdf(session,released[0].object_key);if(!original.ok)return new Response('Original invoice unavailable',{status:502,headers:noStore});return new Response(original.body,{headers});}
   if(released.length>1)return new Response('Original invoice requires review',{status:409,headers:noStore});

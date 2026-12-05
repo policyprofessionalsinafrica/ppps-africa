@@ -1,2 +1,3 @@
 import type {InvoiceRecord} from './invoice-types';
-export function renderInvoice(row:InvoiceRecord):Promise<Buffer>;
+import type {PaymentDetails} from './invoice-payment-details';
+export function renderInvoice(row:InvoiceRecord,details?:PaymentDetails):Promise<Buffer>;
