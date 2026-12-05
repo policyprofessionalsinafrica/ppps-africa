@@ -6,6 +6,7 @@ import {validConferenceReference} from '../server/conference-reference';
 import {planById} from '../server/plan-catalogue';
 import {needsPlanSelection} from '../server/membership-plan';
 import type {MemberRecord,MemberProfile} from '../server/restored-types';
+import {idTypes,validIdNumber,idHashKey,protectIdNumber} from '../server/id-number';
 import {confirmMemberInvoice} from '../server/membership-invoice-email';
 import {validPlanId,planConfirmationPath} from '../server/plan-confirmation';
 export type RegistrationState={ok:boolean;message:string;email?:string};
@@ -32,7 +33,15 @@ export async function submitApplicationAction(_state:RegistrationState,form:Form
  const expertise=[...new Set(form.getAll('expertise').map(v=>String(v).trim()))];
  if(!profile.gender||!profile.brief_profile||!profile.position||!profile.motivation||(!sectors.some(v=>v===profile.sector)&&!(editing&&saved?.sector===profile.sector))||(!experience.some(v=>v===profile.years_experience)&&!(editing&&saved?.years_experience===profile.years_experience))||!expertise.length||expertise.length>50||expertise.some(v=>v.length>100||!expertiseOptions.some(x=>x===v)&&!(editing&&saved?.expertise?.includes(v))))return {ok:false,message:'Complete your required professional details and select at least one area of expertise.'};
  profile.expertise=expertise;
- if(profile.id_type!==null&&!['National ID','Passport','Other'].includes(String(profile.id_type)))return {ok:false,message:'Choose a valid document type.'};
+ if(profile.id_type!==null&&!(idTypes as readonly string[]).includes(String(profile.id_type)))return {ok:false,message:'Choose a valid document type.'};
+ // The raw ID number is hashed here and never leaves the server or reaches the database.
+ const idNumber=read('id_number');
+ if(!editing&&(!profile.id_type||!idNumber))return {ok:false,message:'Select your identity document type and enter its number.'};
+ if(idNumber){
+  if(!profile.id_type||!validIdNumber(String(profile.id_type),idNumber))return {ok:false,message:'Enter a valid National ID or passport number (letters and digits only).'};
+  const key=idHashKey();if(!key)return {ok:false,message:'Identity verification is temporarily unavailable. Please try again later or contact the Secretariat.'};
+  Object.assign(profile,protectIdNumber(profile.id_type as typeof idTypes[number],idNumber,key));
+ }
  if(editing){const ok=await memberSelfMutation(session,'ppps_member_self_edit',{p_name:name,p_profile:profile});if(ok)redirect('/account?profile_saved=1');return {ok:false,message:'Could not save your profile. Your existing membership is unchanged.'};}
  const preferred=read('preferred_plan');const savedPlan=session.user.user_metadata?.ppps_preferred_plan;const planId=validPlanId(preferred)?preferred:validPlanId(savedPlan)?savedPlan:null;const plan=planId?planById(planId):undefined;
  const result=await submitRegistration(session,name,profile);

@@ -23,7 +23,7 @@ export default async function RegisterPage({searchParams}:{searchParams:Promise<
    if(member.archived_at)redirect('/account');
    if(edit!=='1'&&validPlanId(requested))redirect(planConfirmationPath(requested));
    if(needsPlanSelection(member))redirect('/plans');
-   const rows=await getRestoredRows<SavedDetails['profile']>(session,'ppps_member_profiles','select=gender,date_of_birth,phone,id_type,conference_reference,country,county_region,brief_profile,organisation,position,sector,years_experience,expertise,motivation&member_id=eq.'+encodeURIComponent(member.source_record_id)+'&limit=1');
+   const rows=await getRestoredRows<SavedDetails['profile']>(session,'ppps_member_profiles','select=gender,date_of_birth,phone,id_type,id_number_hint,conference_reference,country,county_region,brief_profile,organisation,position,sector,years_experience,expertise,motivation&member_id=eq.'+encodeURIComponent(member.source_record_id)+'&limit=1');
    if(rows===null)redirect('/account');
    details={...splitSavedName(member.full_name),profile:rows[0]??null};
    plan=plans.find(p=>p.tier===member.membership_tier);
