@@ -6,7 +6,12 @@ const clean=v=>String(v??'').replace(/[\x00-\x1f\x7f]/g,' ').trim();
 const display=v=>clean(v)||'—';
 const title=v=>clean(v).replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
 const date=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Africa/Nairobi'}).format(d);};
-export async function renderInvoice(row,details){
+// Official PPPSK payment instructions, printed at the bottom of every invoice. A payment snapshot
+// saved with the invoice (approved in Admin) takes precedence when it is complete.
+const OFFICIAL_PAYMENT={paybill:'522533',paybillAccount:'8111168',bank:'KCB Bank',branch:'KICC Branch',bankName:'Public Policy Professionals Society',bankAccount:'1353707180'};
+const completeDetails=d=>Boolean(d&&['paybill','paybillAccount','bank','branch','bankName','bankAccount'].every(k=>typeof d[k]==='string'&&d[k].trim())&&/^\d{3,12}$/.test(d.paybill)&&/^\d{1,30}$/.test(d.paybillAccount)&&/^\d{5,30}$/.test(d.bankAccount));
+export async function renderInvoice(row,savedDetails){
+ const details=completeDetails(savedDetails)?savedDetails:OFFICIAL_PAYMENT;
  const draft=row.source==='new_platform_draft'&&row.status==='draft';const issued=row.source==='new_platform_issued'&&['issued','paid','void'].includes(row.status);
  if(!draft&&!issued)throw new Error('Historical invoices require their original PDF.');
  const paymentReady=Boolean(details&&['paybill','paybillAccount','bank','branch','bankName','bankAccount'].every(k=>typeof details[k]==='string'&&details[k].trim())&&/^\d{3,12}$/.test(details.paybill)&&/^\d{1,30}$/.test(details.paybillAccount)&&/^\d{5,30}$/.test(details.bankAccount));
