@@ -1,11 +1,12 @@
 import {cookies} from 'next/headers';
 import {redirect} from 'next/navigation';
 import type {InvoiceRecord} from './invoice-types';
+import {validPlanId} from './plan-confirmation';
 
 // A publishable key is intentionally non-secret. This is not a service-role key.
 import {authConfig as config,ACCESS_COOKIE as SESSION,REFRESH_COOKIE,REMEMBER_SECONDS,sessionCookie,authConnectionCategory} from './auth-config';
 async function request(path:string,token?:string,init:RequestInit={}){const {url,key}=config();const headers=new Headers(init.headers);headers.set('apikey',key);if(token)headers.set('Authorization','Bearer '+token);return fetch(url+path,{...init,headers,cache:'no-store',signal:init.signal??AbortSignal.timeout(12000)});}
-type AuthUser={id:string;email?:string;email_confirmed_at?:string;is_anonymous?:boolean;app_metadata?:{ppps_role?:string}};
+type AuthUser={id:string;email?:string;email_confirmed_at?:string;is_anonymous?:boolean;user_metadata?:{ppps_preferred_plan?:unknown};app_metadata?:{ppps_role?:string}};
 export type Session={token:string;user:AuthUser;admin:boolean};
 async function userForToken(token:string):Promise<AuthUser|null>{if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return null;try{const r=await request('/auth/v1/user',token);if(!r.ok)return null;const u=await r.json() as AuthUser;return u.id&&u.email_confirmed_at&&!u.is_anonymous?u:null;}catch{return null;}}
 async function isAdmin(token:string,user:AuthUser){if(user.app_metadata?.ppps_role!=='super_admin')return false;try{const r=await request('/rest/v1/ppps_admin_access?select=enabled&user_id=eq.'+encodeURIComponent(user.id),token);if(!r.ok)return false;const rows=await r.json();return Array.isArray(rows)&&rows.length===1&&rows[0].enabled===true;}catch{return false;}}
@@ -77,9 +78,9 @@ export async function billingAdminRpc<T>(session:Session,rpc:'ppps_delete_select
  try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;return await r.json() as T;}catch{return null;}
 }
 
-export async function registerEmail(email:string,password:string):Promise<'signed_in'|'verify'|'rate_limit'|'unavailable'|'invalid'|'auth_config'|'email_hook'|'signup_disabled'|'auth_connection'|'auth_dns'|'auth_timeout'|'auth_tls'>{
+export async function registerEmail(email:string,password:string,preferredPlan?:unknown):Promise<'signed_in'|'verify'|'rate_limit'|'unavailable'|'invalid'|'auth_config'|'email_hook'|'signup_disabled'|'auth_connection'|'auth_dns'|'auth_timeout'|'auth_tls'>{
  try{
-  const r=await request('/auth/v1/signup',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password}),signal:AbortSignal.timeout(20000)});
+  const r=await request('/auth/v1/signup',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,...(validPlanId(preferredPlan)?{data:{ppps_preferred_plan:preferredPlan}}:{})}),signal:AbortSignal.timeout(20000)});
   const data=await r.json().catch(()=>null);
   if(!r.ok){
    const code=data?.error_code??data?.code;

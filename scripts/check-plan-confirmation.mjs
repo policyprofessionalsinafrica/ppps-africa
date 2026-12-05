@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planConfirmationPath,loginDestination} from '../app/server/plan-confirmation.ts';
+import {planConfirmationPath,loginDestination,registrationPath,safeRegistrationNext} from '../app/server/plan-confirmation.ts';
 import {removeMigrationNotice} from './remove-migration-notice.mjs';
 assert.equal(planConfirmationPath('professional'),'/plans/confirm?plan=professional');
 assert.equal(loginDestination('plan:professional'),'/plans/confirm?plan=professional');
@@ -9,6 +9,9 @@ assert.equal(removeMigrationNotice('<main>Keep me</main><div class="fixed">Migra
 assert.equal(removeMigrationNotice('<aside><span>Migration preview</span> &middot; <strong>Transactions disabled</strong></aside>'),'');
 const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3100';
 const plans=await fetch(base+'/plans');assert.equal(plans.status,200);assert.match(await plans.text(),/href="\/plans\/confirm\?plan=professional"/);
-const confirm=await fetch(base+'/plans/confirm?plan=professional');assert.equal(confirm.status,200);const body=await confirm.text();for(const phrase of ['Complete your membership','CONFIRM SELECTION','Professional Member','7,500','SIGN IN &amp; CONTINUE'])assert.ok(body.includes(phrase),phrase);
+const confirm=await fetch(base+'/plans/confirm?plan=professional');assert.equal(confirm.status,200);const body=await confirm.text();for(const phrase of ['Complete your membership','CONFIRM SELECTION','Professional Member','7,500','CONFIRM &amp; CONTINUE'])assert.ok(body.includes(phrase),phrase);
+assert.equal(registrationPath('professional'),'/register?plan=professional');assert.equal(registrationPath('https://evil.invalid'),'/register');assert.equal(safeRegistrationNext('/register?plan=professional'),true);assert.equal(safeRegistrationNext('/register?plan=professional&redirect=evil'),false);
+assert.match(body,/href="\/register\?plan=professional"/);
+const signup=await fetch(base+'/register?plan=professional');assert.equal(signup.status,200);const signupHtml=await signup.text();assert.match(signupHtml,/YOUR SELECTED MEMBERSHIP/);assert.match(signupHtml,/Professional Member/);
 const invalid=await fetch(base+'/plans/confirm?plan=unknown',{redirect:'manual'});assert.ok([303,307,308].includes(invalid.status));assert.match(invalid.headers.get('location'),/\/plans$/);
 console.log('Plan confirmation links, fixed amounts, safe login returns and legacy notice removal verified.');

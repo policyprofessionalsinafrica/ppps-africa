@@ -4,7 +4,8 @@ try{
  for(const viewport of [{width:1440,height:850},{width:390,height:844}]){
   const desktop=viewport.width>1000;
   const page=await browser.newPage({viewport,isMobile:!desktop,hasTouch:!desktop});
-  await page.goto('http://127.0.0.1:3100/register',{waitUntil:'load'});
+  await page.goto('http://127.0.0.1:3100/register?plan=professional',{waitUntil:'load'});
+  await page.locator('.auth-selected-plan').getByText('Professional Member',{exact:true}).waitFor();
   const pane=page.locator('.auth-register-scroll');
   const before=await page.locator('.auth-intro').boundingBox();
   const result=await pane.evaluate(el=>({scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,overflow:getComputedStyle(el).overflowY}));
@@ -28,7 +29,7 @@ try{
   let signupCalls=0;let releaseSignup;const signupHold=new Promise(resolve=>{releaseSignup=resolve;});
   await page.route(signupUrl,async route=>{
    const request=route.request();const body=request.postDataJSON();
-   if(request.method()!=='POST'||body.action!=='signup'||body.email!=='synthetic@example.invalid'||body.adult!=='yes')throw Error('Incorrect signup request');
+   if(request.method()!=='POST'||body.action!=='signup'||body.email!=='synthetic@example.invalid'||body.adult!=='yes'||body.plan!=='professional')throw Error('Incorrect signup request');
    signupCalls++;
    if(signupCalls===1){await signupHold;await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,message:'Registration service unavailable.'})});}
    else await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,email:'synthetic@example.invalid',message:'Check your email for a confirmation link.'})});

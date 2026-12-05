@@ -1,9 +1,11 @@
 import {NextResponse} from 'next/server';
-import {registerEmail,resendRegistrationCode,verifyRegistrationCode,verifyRegistrationLink} from '../../../server/session';
+import {registerEmail,resendRegistrationCode,verifyRegistrationCode,verifyRegistrationLink,currentSession} from '../../../server/session';
+import {validPlanId,registrationPath} from '../../../server/plan-confirmation';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const response=(status:number,body:{ok:boolean;message:string;email?:string;next?:string})=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 const emailValid=(s:string)=>s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+async function afterVerification(preferred?:unknown){const session=await currentSession();const saved=session?.user.user_metadata?.ppps_preferred_plan;const id=validPlanId(preferred)?preferred:validPlanId(saved)?saved:null;return id?registrationPath(id):'/account?welcome=1';}
 export async function POST(req:Request){
  const origin=req.headers.get('origin');
  const ciOrigin=process.env.CI==='true'&&process.env.PPPS_TEST_PREVIEW==='1'&&origin==='http://127.0.0.1:3100';
@@ -17,15 +19,15 @@ export async function POST(req:Request){
   if(b&&typeof b==='object'&&b.action==='confirm_link'){
    if(typeof b.token_hash!=='string'||!/^(?:pkce_)?[a-f0-9]{56,64}$/i.test(b.token_hash))return response(400,{ok:false,message:'This confirmation link is invalid. Request a new confirmation email.'});
    if(!await verifyRegistrationLink(b.token_hash))return response(400,{ok:false,message:'This confirmation link could not be verified. It may be expired or already used, or you may already be signed in. Sign in or request a new link.'});
-   return response(200,{ok:true,message:'Email confirmed. Opening My Account…',next:'/account?welcome=1'});
+   return response(200,{ok:true,message:'Email confirmed. Continuing your registration…',next:await afterVerification()});
   }
   if(!b||typeof b!=='object'||typeof b.email!=='string')return response(400,{ok:false,message:'Enter a valid email address.'});
   const email=b.email.trim().toLowerCase();
   if(!emailValid(email))return response(400,{ok:false,message:'Enter a valid email address.'});
   if(b.action==='signup'){
    if(typeof b.password!=='string'||b.password.length<12||b.password.length>128||b.password!==b.confirm||b.adult!=='yes')return response(400,{ok:false,email,message:'Enter matching passwords of 12–128 characters and confirm membership eligibility.'});
-   const result=await registerEmail(email,b.password);
-   if(result==='signed_in')return response(200,{ok:true,next:'/account?welcome=1',message:'Account ready. Opening My Account…'});
+   const result=await registerEmail(email,b.password,b.plan);
+   if(result==='signed_in')return response(200,{ok:true,next:await afterVerification(b.plan),message:'Account ready. Continuing your registration…'});
    if(result==='rate_limit')return response(429,{ok:false,email,message:'Too many requests. Try again later, or sign in if you already registered.'});
    if(result==='invalid')return response(400,{ok:false,email,message:'Signup was not accepted. Check the email and password. Existing users can sign in or reset their password.'});
    if(result==='signup_disabled')return response(503,{ok:false,email,message:'Email registration is disabled in the authentication service. Reference: AUTH-SIGNUP-DISABLED.'});
@@ -41,7 +43,7 @@ export async function POST(req:Request){
   if(b.action==='verify'){
    if(typeof b.code!=='string'||!/^\d{6,10}$/.test(b.code.trim()))return response(400,{ok:false,email,message:'Enter the verification code from your email.'});
    if(!await verifyRegistrationCode(email,b.code.trim()))return response(400,{ok:false,email,message:'Verification failed. Check your code or request a fresh one.'});
-   return response(200,{ok:true,message:'Email verified. Opening My Account…',next:'/account?welcome=1'});
+   return response(200,{ok:true,message:'Email verified. Continuing your registration…',next:await afterVerification(b.plan)});
   }
   if(b.action==='resend'){
    const ok=await resendRegistrationCode(email);

@@ -1,7 +1,9 @@
 'use server';
 import {redirect} from 'next/navigation';
-import {currentSession,submitRegistration} from '../server/session';
+import {currentSession,submitRegistration,selectMembershipPlan} from '../server/session';
 import {sectors,experience,expertiseOptions,counties} from './options';
+import {planById} from '../server/plan-catalogue';
+import {validPlanId,planConfirmationPath} from '../server/plan-confirmation';
 export type RegistrationState={ok:boolean;message:string;email?:string};
 export async function submitApplicationAction(_state:RegistrationState,form:FormData):Promise<RegistrationState>{
  const session=await currentSession();if(!session||session.admin)return {ok:false,message:'Sign in with your verified member account to continue.'};
@@ -16,8 +18,9 @@ export async function submitApplicationAction(_state:RegistrationState,form:Form
  const expertise=[...new Set(form.getAll('expertise').map(v=>String(v).trim()))];
  if(!profile.gender||!profile.brief_profile||!profile.position||!profile.motivation||!sectors.some(v=>v===profile.sector)||!experience.some(v=>v===profile.years_experience)||!expertise.length||expertise.some(v=>!expertiseOptions.some(x=>x===v)))return {ok:false,message:'Complete your required professional details and select at least one area of expertise.'};
  profile.expertise=expertise;
+ const preferred=read('preferred_plan');const saved=session.user.user_metadata?.ppps_preferred_plan;const planId=validPlanId(preferred)?preferred:validPlanId(saved)?saved:null;const plan=planId?planById(planId):undefined;
  const result=await submitRegistration(session,name,profile);
- if(result==='created')redirect('/plans');
+ if(result==='created'){if(plan){const selected=await selectMembershipPlan(session,plan.tier);if(selected)redirect('/account');redirect(planConfirmationPath(plan.id));}redirect('/plans');}
  if(result==='already_linked')redirect('/account');
  if(result==='existing_record')return {ok:false,message:'An existing membership record requires administrator assignment. Please contact the Secretariat via your account request page. No duplicate application was created.'};
  return {ok:false,message:'Application could not be saved. Please check your details, sign in again if necessary, or contact support.'};
