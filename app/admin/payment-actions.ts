@@ -1,5 +1,5 @@
 'use server';
-import {currentSession,submitPaymentConfirmation} from '../server/session';
+import {currentSession,submitPaymentConfirmation,markInvoicesPaid} from '../server/session';
 import {revalidatePath} from 'next/cache';
 export type PaymentResult={ok:boolean;message:string};
 export async function confirmPaymentAction(_state:PaymentResult,form:FormData):Promise<PaymentResult>{
@@ -10,4 +10,13 @@ export async function confirmPaymentAction(_state:PaymentResult,form:FormData):P
  const ok=await submitPaymentConfirmation(session,{p_invoice:invoice,p_receipt:receipt,p_amount_minor:minor,p_method:method,p_reference:reference,p_acknowledged:ack});
  if(!ok)return {ok:false,message:'Payment was not confirmed. Check the current invoice status, exact amount, receipt uniqueness and payment reference.'};
  revalidatePath('/admin','layout');return {ok:true,message:'Payment recorded. Membership invoices enter certificate review; no certificate is issued without verification.'};
+}
+
+export async function markInvoicesPaidAction(invoices:string[],method:string,reference:string,acknowledged:boolean):Promise<PaymentResult>{
+ const session=await currentSession();if(!session?.admin)return {ok:false,message:'You are not authorized to mark invoices paid.'};
+ const list=[...new Set(invoices)].filter(x=>/^PPPSK-INV-[0-9]{4}-[0-9]+$/.test(x));const ref=reference.trim();
+ if(!list.length||list.length>100||!['bank','mpesa','card','other'].includes(method)||ref.length<3||ref.length>160||acknowledged!==true)return {ok:false,message:'Select invoices, choose a payment method, enter the payment reference and tick the acknowledgement.'};
+ const receipts=await markInvoicesPaid(session,{p_invoices:list,p_method:method,p_reference:ref,p_acknowledged:true});
+ if(!receipts)return {ok:false,message:'Not marked paid. Only draft or issued invoices can be marked paid; nothing was changed.'};
+ revalidatePath('/admin','layout');return {ok:true,message:receipts.length+' invoice(s) marked paid. Receipts: '+receipts.join(', ')+'.'};
 }
