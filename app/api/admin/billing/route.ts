@@ -1,3 +1,4 @@
+import {sameSiteRequest} from '../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,adminStorage,billingAdminRpc,type Session} from '../../../server/session';
 import {originalDocumentRegistry} from '../../../server/original-document-registry.mjs';
@@ -19,7 +20,7 @@ async function clean(session:Session,keys:string[]){
 }
 export async function POST(req:Request){
  const session=await currentSession();if(!session?.admin)return reply({error:'Unauthorized'},403);
- if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ if(!sameSiteRequest(req))return reply({error:'Invalid origin'},403);
  const len=Number(req.headers.get('content-length'));if(!Number.isFinite(len)||len<=0||len>131072)return reply({error:'Invalid request size'},413);
  try{const b=await req.json();if(b.confirmation!=='DELETE')return reply({error:'Explicit deletion confirmation required'},400);
  if(b.action==='cleanup'){const keys=await billingAdminRpc<string[]>(session,'ppps_deleted_document_pending',{});if(!Array.isArray(keys))return reply({error:'Cleanup unavailable'},502);return reply({ok:true,deleted:0,pending:await clean(session,keys)});}

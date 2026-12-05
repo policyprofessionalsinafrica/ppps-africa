@@ -1,3 +1,4 @@
+import {sameSiteRequest} from '../../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,getRestoredRows} from '../../../../server/session';
 export const dynamic='force-dynamic';
@@ -5,7 +6,7 @@ const reply=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:
 type Result={source_record_id:string;full_name:string;membership_tier:string|null;legacy_status:string;membership_number:string|null};
 export async function POST(req:Request){
  const session=await currentSession();if(!session?.admin)return reply({error:'Unauthorized'},403);
- if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ if(!sameSiteRequest(req))return reply({error:'Invalid origin'},403);
  try{
   const body=await req.text();if(body.length>1024)return reply({error:'Invalid search'},400);
   const b=JSON.parse(body);const field=b.field,query=typeof b.query==='string'?b.query.trim():'';

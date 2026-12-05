@@ -1,3 +1,4 @@
+import {sameSiteRequest} from '../../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,adminStorage,adminStorageOrigin,getRestoredRows} from '../../../../server/session';
 import type {MemberProfile} from '../../../../server/restored-types';
@@ -21,7 +22,7 @@ async function slotObjectId(prefix:string){
 // CV / academic slot. Large PDFs go straight to storage instead of through the app server.
 export async function POST(req:Request){
  const s=await currentSession();if(!s?.admin)return reply({error:'Unauthorized'},403);
- if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ if(!sameSiteRequest(req))return reply({error:'Invalid origin'},403);
  try{
   const b=await req.json();
   if(!b||b.action!=='prepare'||typeof b.member!=='string'||!uuid.test(b.member)||typeof b.slot!=='string'||!slotPattern.test(b.slot))return reply({error:'Invalid member or slot'},400);

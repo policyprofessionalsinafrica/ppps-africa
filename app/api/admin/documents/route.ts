@@ -1,3 +1,4 @@
+import {sameSiteRequest} from '../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,adminStorage,getRestoredRows,getInvoices} from '../../../server/session';
 import type {MemberRecord} from '../../../server/restored-types';
@@ -22,7 +23,7 @@ export async function GET(req:Request){const session=await currentSession();if(!
  }catch{return response({error:'Storage unavailable'},502);}
 }
 export async function POST(req:Request){const session=await currentSession();if(!session?.admin)return response({error:'Unauthorized'},403);
- const origin=req.headers.get('origin');if(!origin||origin!==new URL(req.url).origin)return response({error:'Invalid origin'},403);
+ if(!sameSiteRequest(req))return response({error:'Invalid origin'},403);
  const size=Number(req.headers.get('content-length'));if(!Number.isFinite(size)||size<=0||size>21*1024*1024)return response({error:'File too large'},413);
  try{const data=await req.formData(),prefix=String(data.get('prefix')??''),file=data.get('file');if(prefix==='review'||!await checkPrefix(session,prefix)||!(file instanceof File)||file.size<5||file.size>20*1024*1024)return response({error:'Invalid file'},400);
  const bytes=await file.arrayBuffer();if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')return response({error:'PDF required'},400);
