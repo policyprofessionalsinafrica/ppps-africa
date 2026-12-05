@@ -31,5 +31,7 @@ export default async function RegisterPage({searchParams}:{searchParams:Promise<
    return <section className="auth-screen auth-register auth-modern auth-registration-reference"><RegistrationPreview logo={asset('pppsklogo')} signedIn email={session.user.email} plan={member.membership_tier?{id:plan?.id??'',title:plan?.title??member.membership_tier,fee:member.annual_fee_minor??plan?.fee??0}:undefined} savedDetails={details}/></section>;
   }
  }
+ // New applicants choose a membership plan first; /plans links back here with ?plan=.
+ if(!plan)redirect('/plans');
  return <section className="auth-screen auth-register auth-modern auth-registration-reference"><RegistrationPreview logo={asset('pppsklogo')} signedIn={Boolean(session)} email={session?.user.email} plan={plan?{id:plan.id,title:plan.title,fee:plan.fee}:undefined}/></section>
 }
