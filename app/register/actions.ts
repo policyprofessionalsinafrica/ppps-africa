@@ -17,7 +17,8 @@ export async function submitApplicationAction(_state:RegistrationState,form:Form
  if(!profile.gender||!profile.brief_profile||!profile.position||!profile.motivation||!sectors.some(v=>v===profile.sector)||!experience.some(v=>v===profile.years_experience)||!expertise.length||expertise.some(v=>!expertiseOptions.some(x=>x===v)))return {ok:false,message:'Complete your required professional details and select at least one area of expertise.'};
  profile.expertise=expertise;
  const result=await submitRegistration(session,name,profile);
- if(result==='created'||result==='already_linked')redirect('/account');
+ if(result==='created')redirect('/plans');
+ if(result==='already_linked')redirect('/account');
  if(result==='existing_record')return {ok:false,message:'An existing membership record requires administrator assignment. Please contact the Secretariat via your account request page. No duplicate application was created.'};
  return {ok:false,message:'Application could not be saved. Please check your details, sign in again if necessary, or contact support.'};
 }

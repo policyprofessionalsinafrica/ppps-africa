@@ -16,6 +16,7 @@ import '@fontsource/noto-sans/400.css';
 import '@fontsource/noto-sans/600.css';
 import '@fontsource/noto-sans/700.css';
 import './admin/admin.css';
+import './member-portal.css';
 
 export const metadata: Metadata = {title:{default:'PPPSK | Public Policy Professionals Society of Kenya',template:'%s | PPPSK'},description:'Public Policy Professionals Society of Kenya',robots:{index:false,follow:false}};
 

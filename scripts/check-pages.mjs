@@ -14,7 +14,7 @@ for(const {source} of [...routes,{source:'/credits'},{source:'/conference-regist
  const html=await response.text();
  if(emailPlaceholder.test(html))bad.push(source+' contains obfuscated email');
  if(!html.includes('mailto:info@pppsk.org'))bad.push(source+' missing real contact email');
- if(!['/login','/register','/privacy','/terms','/credits','/conference','/conference/2027/register','/conference-register','/conference/concept-note','/events'].includes(source)&&!html.includes('id="ppps-critical-header"'))bad.push(source+' missing critical header CSS');
+ if(!['/login','/register','/plans','/privacy','/terms','/credits','/conference','/conference/2027/register','/conference-register','/conference/concept-note','/events'].includes(source)&&!html.includes('id="ppps-critical-header"'))bad.push(source+' missing critical header CSS');
  const header=html.match(/<header\b[^>]*data-ppps-header="v1"[^>]*>[\s\S]*?<\/header>/i)?.[0];
  if(header!==shared||!header?.includes('href="/register">Become a Member</a>'))bad.push(source+' shared header mismatch');
  if(!response.ok||forbidden.test(html)||!/<h1\b/i.test(html)&&!/<h2\b/i.test(html)&&source!=='/conference')bad.push(source+' status '+response.status+' or incomplete content');

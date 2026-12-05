@@ -19,7 +19,7 @@ export async function signOut(){const jar=await cookies();const token=jar.get(SE
 export async function requireAdmin(){if(process.env.PPPS_TEST_PREVIEW==='1'&&process.env.CI==='true')return null;const session=await currentSession();if(!session)redirect('/login?next=admin');if(!session.admin)redirect('/account');return session;}
 export async function getInvoices(session:Session):Promise<InvoiceRecord[]|null>{try{const r=await request('/rest/v1/ppps_invoices?select=invoice_number,receipt_number,subject,amount_minor,currency,status,billed_to_name,billed_to_email,owner_user_id,issued_at,due_on,description,membership_category,membership_number_snapshot,source&order=invoice_number.desc&limit=1000',session.token);if(!r.ok)return null;const data=await r.json();if(!Array.isArray(data))return null;return data as InvoiceRecord[];}catch{return null;}}
 
-export async function getRestoredRows<T>(session:Session,table:'ppps_members'|'ppps_programmes'|'ppps_events'|'ppps_course_modules'|'ppps_event_registration_snapshot'|'ppps_certificate_reviews'|'ppps_offerings'|'ppps_intake_requests'|'ppps_academy_enrolment_snapshot'|'ppps_member_profiles'|'ppps_certificate_attachment_map',query:string):Promise<T[]|null>{try{const r=await request('/rest/v1/'+table+'?'+query,session.token);if(!r.ok)return null;const rows=await r.json();return Array.isArray(rows)?rows as T[]:null;}catch{return null;}}
+export async function getRestoredRows<T>(session:Session,table:'ppps_members'|'ppps_programmes'|'ppps_events'|'ppps_course_modules'|'ppps_event_registration_snapshot'|'ppps_certificate_reviews'|'ppps_offerings'|'ppps_intake_requests'|'ppps_academy_enrolment_snapshot'|'ppps_member_profiles'|'ppps_certificate_attachment_map'|'ppps_membership_checkout',query:string):Promise<T[]|null>{try{const r=await request('/rest/v1/'+table+'?'+query,session.token);if(!r.ok)return null;const rows=await r.json();return Array.isArray(rows)?rows as T[]:null;}catch{return null;}}
 
 export function adminStorageOrigin(session:Session){if(!session.admin)throw Error('Unauthorized');return config().url;}
 export async function adminStorage(session:Session,path:string,init:RequestInit={}){if(!session.admin)throw Error('Unauthorized');return request('/storage/v1/'+path,session.token,{...init,signal:init.signal??AbortSignal.timeout(40000)});}
@@ -142,4 +142,9 @@ export async function verifyRegistrationLink(hash:string):Promise<boolean>{
   const seconds=Math.min(900,Number(d.expires_in)||900);if(seconds<=0)return false;
   const jar=await cookies();jar.set(SESSION,d.access_token,{...sessionCookie,maxAge:seconds});jar.delete(REFRESH_COOKIE);return true;
  }catch{return false;}
+}
+
+export async function selectMembershipPlan(session:Session,tier:string):Promise<boolean>{
+ if(session.admin)return false;
+ try{const r=await request('/rest/v1/rpc/ppps_select_membership_plan',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_tier:tier})});return r.ok&&(await r.json())===true;}catch{return false;}
 }
