@@ -5,6 +5,8 @@ import {templateLayout,validateLayout,type PreviewField} from '../../../../serve
 import {cleanCertificateText} from '../../../../server/certificate-issue';
 import type {MemberRecord} from '../../../../server/restored-types';
 import {stampCertificate} from '../../../../server/certificate-issue-pdf.mjs';
+import {validateDesign,isDesign} from '../../../../server/certificate-design.mjs';
+import {renderDesignCertificate} from '../../../../server/certificate-design-pdf.mjs';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -38,10 +40,11 @@ export async function POST(req:Request){
 
   if(typeof b.template==='string'){
    if(mode!=='preview'||!uuid.test(b.template))return reply({error:'Invalid template'},400);
-   if(!validateLayout(b.layout))return reply({error:'Invalid field layout'},400);
+   const design=b.design!==undefined;
+   if(design?!validateDesign(b.design):!validateLayout(b.layout))return reply({error:design?'Invalid certificate wording':'Invalid field layout'},400);
    const t=await loadTemplate(session,'id=eq.'+encodeURIComponent(b.template));if(typeof t==='string')return reply({error:t},409);
    const art=await artwork(session,t.artwork_key);if(!art)return reply({error:'Artwork unavailable'},404);
-   const {pdf,warnings}=await stampCertificate(art,b.layout as PreviewField[],values,{preview:true,title:t.title});
+   const {pdf,warnings}=design?await renderDesignCertificate(art,b.design,values,{preview:true,title:t.title,tier:t.assignment}):await stampCertificate(art,b.layout as PreviewField[],values,{preview:true,title:t.title});
    return pdfResponse(pdf,warnings);
   }
 
@@ -51,8 +54,11 @@ export async function POST(req:Request){
   if(!m||m.archived_at||m.legacy_status!=='active'||!m.membership_tier||!m.membership_number)return reply({error:'Only active members with an assigned tier and membership number can receive a certificate.'},409);
   const t=await loadTemplate(session,'active=eq.true&assignment=eq.'+encodeURIComponent(m.membership_tier));if(typeof t==='string')return reply({error:t},409);
   const art=await artwork(session,t.artwork_key);if(!art)return reply({error:'Artwork unavailable'},404);
-  const layout=templateLayout(t.preview_layout,t.assignment);
-  const {pdf,warnings}=await stampCertificate(art,layout,values,{preview:mode==='preview',title:'Membership certificate — '+text.certificate});
+  const title='Membership certificate — '+text.certificate;
+  // Templates saved in the click-to-edit design draw all wording; older templates stamp fields onto printed artwork.
+  const {pdf,warnings}=isDesign(t.preview_layout)
+   ?await renderDesignCertificate(art,t.preview_layout,values,{preview:mode==='preview',title,tier:t.assignment})
+   :await stampCertificate(art,templateLayout(t.preview_layout,t.assignment),values,{preview:mode==='preview',title});
   if(mode==='preview')return pdfResponse(pdf,warnings);
   // Same private path the existing release workflow accepts; nothing is visible to the member until released.
   const key='certificates/'+m.source_record_id+'/'+crypto.randomUUID()+'.pdf';

@@ -3,6 +3,8 @@ import {currentSession,certificateAdminRequest,adminStorage,releasedDocuments,ge
 import type {ProgrammeRecord} from '../../../../server/restored-types';
 import {plans} from '../../../../server/plan-catalogue';
 import {validateLayout} from '../../../../server/certificate-preview-layout';
+import {validateDesign} from '../../../../server/certificate-design.mjs';
+import {artworkBackgroundJpeg} from '../../../../server/certificate-design-pdf.mjs';
 import {allowedSiteOrigin} from '../../../../server/site-origin.mjs';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
@@ -29,7 +31,13 @@ function sameOrigin(req:Request){const origin=req.headers.get('origin');return B
 export async function GET(req:Request){
  const session=await currentSession();if(!session?.admin)return reply({error:'Unauthorized'},403);
  try{
-  const q=new URL(req.url).searchParams,id=q.get('preview');
+  const q=new URL(req.url).searchParams,id=q.get('preview'),art=q.get('artwork');
+  // Background image for the click-to-edit design editor (largest JPEG on page 1 of the private artwork).
+  if(art){if(!uuid.test(art))return reply({error:'Not found'},404);const row=(await list(session,art))[0];if(!row||!keyPattern.test(row.artwork_key))return reply({error:'Not found'},404);
+   const r=await adminStorage(session,'object/authenticated/ppps-private-documents/'+row.artwork_key);if(!r.ok)return reply({error:'Artwork unavailable'},404);
+   const jpeg=await artworkBackgroundJpeg(new Uint8Array(await r.arrayBuffer())).catch(()=>null);if(!jpeg)return reply({error:'Artwork has no JPEG background'},415);
+   return new Response(new Uint8Array(jpeg),{headers:{...headers,'Content-Type':'image/jpeg','Content-Security-Policy':'sandbox'}});
+  }
   if(id){if(!uuid.test(id))return reply({error:'Not found'},404);const row=(await list(session,id))[0];if(!row||!keyPattern.test(row.artwork_key))return reply({error:'Not found'},404);
    const r=await adminStorage(session,'object/authenticated/ppps-private-documents/'+row.artwork_key);if(!r.ok)return reply({error:'Artwork unavailable'},404);
    return new Response(r.body,{headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':'inline; filename="template-preview.pdf"','Content-Security-Policy':'sandbox'}});
@@ -42,7 +50,19 @@ export async function POST(req:Request){
  const session=await currentSession();if(!session?.admin||!sameOrigin(req))return reply({error:'Unauthorized'},403);
  const len=Number(req.headers.get('content-length')??0);if(!Number.isFinite(len)||len<=0||len>21*1024*1024)return reply({error:'File too large'},413);
  try{
-  const form=await req.formData(),title=String(form.get('title')??'').trim(),category=String(form.get('category')??''),assignment=String(form.get('assignment')??''),file=form.get('file');
+  const form=await req.formData(),title=String(form.get('title')??'').trim(),category=String(form.get('category')??''),assignment=String(form.get('assignment')??''),file=form.get('file'),replace=form.get('replace');
+  // Replace the artwork of an existing template (the previous file stays in private storage).
+  if(replace!==null){
+   if(typeof replace!=='string'||!uuid.test(replace)||!(file instanceof File)||file.size<5||file.size>20*1024*1024||!/\.pdf$/i.test(file.name))return reply({error:'Choose a PDF up to 20 MB.'},400);
+   const row=(await list(session,replace))[0];if(!row)return reply({error:'Template not found'},404);
+   const bytes=await file.arrayBuffer();if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')return reply({error:'PDF required'},400);
+   const key='certificate-templates/'+crypto.randomUUID()+'.pdf';
+   const uploaded=await adminStorage(session,'object/ppps-private-documents/'+key,{method:'POST',headers:{'Content-Type':'application/pdf','x-upsert':'false'},body:bytes});
+   if(!uploaded.ok)return reply({error:'Artwork upload failed'},502);
+   const res=await certificateAdminRequest(session,'/ppps_certificate_templates?id=eq.'+encodeURIComponent(row.id),{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({artwork_key:key,updated_at:new Date().toISOString()})});
+   const changed=res.ok?await res.json():null;
+   return Array.isArray(changed)&&changed.length===1?reply({ok:true}):reply({error:'Artwork stored privately, but the template was not updated.'},502);
+  }
   if(!title||title.length>100||assignment.length>200||!await assignmentValid(session,category,assignment)||!(file instanceof File)||file.size<5||file.size>20*1024*1024||!/\.pdf$/i.test(file.name))return reply({error:'Choose a title, valid assignment and PDF up to 20 MB.'},400);
   const bytes=await file.arrayBuffer();if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')return reply({error:'PDF required'},400);
   const id=crypto.randomUUID(),key='certificate-templates/'+id+'.pdf';
@@ -61,7 +81,7 @@ export async function PATCH(req:Request){
   const title=String(b.title??row.title).trim(),assignment=String(b.assignment??row.assignment);
   if(!title||title.length>100||assignment.length>200||!await assignmentValid(session,row.category,assignment))return reply({error:'Invalid title or assignment'},400);
   if(b.active!==undefined&&typeof b.active!=='boolean')return reply({error:'Invalid status'},400);
-  if(b.preview_layout!==undefined&&!validateLayout(b.preview_layout))return reply({error:'Invalid preview field layout'},400);
+  if(b.preview_layout!==undefined&&!validateLayout(b.preview_layout)&&!validateDesign(b.preview_layout))return reply({error:'Invalid preview field layout'},400);
   const active=b.active??row.active;
   if(active&&!row.active){const art=await adminStorage(session,'object/authenticated/ppps-private-documents/'+row.artwork_key,{method:'HEAD'});if(!art.ok)return reply({error:'Artwork is unavailable'},409);}
   const res=await certificateAdminRequest(session,'/ppps_certificate_templates?id=eq.'+encodeURIComponent(row.id),{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({title,assignment,active,updated_at:new Date().toISOString(),...(b.preview_layout!==undefined?{preview_layout:b.preview_layout}:{})})});

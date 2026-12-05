@@ -1,0 +1,17 @@
+export const DESIGN_ID:'pppsk-html-v1';
+export const PAGE:{width:number;height:number};
+export const GOLD:[number,string][];
+export type FontId='cinzel700'|'quicksand400'|'quicksand700'|'poppins600';
+export type ElementSpec={top:number;cx:number;size:number;lh:number;font:FontId;color:string;ls:number;maxWidth?:number;minSize?:number;wrap?:number;value?:{size:number;font:FontId;color:string;ls:number}};
+export type ElementId='org'|'membership'|'certify'|'name'|'desc'|'mid'|'sg'|'chair'|'chairSub'|'certno';
+export const elements:Record<ElementId,ElementSpec>;
+export type TextKey='org'|'membership'|'certify'|'desc'|'midLabel'|'sg'|'chair'|'chairSub'|'certLabel';
+export type DesignText=Record<TextKey,string>;
+export type CertificateDesign={design:'pppsk-html-v1';text:DesignText};
+export const textKeys:TextKey[];
+export function tierWording(tier:unknown):string;
+export function defaultText(tier:unknown):DesignText;
+export function validateDesign(value:unknown):value is CertificateDesign;
+export function isDesign(value:unknown):value is CertificateDesign;
+export function cleanDesignText(text:unknown,tier:unknown):DesignText;
+export function designFor(tier:unknown,text:unknown):CertificateDesign;
