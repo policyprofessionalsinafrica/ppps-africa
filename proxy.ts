@@ -5,7 +5,7 @@ export async function proxy(req:NextRequest){
  const refresh=req.cookies.get(REFRESH_COOKIE)?.value;
  const access=req.cookies.get(ACCESS_COOKIE)?.value;
  const isCaptured=(req.method==='GET'||req.method==='HEAD')&&(access||refresh)&&referenceFile(req.nextUrl.pathname);
- function next(headers?:Headers){if(isCaptured){const url=req.nextUrl.clone();url.pathname='/api/public-page';url.searchParams.set('page',req.nextUrl.pathname);const res=NextResponse.rewrite(url,headers?{request:{headers}}:undefined);res.headers.set('Cache-Control','private, no-store, no-transform');return res;}return NextResponse.next(headers?{request:{headers}}:undefined);}
+ function next(headers?:Headers){if(isCaptured){const url=req.nextUrl.clone();url.pathname='/api/public-page';url.searchParams.set('page',req.nextUrl.pathname);const res=NextResponse.rewrite(url,headers?{request:{headers}}:undefined);res.headers.set('Cache-Control','private, no-store, no-transform');return res;}const response=NextResponse.next(headers?{request:{headers}}:undefined);if(access||refresh)response.headers.set('Cache-Control','private, no-store, no-transform');return response;}
  if(access||!refresh||refresh.length>2048)return next();
  const {url,key}=authConfig();
  try{
