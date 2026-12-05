@@ -98,7 +98,7 @@ const specs:Record<string,Spec>={
  '/editorial':{heading:'Hello, admin',eyebrow:'EDITORIAL PORTAL',intro:'Manage news, gallery, and journal content for the PPPSK website.',
   tiles:[{title:'AT A GLANCE',items:[{label:'Campaigns',caption:'',href:'/editorial/campaigns'},{label:'Gallery Photos',caption:'',href:'/editorial/gallery'},{label:'Journal Issues',caption:'',href:'/editorial/journal'},{label:'Published Issues',caption:'',href:'/editorial/journal'}]}],
   cards:{title:'QUICK ACTIONS',items:[{title:'New Campaign',text:'Draft a news article or announcement',href:'/editorial/campaigns'},{title:'Upload Photos',text:'Add photos to the gallery',href:'/editorial/gallery'},{title:'Manage Journal',text:'Create issues and add articles',href:'/editorial/journal'}]},
-  note:'All content changes are live immediately. Published campaigns appear on the public news page; published journal issues are visible to all visitors. Contact the Secretariat for admin-level access (partner management, user roles).'},
+  note:'All content changes are live immediately. Published campaigns appear on the public news page; published journal issues are visible to all visitors. Contact admin@pppsk.or.ke for admin-level access (partner management, user roles).'},
  '/editorial/news':{eyebrow:'EDITORIAL · CONTENT',heading:'News Articles',intro:'Articles published to the public news page.',action:{label:'New Article'},empty:'NO ARTICLES YET — Write your first article to get started.'},
  '/editorial/gallery':{eyebrow:'EDITORIAL',heading:'Gallery',tabs:['All','Events','Partnerships','Programs'],action:{label:'+ Upload Photo'},empty:'NO PHOTOS — No gallery photos uploaded yet.'},
  '/editorial/journal':{eyebrow:'EDITORIAL',heading:'Journal Issues',action:{label:'+ New Issue'},empty:'NO ISSUES YET — Create the first issue. Issues start as drafts. Add articles, then publish when ready.'},
@@ -118,6 +118,7 @@ const subnavs:{prefix:string;title:string;items:[string,string][]}[]=[
  {prefix:'/admin/events',title:'EVENTS',items:[['All Events','/admin/events'],['Create Event','/admin/events/create'],['All Registrations','/admin/events/registrations'],['Institutional Orders','/admin/events/institutional-orders'],['Refund Requests','/admin/events/refund-requests'],['Event Invoices','/admin/events/invoices'],['Marketing','/admin/events/marketing'],['Agencies','/admin/events/agencies'],['Promo Codes','/admin/events/promo-codes']]},
  {prefix:'/editorial',title:'EDITORIAL',items:[['Overview','/editorial'],['News Articles','/editorial/news'],['Gallery','/editorial/gallery'],['Journal Issues','/editorial/journal'],['Campaigns','/editorial/campaigns'],['Newsletters','/editorial/newsletters'],['Team Management','/editorial/team']]},
 ];
+export function hasSubnav(path:string){return subnavs.some(x=>path===x.prefix||path.startsWith(x.prefix+'/'));}
 export function ModuleSubnav({path}:{path:string}){
  const m=subnavs.find(x=>path===x.prefix||path.startsWith(x.prefix+'/'));if(!m)return null;
  const current=m.items.filter(([,h])=>path===h||path.startsWith(h+'/')).sort((a,b)=>b[1].length-a[1].length)[0]?.[1];
