@@ -41,3 +41,4 @@ jobs:
           node scripts/check-register-scroll.mjs
           node scripts/check-conference.mjs
           node scripts/check-admin.mjs
+          node scripts/check-visit-site.mjs
