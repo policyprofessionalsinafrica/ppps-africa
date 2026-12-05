@@ -3,13 +3,11 @@ import Link from 'next/link';
 import {useEffect,useState,type ReactNode,type FormEvent} from 'react';
 import {DocumentsPanel} from './documents-panel';
 import {MemberDocuments} from '../account/member-documents';
-import {ConferenceReferenceDisplay} from '../auth/conference-reference-field';
 import {MemberProfileEditor} from './member-profile-editor';
 import {MemberLinkForm} from './member-link-form';
 import {InvoiceDraftForm} from './invoice-draft-form';
 import {IssueInvoiceForm} from './issue-invoice-form';
 import {InvoiceWorkspace} from './invoice-workspace';
-import {OnlineMembershipPayments} from './online-membership-payments';
 import {ApplicationReviewForm} from './application-review-form';
 import {AssignPlanForm} from './assign-plan-form';
 import {money,type InvoiceRecord} from '../server/invoice-types';
@@ -37,12 +35,12 @@ const status=member.legacy_status.replaceAll('_',' ').toUpperCase();const candid
 return <div className="ap-member-profile"><header className="ap-profile-heading"><Link href="/admin/members">← Back to all members</Link><h2>{member.full_name}</h2><p>{member.email}</p></header>{profileUnavailable?<p role="alert">Profile details service unavailable.</p>:!profile?<p className="ap-profile-missing">Only the original directory details have been restored for this member. Additional profile information and supporting documents have not yet been imported.</p>:null}
 <div className="ap-profile-layout"><div className="ap-profile-main">
 {!profileUnavailable&&<MemberProfileEditor key={member.source_record_id} member={member} profile={profile}/>}
-<Card title="Personal Information"><dl className="ap-profile-fields"><Field label="Gender" value={profile?.gender}/><Field label="Date of Birth" value={date(profile?.date_of_birth)}/><Field label="Phone" value={profile?.phone}/><Field label="ID Type" value={profile?.id_type}/><Field label="ID Number" value={profile?.id_number_hint?'•••'+profile.id_number_hint:null}/><div><dt>PPPSK conference reference</dt><dd><ConferenceReferenceDisplay value={profile?.conference_reference}/></dd></div></dl></Card>
+<Card title="Personal Information"><dl className="ap-profile-fields"><Field label="Gender" value={profile?.gender}/><Field label="Date of Birth" value={date(profile?.date_of_birth)}/><Field label="Phone" value={profile?.phone}/><Field label="ID Type" value={profile?.id_type}/><Field label="ID Number" value={profile?.id_number_hint?'•••'+profile.id_number_hint:null}/></dl></Card>
 <Card title="Location & Background"><dl className="ap-profile-fields"><Field label="Country" value={profile?.country}/><Field label="County / Region" value={profile?.county_region}/><Field wide label="Brief Profile" value={profile?.brief_profile}/></dl></Card>
 <Card title="Professional Details"><dl className="ap-profile-fields"><Field label="Organisation" value={profile?.organisation}/><Field label="Position" value={profile?.position}/><Field label="Sector" value={profile?.sector}/><Field label="Years of Experience" value={profile?.years_experience}/><Field wide label="Areas of Expertise" value={profile?.expertise.length?<div className="ap-profile-tags">{profile.expertise.map(x=><span key={x}>{x}</span>)}</div>:'Not recorded'}/><Field wide label="Motivation for Joining" value={profile?.motivation}/></dl></Card>
 <Card title="Documents"><p className="ap-muted"><a href="/admin/document-import">Bulk import CVs and academic certificates</a></p>{profile?.supporting_documents.length?profile.supporting_documents.map(d=><SupportingFile key={d.slot} memberId={member.source_record_id} {...d}/>):<p className="ap-muted">{profile?'No supporting documents recorded for this member.':'No supporting document records have been imported.'}</p>}</Card>
 {!member.archived_at&&<MemberDocuments memberId={member.source_record_id} showOriginals={false}/>}
-<OnlineMembershipPayments memberId={member.source_record_id}/>
+
 <Card title="Invoices & Receipts">{candidates===undefined?<p>Invoice service unavailable.</p>:<InvoiceWorkspace records={candidates} title="Member invoices & receipts" member={member}/>}</Card>
 <div id="membership-certificates"><Card title="Membership Certificates"><DocumentsPanel prefix={'certificates/'+member.source_record_id} title="Issued certificates — approve download or delete"/><div id="certificate-drafts"><DocumentsPanel key={member.source_record_id+':'+certificateRefresh} prefix={'certificate-drafts/'+member.source_record_id} title="Generated certificate drafts"/></div></Card></div>
 </div><aside className="ap-profile-sidebar"><Card title="Actions"><span className={'ap-status '+(member.legacy_status==='active'?'ap-status-paid':'ap-status-issued')}>{status}</span>{member.legacy_status==='active'&&<><button type="button" className="ap-primary ap-profile-regenerate" disabled={!canGenerate||certificateBusy} onClick={()=>void generateCertificate()}>{certificateBusy?'Generating…':'Regenerate certificate draft'}</button>{!canGenerate&&<p className="ap-muted">{member.archived_at?'Restore this profile before generating a certificate.':'Assign a membership tier and number before generating a certificate.'}</p>}<p className="ap-muted">Regenerate creates a new unsigned preview for review. Existing approved certificates stay available in the member account until removed by an administrator.</p>{certificateMessage&&<p role="status">{certificateMessage}</p>}{certificateRefresh>0&&<a className="ap-secondary" href="#certificate-drafts">View generated certificate drafts</a>}</>}{member.owner_user_id?<p>Login account assigned.</p>:member.archived_at?<p>Restore this profile before assigning an account.</p>:<MemberLinkForm memberId={member.source_record_id} email={member.email}/>}</Card>
