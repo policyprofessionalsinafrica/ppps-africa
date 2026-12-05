@@ -2,8 +2,8 @@
 import {useActionState,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import Link from 'next/link';
-import {saveEventAction,setEventStatusAction,updateProgrammeAction,updateOfferingAction,categoryAction,trainingAction,refundAction,nominationAction,createProgrammeAction,createOfferingAction,agencyAction,promoAction,type SaveResult} from './manage-actions';
-import type {TrainingResource,RefundRow,NominationRow,EventRecord,ProgrammeRecord,OfferingRecord,Category,Agency,PromoCode} from '../server/restored-types';
+import {saveEventAction,setEventStatusAction,updateProgrammeAction,updateOfferingAction,categoryAction,cohortAction,bookingAction,conferenceConfigAction,trainingAction,refundAction,nominationAction,createProgrammeAction,createOfferingAction,agencyAction,promoAction,type SaveResult} from './manage-actions';
+import type {CohortRow,BookingRow,ConferenceConfig,TrainingResource,RefundRow,NominationRow,EventRecord,ProgrammeRecord,OfferingRecord,Category,Agency,PromoCode} from '../server/restored-types';
 
 function Msg({r}:{r:SaveResult|null}){return r?<p role={r.ok?'status':'alert'} className={r.ok?'ap-muted':'ap-error'}>{r.message}</p>:null;}
 const lbl=(t:string,req=false)=><span className="ap-label">{t}{req?' *':''}</span>;
@@ -116,4 +116,56 @@ export function NominationsLive({rows}:{rows:NominationRow[]}){
   <section className="ppsk-group"><p className="ap-label">OVERVIEW</p><div className="ap-metrics">{[['Submitted','Awaiting initial review','submitted'],['Under Review','Forwarded to committee','under_review'],['Awarded','Promoted to Honorary','awarded'],['Declined','Not approved','declined']].map(([t,c,v])=><div className="ap-metric" key={t}><span className="ap-label">{t}</span><strong className="ap-metric-number"><span className="ap-metric-value">{n(v)}</span></strong><span className="ap-muted">{c}</span></div>)}</div></section>
   <div className="ap-filters">{tabs.map(([t,v])=><button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t.toUpperCase()} <span className="ppsk-count">{n(v)}</span></button>)}</div>
   <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>NOMINEE</th><th>NOMINATOR</th><th>STATUS</th><th>SUBMITTED</th><th>ACTIONS</th></tr></thead><tbody>{shown.map(x=><tr key={x.id}><td>{x.nominee}</td><td>{x.nominator}</td><td>{x.status.replace('_',' ').toUpperCase()}</td><td>{fd(x.submitted_on)}</td><td>{x.status==='submitted'&&<button type="button" className="ap-secondary" disabled={d.busy} onClick={()=>d.go(x.id,'under_review','Move to committee review?')}>Review</button>}{x.status==='under_review'&&<button type="button" className="ap-secondary" disabled={d.busy} onClick={()=>d.go(x.id,'awarded','Award honorary status to '+x.nominee+'?')}>Award</button>}{(x.status==='submitted'||x.status==='under_review')&&<> <button type="button" className="ap-secondary" disabled={d.busy} onClick={()=>d.go(x.id,'declined','Decline this nomination?')}>Decline</button></>}</td></tr>)}</tbody></table></div><p className="ap-muted">SHOWING {shown.length} OF {rows.length} RECORDS — PAGE 1</p></div>;
+}
+
+const dmy=(v:string)=>{const x=new Date(v+'T00:00:00Z');return x.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'][x.getUTCMonth()]+' '+x.getUTCFullYear();};
+export function CohortsLive({rows}:{rows:CohortRow[]}){
+ const router=useRouter();const [open,setOpen]=useState(false);const [busy,start]=useTransition();
+ const [r,act,pending]=useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await cohortAction(p,f);if(x.ok){setOpen(false);router.refresh();}return x;},null);
+ const flip=(c:CohortRow)=>start(async()=>{const f=new FormData();f.set('op','status');f.set('id',c.id);f.set('to',c.status==='active'?'closed':'active');const x=await cohortAction(null,f);if(x.ok)router.refresh();else window.alert(x.message);});
+ return <div className="ppsk-page"><header className="ppsk-head"><h2>Cohorts</h2><p className="ap-muted">Manage cohorts and link them to conference events.</p></header>
+  <button type="button" className="ap-primary ppsk-action" onClick={()=>setOpen(!open)}>+ New Cohort</button>
+  {open&&<form action={act} className="ppsk-form"><label>{lbl('Cohort name',true)}<input name="name" required/></label><label>{lbl('Slots per stage')}<input name="slots" type="number" min={0} defaultValue={3}/></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Create Cohort</button></div><Msg r={r}/></form>}
+  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>COHORT</th><th>CREATED</th><th>STATUS</th><th>STAGE</th><th>SLOTS</th><th></th></tr></thead><tbody>{rows.map(c=><tr key={c.id}><td>{c.name}</td><td>Created {dmy(c.created_on)}</td><td>{c.status.toUpperCase()}</td><td>{c.stage.toUpperCase()}</td><td>{c.slots_per_stage} /stage</td><td><button type="button" className="ap-secondary" disabled={busy} onClick={()=>flip(c)}>{c.status==='active'?'Close cohort':'Reopen cohort'}</button></td></tr>)}</tbody></table></div>{!rows.length&&<div className="ap-empty" role="status"><h3>No cohorts yet.</h3></div>}</div>;
+}
+export function BookingsLive({rows,titles}:{rows:BookingRow[];titles:string[]}){
+ const router=useRouter();const [open,setOpen]=useState(false);
+ const [r,act,pending]=useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await bookingAction(p,f);if(x.ok){setOpen(false);router.refresh();}return x;},null);
+ return <div className="ppsk-page"><Link prefetch={false} className="ppsk-back" href="/admin/academy">← Academy</Link><header className="ppsk-head"><h2>Institutional Bookings</h2><p className="ap-muted">Bulk seat purchases for organisations.</p></header>
+  <button type="button" className="ap-primary ppsk-action" onClick={()=>setOpen(!open)}>+ New Booking</button>
+  {open&&<form action={act} className="ppsk-form"><label>{lbl('Organisation',true)}<input name="organisation" required/></label><label>{lbl('Offering',true)}<select name="offering" required defaultValue=""><option value="" disabled>Select…</option>{titles.map(t=><option key={t}>{t}</option>)}</select></label><label>{lbl('Seats',true)}<input name="seats" type="number" min={1} required/></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Create Booking</button></div><Msg r={r}/></form>}
+  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>ORGANISATION</th><th>OFFERING</th><th>SEATS</th><th>CREATED</th></tr></thead><tbody>{rows.map(b=><tr key={b.id}><td>{b.organisation}</td><td>{b.offering_title}</td><td>{b.seats}</td><td>{dmy(b.created_on)}</td></tr>)}</tbody></table></div></div>;
+}
+const defaultConcept=`International Conference on Public Policy & Innovation (ICPPI 2027)
+Transforming Governance through Innovation, Evidence, and Inclusive Policy Practice
+
+The International Conference on Public Policy & Innovation (ICPPI 2027) is a premier global platform that brings together policymakers, government institutions, academia, researchers, innovators, development partners, private sector leaders, and emerging professionals to explore practical solutions for the future of governance.
+
+Hosted in Nairobi, Kenya, the conference will foster meaningful dialogue, showcase innovative ideas, promote evidence-informed policymaking, and strengthen strategic partnerships that drive sustainable development across Africa and beyond.
+
+Call for Papers: Researchers, practitioners, policymakers, innovators, and emerging scholars are invited to submit original research papers, policy papers, case studies, and implementation experiences aligned with the conference theme and sub-themes.
+
+Abstract Deadline: TBA
+Conference Dates: 17 - 21 May 2027`;
+export function ConfigLive({cfg,events}:{cfg:ConferenceConfig;events:string[]}){
+ const router=useRouter();
+ const mk=()=>useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await conferenceConfigAction(p,f);if(x.ok)router.refresh();return x;},null);
+ const [r1,a1,p1]=mk(),[r2,a2,p2]=mk(),[r3,a3,p3]=mk(),[r4,a4,p4]=mk();
+ return <div className="ppsk-page"><header className="ppsk-head"><h2>Configuration</h2><p className="ap-muted">Global settings for this conference cycle. Changes take effect immediately.</p></header>
+  <form action={a1} className="ppsk-form"><input type="hidden" name="section" value="identity"/>
+   <label>{lbl('CONFERENCE NAME')}<input name="name" defaultValue={cfg.name}/></label><label>{lbl('THEME')}<input name="theme" defaultValue={cfg.theme}/></label><label>{lbl('VENUE')}<input name="venue" defaultValue={cfg.venue}/></label>
+   <label>{lbl('START DATE')}<input name="start" type="date" defaultValue={cfg.start}/></label><label>{lbl('END DATE')}<input name="end" type="date" defaultValue={cfg.end}/></label>
+   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p1}>Save Identity</button></div><Msg r={r1}/></form>
+  <form action={a2} className="ppsk-form"><input type="hidden" name="section" value="content"/><p className="ap-label">CONCEPT NOTE</p><p className="ap-muted">Displayed summary on the public conference page.</p>
+   <textarea name="concept" rows={16} defaultValue={cfg.concept??defaultConcept}/><div className="ppsk-form-actions"><button className="ap-primary" disabled={p2}>Save Content</button></div><Msg r={r2}/></form>
+  <form action={a3} className="ppsk-form"><input type="hidden" name="section" value="submissions"/><p className="ap-label">SUBMISSIONS</p><p className="ap-muted">Controls the public submission window and fee requirements.</p>
+   <label>{lbl('OPENS AT')}<input name="opens_at" type="datetime-local" defaultValue={cfg.opens_at}/><small className="ap-muted">Schedules the toggle below to auto-open at this date — only takes effect if the toggle is currently off.</small></label>
+   <label className="ppsk-check"><input type="checkbox" name="accept" defaultChecked={cfg.accept}/> Accept submissions</label><small className="ap-muted">This is the live gate — the API blocks or allows submissions based on this toggle alone.</small>
+   <label>{lbl('SUBMISSION DEADLINE')}<input name="deadline" type="datetime-local" defaultValue={cfg.deadline}/><small className="ap-muted">Leave blank to show &quot;TBA&quot; on the landing page.</small></label>
+   <p className="ap-label">REQUIRE REVIEW FEE</p><label>{lbl('KES')}<input name="fee_kes" defaultValue={cfg.fee_kes}/></label><label>{lbl('USD')}<input name="fee_usd" defaultValue={cfg.fee_usd}/></label>
+   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p3}>Save Submissions</button></div><Msg r={r3}/></form>
+  <form action={a4} className="ppsk-form"><input type="hidden" name="section" value="review"/><p className="ap-label">REVIEW ROUNDS &amp; EVENT</p><p className="ap-muted">Set at the start of the review cycle. Rarely changed.</p>
+   <label>{lbl('REVIEWERS PER ROUND')}<input name="reviewers" type="number" min={1} max={20} defaultValue={cfg.reviewers}/></label>
+   <label>{lbl('LINKED EVENT')}<select name="linked_event" defaultValue={cfg.linked_event}><option value="">— No linked event —</option>{events.map((e,i)=><option key={i}>{e}</option>)}</select></label>
+   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p4}>Save Review &amp; Event</button></div><Msg r={r4}/></form></div>;
 }

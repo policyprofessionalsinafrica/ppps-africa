@@ -1,5 +1,5 @@
 'use server';
-import {currentSession,adminWrite,adminStorage,adminStorageOrigin} from '../server/session';
+import {currentSession,adminWrite,adminRead,adminStorage,adminStorageOrigin} from '../server/session';
 import {revalidatePath} from 'next/cache';
 import {randomUUID} from 'node:crypto';
 export type SaveResult={ok:boolean;message:string};
@@ -105,4 +105,31 @@ export async function nominationAction(id:string,to:string):Promise<SaveResult>{
  if(!uuid.test(id)||!['under_review','awarded','declined'].includes(to))return {ok:false,message:'Invalid request.'};
  const from=to==='under_review'?'submitted':to==='awarded'?'under_review':'submitted,under_review';
  return done(await adminWrite(session,'ppps_nominations','PATCH','id=eq.'+id+'&status=in.('+from+')',{status:to,decided_at:new Date().toISOString()}),'Nomination '+to.replace('_',' ')+'.');
+}
+
+export async function cohortAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40);
+ if(op==='status'){if(!uuid.test(id)||!['active','closed'].includes(text(f,'to',10)))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_cohorts','PATCH','id=eq.'+id,{status:text(f,'to',10)}),'Cohort updated.');}
+ const name=text(f,'name',200),slots=Number(text(f,'slots',4)||3);
+ if(!name||!Number.isInteger(slots)||slots<0)return {ok:false,message:'Enter a cohort name and slots per stage.'};
+ return done(await adminWrite(session,'ppps_cohorts','POST','',{name,slots_per_stage:slots}),'Cohort created.');
+}
+export async function bookingAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const org=text(f,'organisation',200),offering=text(f,'offering',250),seats=Number(text(f,'seats',5));
+ if(!org||!offering||!Number.isInteger(seats)||seats<1||seats>10000)return {ok:false,message:'Enter the organisation, choose an offering and a seat count.'};
+ return done(await adminWrite(session,'ppps_bookings','POST','',{organisation:org,offering_title:offering,seats}),'Booking created.');
+}
+export async function conferenceConfigAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const section=text(f,'section',12);const patch:Record<string,unknown>={};
+ if(section==='identity'){const a=text(f,'start',12),b=text(f,'end',12);if(!text(f,'name',200)||!day.test(a)||!day.test(b)||b<a)return {ok:false,message:'Enter a name and valid dates (end on or after start).'};Object.assign(patch,{name:text(f,'name',200),theme:text(f,'theme',300),venue:text(f,'venue',200),start:a,end:b});}
+ else if(section==='content'){patch.concept=text(f,'concept',20000);}
+ else if(section==='submissions'){const kes=text(f,'fee_kes',12),usd=text(f,'fee_usd',12);if(!/^\d+(\.\d{1,2})?$/.test(kes)||!/^\d+(\.\d{1,2})?$/.test(usd))return {ok:false,message:'Fees must be valid amounts.'};Object.assign(patch,{accept:f.get('accept')==='on',opens_at:text(f,'opens_at',20),deadline:text(f,'deadline',20),fee_kes:kes,fee_usd:usd});}
+ else if(section==='review'){const n=Number(text(f,'reviewers',3));if(!Number.isInteger(n)||n<1||n>20)return {ok:false,message:'Reviewers per round must be 1–20.'};Object.assign(patch,{reviewers:n,linked_event:text(f,'linked_event',250)});}
+ else return {ok:false,message:'Invalid request.'};
+ const cur=await adminRead(session,'ppps_conference_config','select=data&id=eq.1');
+ const data={...(cur?.[0]?.data??{}),...patch};
+ return done(await adminWrite(session,'ppps_conference_config','POST','on_conflict=id',{id:1,data,updated_at:new Date().toISOString()},'resolution=merge-duplicates'),'Saved.');
 }
