@@ -79,3 +79,11 @@
 .auth-selected-plan>div{display:grid;gap:3px}.auth-selected-plan small{font-size:10px;letter-spacing:.09em}.auth-selected-plan strong{font-size:16px}.auth-selected-plan span,.auth-selected-plan a{font-size:12px}.auth-selected-plan a{text-decoration:underline}
 @media(max-width:850px){.mp-reference-plans{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}}
 @media(max-width:540px){.mp-reference-plans{grid-template-columns:1fr;gap:22px}.mp-reference-plan{padding:22px}.mp-plan-honorary{padding:30px 20px 22px}.mp-plan-honorary .mp-nomination{top:-10px}}
+
+.mp-method-picker .mp-confirm-options label{cursor:pointer;transition:background .15s,border-color .15s}
+.mp-method-picker .mp-confirm-options label:focus-within{outline:2px solid #679b75;outline-offset:3px}
+.mp-method-picker .mp-confirm-options label:not(.mp-currency-active):hover{background:#f0f6f0;border-color:#a8c4ad}
+.mp-method-picker .mp-confirm-options .mp-currency-active input{accent-color:#d6edcf}
+.mp-method-description{margin-top:12px;padding:12px 14px;border:1px solid #d7e4d8;border-radius:12px;background:#f1f6f1;text-align:left;color:#284b35}
+.mp-method-description strong{font:700 13px/1.4 Georgia,serif}
+.mp-method-description p,.mp-confirm-approved .mp-method-description p{font:12px/1.6 Arial,sans-serif;color:#566b5e;margin:5px 0 0}
