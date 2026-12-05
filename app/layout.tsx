@@ -9,6 +9,7 @@ import {SharedHeader} from './shared-header';
 import './shared-header.css';
 import './auth.css';
 import './polish.css';
+import './auth-modern.css';
 import './conference.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import '@fontsource/noto-sans/400.css';

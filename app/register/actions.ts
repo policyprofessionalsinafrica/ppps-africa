@@ -6,8 +6,8 @@ const emailValid=(v:string)=>v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
 export async function createRegistrationAccount(_state:RegistrationState,form:FormData):Promise<RegistrationState>{
  const email=String(form.get('email')??'').trim().toLowerCase(),password=String(form.get('password')??'');
  if(!emailValid(email)||password.length<12||password.length>128||password!==form.get('confirm')||form.get('adult')!=='yes')return {ok:false,message:'Enter a valid email, matching passwords of 12–128 characters, and confirm eligibility.'};
- if(!await registerEmail(email,password))return {ok:false,message:'Unable to start registration. Check the email, try again later, or sign in if you already have an account.'};
- return {ok:true,email,message:'If signup is available for this email, a verification code will arrive. Check your inbox and spam folder. Existing account holders can sign in instead.'};
+ if(!await registerEmail(email,password))return {ok:false,message:'If you already have an account, sign in or reset your password. Otherwise, check your email and try again later.'};
+ return {ok:true,email,message:'If this email is new, a verification code will arrive. If an account already exists, sign in or reset your password instead. Check your inbox and spam folder.'};
 }
 export async function resendCodeAction(_state:RegistrationState,form:FormData):Promise<RegistrationState>{
  const email=String(form.get('email')??'').trim().toLowerCase();

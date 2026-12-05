@@ -1,7 +1,14 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import {CoreIcon} from '../coreui-icon';
+import {redirect} from 'next/navigation';
+import {currentSession} from '../server/session';
 import {loginAction} from './actions';
+import {AuthShell} from '../auth/auth-shell';
+import {PasswordField} from '../auth/password-field';
 export const dynamic='force-dynamic';
 export const metadata:Metadata={title:'Login'};
-export default async function LoginPage({searchParams}:{searchParams:Promise<{error?:string}>}){const {error}=await searchParams;return <section className="auth-screen auth-login"><div className="auth-card"><Link className="auth-back" href="/"><CoreIcon name="arrow" size={14}/> Back to Home</Link><h1>Welcome back</h1><p>Sign in to your PPPSK account.</p>{error&&<p className="auth-notice" role="alert">Unable to sign in. Check your email and password and try again.</p>}<form className="auth-fields" action={loginAction}><label>Email address<input name="email" type="email" placeholder="Email address" required autoComplete="username" maxLength={254}/></label><label>Password<input name="password" type="password" placeholder="Password" required autoComplete="current-password" maxLength={1024}/></label><button className="auth-primary" type="submit">Login</button></form><p className="auth-bottom"><Link href="/login/recover">Forgot password?</Link></p><p className="auth-bottom">Not yet a member? <Link href="/register">Register</Link></p><p className="auth-bottom"><Link href="/account/request?type=account_access">Existing member account recovery</Link></p><p className="auth-bottom">Need help? <Link href="/contact">Contact us</Link></p></div></section>}
+export default async function LoginPage({searchParams}:{searchParams:Promise<{error?:string}>}){
+ const session=await currentSession();if(session)redirect(session.admin?'/admin':'/account');
+ const {error}=await searchParams;
+ return <AuthShell><div className="auth-card-mark"><i className="bi bi-person-circle" aria-hidden="true"/></div><p className="auth-kicker">MEMBER PORTAL</p><h1>Welcome back.</h1><p className="auth-subtitle">Sign in to access your PPPS Africa account.</p>{error&&<p className="auth-notice" role="alert">Unable to sign in. Check your email and password or reset your password below.</p>}<form className="auth-fields" action={loginAction}><label>Email address<input name="email" type="email" placeholder="name@example.com" required autoComplete="username" maxLength={254}/></label><PasswordField/><div className="auth-options"><label className="auth-remember"><input type="checkbox" name="remember" value="yes"/> Remember me</label><Link href="/login/recover">Forgot password?</Link></div><button className="auth-primary" type="submit">Sign in <i className="bi bi-arrow-right" aria-hidden="true"/></button></form><p className="auth-bottom">New to PPPS Africa? <Link href="/register">Create an account</Link></p><p className="auth-bottom auth-help">Need help? <Link href="/contact">Contact the Secretariat</Link></p></AuthShell>;
+}

@@ -17,7 +17,7 @@ const nextConfig = {
   async headers() {
     const headers=[{key:'Cache-Control',value:'no-transform'},{key:'X-Robots-Tag',value:'noindex, nofollow'},{key:'Content-Security-Policy',value:policy},{key:'Referrer-Policy',value:'no-referrer'}];
     const htmlHeaders=[{source:'/:path*',headers:[{key:'Cache-Control',value:'no-transform'}]}];
-    const accountHeaders=['/admin/:path*','/editorial/:path*','/login/:path*','/account/:path*'].map(source=>({source,headers:[{key:'Cache-Control',value:'private, no-store, no-transform'},{key:'X-Robots-Tag',value:'noindex, nofollow'},{key:'X-Content-Type-Options',value:'nosniff'},{key:'Referrer-Policy',value:'no-referrer'}]}));
+    const accountHeaders=['/admin/:path*','/editorial/:path*','/login/:path*','/account/:path*','/register'].map(source=>({source,headers:[{key:'Cache-Control',value:'private, no-store, no-transform'},{key:'X-Robots-Tag',value:'noindex, nofollow'},{key:'X-Content-Type-Options',value:'nosniff'},{key:'Referrer-Policy',value:'no-referrer'}]}));
     return routes.length ? [...htmlHeaders,...accountHeaders,...routes.map(({source})=>({source,headers})),{source:'/ppps-reference/:path*',headers},{source:'/ppps-reference/optimized/:file',headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}]},{source:'/ppps-reference/assets/:path*',headers:[{key:'Cache-Control',value:'public, max-age=86400, stale-while-revalidate=604800'}]}] : [...htmlHeaders,...accountHeaders];
   }
 };
