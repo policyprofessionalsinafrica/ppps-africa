@@ -18,6 +18,8 @@ try{
   }
   if(!desktop&&(result.overflow!=='visible'||result.scrollHeight>result.clientHeight+2))throw Error('Mobile form should use natural page scrolling');
   await pane.getByRole('heading',{name:'Personal Information',exact:true}).waitFor();
+  if(!await pane.locator('.auth-selected-plan').isVisible())throw Error('Selected plan not visible above form');
+  if(await pane.locator('.auth-selected-plan').getByRole('link',{name:'Change plan'}).getAttribute('href')!=='/plans')throw Error('Change plan link missing');
   const email=pane.getByLabel('Email address',{exact:true});
   if(!await email.isEditable())throw Error('Email is not editable');
   if(await pane.locator('input[name="password"]').getAttribute('minlength')!=='12')throw Error('Missing password requirement');
@@ -35,12 +37,13 @@ try{
   await pane.getByRole('button',{name:'Continue to location'}).click();
   await pane.locator('textarea[name="brief_profile"]').fill('Synthetic profile for testing.');
   await pane.getByRole('button',{name:'Continue to Professional'}).click();
+  await pane.locator('.auth-selected-plan').getByText('Professional Member',{exact:true}).waitFor();
   await pane.locator('input[name="position"]').fill('Synthetic analyst');
   await pane.locator('select[name="sector"]').selectOption('Public Sector');
   await pane.locator('select[name="years_experience"]').selectOption({index:1});
   await pane.locator('input[name="expertise"]').first().check();
   await pane.locator('textarea[name="motivation"]').fill('Synthetic test application.');
-  await pane.getByRole('button',{name:'Declarations',exact:true}).last().click();
+  await pane.getByRole('button',{name:'Declarations',exact:true}).click();
   await pane.locator('input[name="declare"]').check();
   let signupCalls=0;
   await page.route('**/api/auth/registration',async route=>{
@@ -50,7 +53,7 @@ try{
    signupCalls++;
    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,email:'synthetic@example.invalid',message:'Check your email for a confirmation link.'})});
   });
-  await pane.getByRole('button',{name:'Continue to verification',exact:true}).click();
+  await pane.getByRole('button',{name:'Create account & submit',exact:true}).click();
   await pane.getByRole('heading',{name:'Verify your email'}).waitFor();
   if(signupCalls!==1)throw Error('Expected one signup request');
   if(await pane.locator('input[name="first_name"]').inputValue()!=='Synthetic')throw Error('Application lost during verification');

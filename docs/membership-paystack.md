@@ -15,3 +15,5 @@ Latest invoice workflow: new invoices are downloadable only; automatic invoice e
 
 
 Current registration: public `/register` opens Personal Information directly and combines the account fields with the four application steps. Authentication verification still occurs before submission; the original tab retains the form in memory during confirmation. New invoices are downloadable only; automatic invoice emails are removed from member and admin issuance. Existing email dispatch history and password recovery remain intact.
+
+Registration reference layout: four-stage sidebar, account fields within Personal Information, selected tier summary above each stage. The final form submits signup and then resumes the same application after confirmed authentication; no automatic invoice email. Existing users are not required to register again. Do not copy captured field values, credentials, or identity numbers into the live form.
