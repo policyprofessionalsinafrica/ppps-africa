@@ -31,6 +31,10 @@ try {
  await page.goto('http://127.0.0.1:3100/admin/certificates');
  await page.getByRole('button',{name:'Issued',exact:true}).click();
  await page.getByRole('heading',{name:'Issued',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Generate',exact:true}).click();await page.getByRole('heading',{name:'Generate',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Templates',exact:true}).click();await page.getByRole('button',{name:'Academy',exact:true}).click();
+ if(await page.getByRole('button',{name:'Academy',exact:true}).getAttribute('aria-pressed')!=='true')throw Error('Template category filter failed');
+ if(!await page.getByRole('button',{name:'New Template',exact:true}).isDisabled())throw Error('Unauthenticated template creation');
  await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:3100/admin');
  await page.getByRole('button',{name:'Open admin navigation'}).click();await page.locator('.ap-sidebar-open').waitFor();
  await page.locator('.ap-sidebar').getByRole('link',{name:'All Members',exact:true}).click();

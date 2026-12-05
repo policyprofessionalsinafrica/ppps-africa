@@ -166,3 +166,9 @@ export async function assignRegisteredPlan(session:Session,member:string,tier:st
  if(!session.admin)return false;
  try{const r=await request('/rest/v1/rpc/ppps_assign_registered_plan',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_member:member,p_tier:tier})});return r.ok&&(await r.json())===true;}catch{return false;}
 }
+
+export async function certificateAdminRequest(session:Session,path:string,init:RequestInit={}){
+ if(!session.admin)throw Error('Unauthorized');
+ if(!/^\/ppps_certificate_templates(?:\?|$)/.test(path))throw Error('Invalid template endpoint');
+ return request('/rest/v1'+path,session.token,init);
+}

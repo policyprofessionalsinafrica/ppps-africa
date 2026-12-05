@@ -146,3 +146,34 @@ body:has(.ap-shell)>main#main{margin:0!important;padding:0!important;max-width:n
 @container (max-width:460px){.ap-shell .ap-metrics,.ap-shell .ap-invoice-summary{grid-template-columns:minmax(0,1fr)}.ap-shell .ap-metric{padding:17px}.ap-shell .ap-chart-legend{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:950px){.ap-shell .ap-main{width:100%;margin-left:0}.ap-shell .ap-topbar{gap:12px}.ap-shell .ap-top-brand{display:none}.ap-shell .ap-mobile-toggle{height:44px;width:44px;border-radius:8px}.ap-shell .ap-content{padding:20px 16px 40px}.ap-shell .ap-global-search{max-width:none}.ap-shell .ap-panel,.ap-shell .ap-profile-card{padding:20px}}
 @media(max-width:480px){.ap-shell .ap-topbar{padding:10px 12px;gap:8px;min-height:64px}.ap-shell .ap-global-search{padding:0 8px;gap:6px}.ap-shell .ap-global-search input{font-size:14px}.ap-shell .ap-account summary{gap:4px}.ap-shell .ap-content{padding:18px 12px 32px}.ap-shell .ap-panel,.ap-shell .ap-profile-card{padding:16px}.ap-shell .ap-panel-heading h2{font-size:21px}.ap-shell .ap-title-row h1{font-size:30px}.ap-shell .ap-title-row p:not(.ap-label){font-size:15px}.ap-shell .ap-module-bar{padding-inline:12px}.ap-shell .ap-quick{padding:13px;gap:10px}.ap-shell .ap-quick h3{font-size:15px}.ap-shell .ap-quick p{font-size:13px}}
+
+.ap-cert-workspace{font-family:Georgia,'Times New Roman',serif;color:#28352d;min-width:0}
+.ap-cert-tabs{display:flex;gap:4px;border-bottom:1px solid #e6e9e6;margin:0 0 32px}
+.ap-cert-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:15px 24px;color:#657168;font-size:16px;cursor:pointer}
+.ap-cert-tabs button[aria-pressed=true]{color:#193d2b;border-bottom-color:#193d2b}
+.ap-cert-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:25px}
+.ap-cert-label{font:11px/1.55 Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#66746b}
+.ap-cert-heading p{margin:5px 0;font-size:15px}
+.ap-cert-heading .ap-primary,.ap-cert-editor .ap-primary{background:#193d2b;color:white;border-radius:0;padding:12px 22px;white-space:nowrap}
+.ap-cert-filters{display:flex;gap:8px;margin:0 0 20px;flex-wrap:wrap}
+.ap-cert-filters button{padding:9px 15px;border:1px solid #dce1dc;background:white;color:#4a574f}
+.ap-cert-filters button[aria-pressed=true]{background:#193d2b;color:white;border-color:#193d2b}
+.ap-cert-row{background:white;border:1px solid #edf0ed;border-radius:16px;padding:20px 22px;margin-bottom:13px;display:flex;align-items:center;gap:18px;min-width:0}
+.ap-cert-thumb{width:108px;height:74px;flex:none;display:grid;place-content:center;justify-items:center;gap:4px;background:#f4f5f1;border:1px solid #e4e7de;color:#768570;font-size:26px}
+.ap-cert-thumb small{font:10px Arial,sans-serif;letter-spacing:.1em}
+.ap-cert-meta{flex:1;min-width:0;overflow-wrap:anywhere}
+.ap-cert-meta h3{font:400 19px/1.4 Georgia,serif;margin:0 0 6px;color:#1a2822}
+.ap-cert-meta>div{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:#67746a}
+.ap-cert-state{font:10px/1.5 Arial,sans-serif;letter-spacing:.08em;border:1px solid #d8dfd9;background:#f5f7f5;color:#657269;padding:3px 8px;margin-left:6px;vertical-align:middle}
+.ap-cert-state.active{background:#eefbf4;border-color:#bbe5cc;color:#287551}
+.ap-cert-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ap-cert-actions .ap-secondary{border-radius:0;padding:10px 14px;background:white;border:1px solid #e0e4e0;font:14px Georgia,serif;color:#34443a}
+.ap-cert-actions .ap-cert-danger{border-color:#f1d0d0;color:#a83b3b}
+.ap-cert-editor,.ap-cert-empty,.ap-cert-message{background:white;border:1px solid #e1e7e1;padding:20px;border-radius:12px;margin:0 0 17px}
+.ap-cert-editor{display:grid;gap:12px;max-width:680px}
+.ap-cert-editor label{display:grid;gap:5px;font-size:14px}
+.ap-cert-editor input,.ap-cert-editor select{border:1px solid #d1dbd2;padding:10px;max-width:100%;min-width:0;background:white}
+.ap-cert-editor small{color:#6b786f;font-size:12px}.ap-cert-editor .ap-primary{justify-self:start}
+.ap-cert-legacy{margin:24px 0;color:#53675a}
+@media(max-width:900px){.ap-cert-row{flex-wrap:wrap}.ap-cert-meta{flex-basis:45%}.ap-cert-actions{width:100%}.ap-cert-heading{align-items:flex-start;flex-wrap:wrap}}
+@media(max-width:480px){.ap-cert-tabs button{padding:12px 14px}.ap-cert-row{padding:13px;gap:10px}.ap-cert-thumb{width:64px;height:62px}.ap-cert-meta h3{font-size:17px}.ap-cert-heading p{font-size:13px}}

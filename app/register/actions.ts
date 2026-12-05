@@ -32,7 +32,7 @@ export async function submitApplicationAction(_state:RegistrationState,form:Form
  profile.expertise=expertise;
  if(profile.id_type!==null&&!['National ID','Passport','Other'].includes(String(profile.id_type)))return {ok:false,message:'Choose a valid document type.'};
  if(editing){const ok=await memberSelfMutation(session,'ppps_member_self_edit',{p_name:name,p_profile:profile});if(ok)redirect('/account?profile_saved=1');return {ok:false,message:'Could not save your profile. Your existing membership is unchanged.'};}
- const preferred=read('preferred_plan');const saved=session.user.user_metadata?.ppps_preferred_plan;const planId=validPlanId(preferred)?preferred:validPlanId(saved)?saved:null;const plan=planId?planById(planId):undefined;
+ const preferred=read('preferred_plan');const savedPlan=session.user.user_metadata?.ppps_preferred_plan;const planId=validPlanId(preferred)?preferred:validPlanId(savedPlan)?savedPlan:null;const plan=planId?planById(planId):undefined;
  const result=await submitRegistration(session,name,profile);
  if(result==='created'){if(plan){const invoice=await confirmMemberInvoice(session,plan.tier);if(!invoice.ok)await selectMembershipPlan(session,plan.tier);redirect(planConfirmationPath(plan.id));}redirect('/plans');}
  if(result==='already_linked')redirect('/account');

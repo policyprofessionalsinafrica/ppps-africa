@@ -12,6 +12,6 @@ export async function POST(req:Request){
  const rows=await getRestoredRows<MemberRecord>(session,'ppps_members','select=source_record_id,full_name,membership_tier,membership_number,legacy_status,archived_at&source_record_id=eq.'+encodeURIComponent(b.member)+'&limit=1');
  const m=rows?.[0];if(!m||m.archived_at||m.legacy_status!=='active'||!m.membership_tier||!m.membership_number)return reply({error:'Active membership, assigned tier and membership number are required'},409);
  const pdf=await renderCertificateDraft(m);const key='certificate-drafts/'+m.source_record_id+'/'+crypto.randomUUID()+'.pdf';const result=await adminStorage(session,'object/ppps-private-documents/'+key,{method:'POST',headers:{'Content-Type':'application/pdf','x-upsert':'false'},body:new Uint8Array(pdf)});
- return result.ok?reply({ok:true},201):reply({error:'Unable to store draft'},502);
+ return result.ok?reply({ok:true,key},201):reply({error:'Unable to store draft'},502);
  }catch{return reply({error:'Certificate draft generation failed'},502);}
 }
