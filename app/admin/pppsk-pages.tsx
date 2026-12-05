@@ -6,7 +6,7 @@ import Link from 'next/link';
 // as on pppsk.org/admin: same headings, wording, tabs, forms and section cards. Counts show "—"
 // until the PPPSK data service is connected; nothing here contains private records.
 
-type Tile={label:string;caption:string;key?:string;value?:string};
+type Tile={label:string;caption:string;key?:string;value?:string;href?:string};
 type Card={title:string;text:string;href:string};
 type Field={label:string;name:string;value?:string;type?:'text'|'email'|'tel'|'datetime-local'|'date'|'textarea'|'select';required?:boolean;options?:string[];hint?:string;max?:number};
 type Spec={
@@ -42,8 +42,8 @@ const specs:Record<string,Spec>={
   form:{title:'Quick reset',fields:[{label:'Email address',name:'email',type:'email'}],submit:'Send ↗',footer:'Sends a one-time reset link directly to the address provided.'},
   note:'Type a name or email above to search users.'},
  '/admin/conference':{heading:'Conference Management',sub:'1 submitted this cycle',intro:'Oversee paper submissions, reviewer assignments, and conference configuration.',
-  tiles:[{title:'ACTION REQUIRED',items:[{label:'Needs Assignment',caption:'ready, no round yet',value:'1'},{label:'Awaiting Decision',caption:'rounds fully reviewed',value:'0'},{label:'Reviewer Applications',caption:'need admin verification',value:'0'},{label:'Submissions',caption:'',value:'Open'}]},
-   {title:'PIPELINE',items:[{label:'In Review',caption:'active review ongoing',value:'0'},{label:'Revision Requested',caption:'awaiting author resubmission',value:'0'},{label:'Active Reviewers',caption:'approved reviewer pool',value:'1'},{label:'Finalists',caption:'shortlisted submissions',value:'0'}]}],
+  tiles:[{title:'ACTION REQUIRED',items:[{label:'Needs Assignment',caption:'ready, no round yet',href:'/admin/conference/submissions',value:'1'},{label:'Awaiting Decision',caption:'rounds fully reviewed',href:'/admin/conference/rounds',value:'0'},{label:'Reviewer Applications',caption:'need admin verification',href:'/admin/conference/reviewers',value:'0'},{label:'Submissions',caption:'',href:'/admin/conference/config',value:'Open'}]},
+   {title:'PIPELINE',items:[{label:'In Review',caption:'active review ongoing',href:'/admin/conference/submissions',value:'0'},{label:'Revision Requested',caption:'awaiting author resubmission',href:'/admin/conference/submissions',value:'0'},{label:'Active Reviewers',caption:'approved reviewer pool',href:'/admin/conference/reviewers',value:'1'},{label:'Finalists',caption:'shortlisted submissions',href:'/admin/conference/submissions',value:'0'}]}],
   cards:{title:'SECTIONS',items:conferenceCards}},
  '/admin/conference/submissions':{heading:'Submissions',intro:'All paper submissions. Click a row to manage rounds, assign reviewers, and record outcomes.',tabs:['All','Submitted','In Review','Revision','Advanced','Finalist','Rejected'],empty:'No submissions found.'},
  '/admin/conference/rounds':{heading:'Review Rounds',intro:'All review rounds across all submissions. Go to a submission to open new rounds, assign reviewers, or record outcomes.',empty:'No review rounds yet. Open the first round from a submission detail page.',links:[{title:'Go to Submissions →',href:'/admin/conference/submissions'}]},
@@ -60,8 +60,8 @@ const specs:Record<string,Spec>={
  '/admin/conference/invoices':{back:{href:'/admin/conference',label:'← Conference'},heading:'Conference Invoices',intro:'Submission fee invoices for conference authors.',tabs:invoiceTabs,empty:'No invoices found.'},
 
  '/admin/innovation':{heading:'Innovation Lab',sub:'0 submitted this cohort',intro:'Manage cohorts, judges, and the stage-gate evaluation pipeline.',
-  tiles:[{title:'ACTION REQUIRED',items:[{label:'Pending Judges',caption:'awaiting approval',value:'0'},{label:'Awaiting Decision',caption:'all judges submitted',value:'0'},{label:'Evaluations Open',caption:'judges still reviewing',value:'0'},{label:'Active Cohorts',caption:'currently running',value:'1'}]},
-   {title:'PIPELINE',items:[{label:'Submitted',caption:'waiting to enter a stage',value:'0'},{label:'In Review',caption:'currently in a stage',value:'0'},{label:'Finalists',caption:'selected',value:'0'},{label:'Approved Judges',caption:'available to assign',value:'0'}]}],
+  tiles:[{title:'ACTION REQUIRED',items:[{label:'Pending Judges',caption:'awaiting approval',href:'/admin/innovation/judges',value:'0'},{label:'Awaiting Decision',caption:'all judges submitted',href:'/admin/innovation/submissions',value:'0'},{label:'Evaluations Open',caption:'judges still reviewing',href:'/admin/innovation/submissions',value:'0'},{label:'Active Cohorts',caption:'currently running',href:'/admin/innovation/cohorts',value:'1'}]},
+   {title:'PIPELINE',items:[{label:'Submitted',caption:'waiting to enter a stage',href:'/admin/innovation/submissions',value:'0'},{label:'In Review',caption:'currently in a stage',href:'/admin/innovation/submissions',value:'0'},{label:'Finalists',caption:'selected',href:'/admin/innovation/submissions',value:'0'},{label:'Approved Judges',caption:'available to assign',href:'/admin/innovation/judges',value:'0'}]}],
   cards:{title:'SECTIONS',items:[{title:'Cohorts',text:'Manage cohorts, open stages, and track the pipeline',href:'/admin/innovation/cohorts'},{title:'Judge Applications',text:'Approve or reject judge registrations',href:'/admin/innovation/judges'},{title:'Submissions',text:'All innovations across cohorts — enter stages, view evaluations',href:'/admin/innovation/submissions'}]}},
  '/admin/innovation/cohorts':{heading:'Cohorts',intro:'Manage cohorts and link them to conference events.',action:{label:'+ New Cohort'},table:['Cohort','Created','Status','Stage','Slots',''],data:[['APPCC Policy Innovation Challenge','Created 14 Jul 2026','ACTIVE','CLOSED','3 /stage','Manage →']]},
  '/admin/innovation/judges':{heading:'Judge Applications',intro:'Approve judges before they can be assigned to evaluate innovations.',tabs:['Pending','Approved','Rejected','All'],counts:{Pending:0,Approved:0,Rejected:0,All:0},empty:'No pending applications.'},
@@ -69,7 +69,7 @@ const specs:Record<string,Spec>={
  '/admin/innovation/invoices':{back:{href:'/admin/innovation',label:'← Innovation Lab'},heading:'Innovation Invoices',intro:'Submission fee invoices across all Innovation Lab cohorts.',tabs:invoiceTabs,empty:'No invoices found.'},
 
  '/admin/academy':{heading:'Academy Management',intro:'Manage learning programmes, session offerings, enrollments, and certificates.',
-  tiles:[{title:'SNAPSHOT',items:[{label:'Programmes',caption:'in catalogue',key:'programmes',value:'24'},{label:'Upcoming Offerings',caption:'published and open',key:'offerings',value:'27'},{label:'Pending Enrollments',caption:'awaiting payment or confirmation',key:'pending',value:'3'},{label:'Issued Invoices',caption:'unpaid, awaiting settlement',value:'2'}]}],
+  tiles:[{title:'SNAPSHOT',items:[{label:'Programmes',caption:'in catalogue',key:'programmes',href:'/admin/academy/programmes',value:'24'},{label:'Upcoming Offerings',caption:'published and open',key:'offerings',href:'/admin/academy/offerings',value:'27'},{label:'Pending Enrollments',caption:'awaiting payment or confirmation',key:'pending',href:'/admin/academy/enrollments',value:'3'},{label:'Issued Invoices',caption:'unpaid, awaiting settlement',href:'/admin/academy/invoices',value:'2'}]}],
   cards:{title:'SECTIONS',items:[{title:'Programmes',text:'Create and manage learning programmes',href:'/admin/academy/programmes'},{title:'Offerings',text:'Schedule sessions, set fees and capacity',href:'/admin/academy/offerings'},{title:'Enrollments',text:'Manage and action individual enrollments',href:'/admin/academy/enrollments'},{title:'Institutional Bookings',text:'Institutional bulk seat purchases',href:'/admin/academy/bookings'},{title:'Academy Invoices',text:'Track and manage enrollment invoices',href:'/admin/academy/invoices'},{title:'Training Resources',text:'Upload and manage downloadable documents',href:'/admin/academy/training-resources'}]}},
  '/admin/academy/invoices':{back:{href:'/admin/academy',label:'← Academy'},heading:'Academy Invoices',intro:'Enrollment fee invoices for academy participants.',tabs:invoiceTabs,empty:'No invoices found.'},
  '/admin/academy/bookings':{back:{href:'/admin/academy',label:'← Academy'},heading:'Institutional Bookings',intro:'Bulk seat purchases for organisations.',action:{label:'+ New Booking'},table:['Organisation','Offering','Seats','Created',''],data:[['GHY','Certificate in Public Policy Practice','8','14 Aug 2026','View →']]},
@@ -96,9 +96,9 @@ const specs:Record<string,Spec>={
  '/admin/campaigns':{eyebrow:'ADMIN',heading:'Content Management',links:[{title:'News Articles',href:'/editorial/news'},{title:'Campaigns',href:'/editorial/campaigns'},{title:'Newsletters',href:'/editorial/newsletters'}],
   warning:{title:'IRREVERSIBLE ACTION',text:'Once a campaign is sent it cannot be stopped or recalled. Always preview, test-send, and confirm the audience count before sending.'},action:{label:'New Campaign',href:'/editorial/campaigns'},empty:'No campaigns yet. Create your first one.'},
  '/editorial':{heading:'Hello, admin',eyebrow:'EDITORIAL PORTAL',intro:'Manage news, gallery, and journal content for the PPPSK website.',
-  tiles:[{title:'AT A GLANCE',items:[{label:'Campaigns',caption:''},{label:'Gallery Photos',caption:''},{label:'Journal Issues',caption:''},{label:'Published Issues',caption:''}]}],
+  tiles:[{title:'AT A GLANCE',items:[{label:'Campaigns',caption:'',href:'/editorial/campaigns'},{label:'Gallery Photos',caption:'',href:'/editorial/gallery'},{label:'Journal Issues',caption:'',href:'/editorial/journal'},{label:'Published Issues',caption:'',href:'/editorial/journal'}]}],
   cards:{title:'QUICK ACTIONS',items:[{title:'New Campaign',text:'Draft a news article or announcement',href:'/editorial/campaigns'},{title:'Upload Photos',text:'Add photos to the gallery',href:'/editorial/gallery'},{title:'Manage Journal',text:'Create issues and add articles',href:'/editorial/journal'}]},
-  note:'All content changes are live immediately. Published campaigns appear on the public news page; published journal issues are visible to all visitors. Contact the Secretariat for admin-level access (partner management, user roles).'},
+  note:'All content changes are live immediately. Published campaigns appear on the public news page; published journal issues are visible to all visitors. Contact admin@pppsk.or.ke for admin-level access (partner management, user roles).'},
  '/editorial/news':{eyebrow:'EDITORIAL · CONTENT',heading:'News Articles',intro:'Articles published to the public news page.',action:{label:'New Article'},empty:'NO ARTICLES YET — Write your first article to get started.'},
  '/editorial/gallery':{eyebrow:'EDITORIAL',heading:'Gallery',tabs:['All','Events','Partnerships','Programs'],action:{label:'+ Upload Photo'},empty:'NO PHOTOS — No gallery photos uploaded yet.'},
  '/editorial/journal':{eyebrow:'EDITORIAL',heading:'Journal Issues',action:{label:'+ New Issue'},empty:'NO ISSUES YET — Create the first issue. Issues start as drafts. Add articles, then publish when ready.'},
@@ -111,9 +111,34 @@ const specs:Record<string,Spec>={
 export const pppskPaths=Object.keys(specs);
 export function hasPppskPage(path:string){return Object.hasOwn(specs,path);}
 
+const subnavs:{prefix:string;title:string;items:[string,string][]}[]=[
+ {prefix:'/admin/conference',title:'CONFERENCE',items:[['Overview','/admin/conference'],['Submissions','/admin/conference/submissions'],['Reviewer Applications','/admin/conference/reviewers'],['Review Rounds','/admin/conference/rounds'],['Categories','/admin/conference/categories'],['Configuration','/admin/conference/config'],['Conference Invoices','/admin/conference/invoices']]},
+ {prefix:'/admin/innovation',title:'INNOVATION LAB',items:[['Overview','/admin/innovation'],['Cohorts','/admin/innovation/cohorts'],['Judge Applications','/admin/innovation/judges'],['Submissions','/admin/innovation/submissions'],['Innovation Invoices','/admin/innovation/invoices']]},
+ {prefix:'/admin/academy',title:'ACADEMY',items:[['Overview','/admin/academy'],['Programmes','/admin/academy/programmes'],['Offerings','/admin/academy/offerings'],['Enrollments','/admin/academy/enrollments'],['Institutional Bookings','/admin/academy/bookings'],['Academy Invoices','/admin/academy/invoices'],['Training Resources','/admin/academy/training-resources'],['E-Learning Programmes','/admin/academy/e-learning/programmes'],['E-Learning Enrollments','/admin/academy/e-learning/enrollments'],['Quiz Attempts','/admin/academy/e-learning/quiz-attempts'],['Module Progress','/admin/academy/e-learning/progress'],['Learner Credits','/admin/academy/e-learning/credits']]},
+ {prefix:'/admin/events',title:'EVENTS',items:[['All Events','/admin/events'],['Create Event','/admin/events/create'],['All Registrations','/admin/events/registrations'],['Institutional Orders','/admin/events/institutional-orders'],['Refund Requests','/admin/events/refund-requests'],['Event Invoices','/admin/events/invoices'],['Marketing','/admin/events/marketing'],['Agencies','/admin/events/agencies'],['Promo Codes','/admin/events/promo-codes']]},
+ {prefix:'/editorial',title:'EDITORIAL',items:[['Overview','/editorial'],['News Articles','/editorial/news'],['Gallery','/editorial/gallery'],['Journal Issues','/editorial/journal'],['Campaigns','/editorial/campaigns'],['Newsletters','/editorial/newsletters'],['Team Management','/editorial/team']]},
+];
+export function hasSubnav(path:string){return subnavs.some(x=>path===x.prefix||path.startsWith(x.prefix+'/'));}
+export function ModuleSubnav({path}:{path:string}){
+ const m=subnavs.find(x=>path===x.prefix||path.startsWith(x.prefix+'/'));if(!m)return null;
+ const current=m.items.filter(([,h])=>path===h||path.startsWith(h+'/')).sort((a,b)=>b[1].length-a[1].length)[0]?.[1];
+ return <nav className="ppsk-subnav" aria-label={m.title+' navigation'}><p className="ap-label">{m.title}</p><div className="ap-filters">{m.items.map(([label,href])=><Link prefetch={false} key={href} href={href} aria-current={href===current?'page':undefined} aria-pressed={href===current}>{label}</Link>)}</div></nav>;
+}
+const categories:[string,string][]=[['Climate Action, Sustainability and Resilient Development','climate-action-sustainabil'],['Digital Transformation, Artificial Intelligence and Future Governance','3-digital-transformation-artifi'],['Research, Knowledge Systems and Evidence-Informed Decision Making','2-research-knowledge-s'],['Public Policy, Governance and Institutional Transformation','public-policy-governance-and-institutional']];
+function CategoriesPage(){
+ const [name,setName]=useState('');
+ return <div className="ppsk-page"><header className="ppsk-head"><h2>Submission Categories</h2><p className="ap-muted">Authors choose a category when submitting. Reviewers are matched to categories they qualify for.</p></header>
+  <form className="ppsk-form" onSubmit={e=>e.preventDefault()}><p className="ap-label">NEW CATEGORY</p>
+   <label><span className="ap-label">NAME</span><input value={name} maxLength={50} onChange={e=>setName(e.target.value)}/><small className="ap-muted">{name.length} / 50</small></label>
+   <label><span className="ap-label">SLUG</span><input readOnly value={name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')} placeholder="(auto-generated)"/></label>
+   <label className="ppsk-check"><input type="checkbox" defaultChecked/> Active</label>
+   <div className="ppsk-form-actions"><button type="submit" className="ap-primary" disabled title="Requires the PPPSK data service">Add Category</button></div></form>
+  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>NAME / SLUG</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{categories.map(([n,sl])=><tr key={sl}><td><strong>{n}</strong><br/><small className="ap-muted">{sl}</small></td><td><span className="ap-status ap-status-paid">Active</span></td><td><button type="button" className="ap-secondary" disabled title="Requires the PPPSK data service">Edit</button> <button type="button" className="ap-secondary" disabled title="Requires the PPPSK data service">Delete</button></td></tr>)}</tbody></table></div></div>;
+}
 export function PppskPage({path,values={}}:{path:string;values?:Record<string,string|number>}){
  const s=specs[path];const [tab,setTab]=useState(s?.tabs?.[0]??'');
  if(!s)return null;
+ if(path==='/admin/conference/categories')return <CategoriesPage/>;
  const live=Object.keys(values).length>0;
  return <div className="ppsk-page">
   {s.back&&<Link prefetch={false} className="ppsk-back" href={s.back.href}>{s.back.label}</Link>}
@@ -122,7 +147,7 @@ export function PppskPage({path,values={}}:{path:string;values?:Record<string,st
   {s.warning&&<div className="ppsk-warning" role="note"><strong>{s.warning.title}</strong><p>{s.warning.text}</p></div>}
   {s.note&&<div className="ppsk-note" role="note"><strong>NOTE</strong><p>{s.note}</p></div>}
   {s.action&&(s.action.href?<Link prefetch={false} href={s.action.href} className="ap-primary ppsk-action">{s.action.label}</Link>:<button type="button" className="ap-primary ppsk-action" disabled title="Requires the PPPSK data service">{s.action.label}</button>)}
-  {s.tiles?.map(g=><section key={g.title} className="ppsk-group"><p className="ap-label">{g.title}</p><div className="ap-metrics">{g.items.map(t=><div className="ap-metric" key={t.label}><span className="ap-label">{t.label}</span><strong className="ap-metric-number"><span className="ap-metric-value">{t.key&&values[t.key]!==undefined?values[t.key]:t.value??'—'}</span></strong>{t.caption&&<span className="ap-muted">{t.caption}</span>}</div>)}</div></section>)}
+  {s.tiles?.map(g=><section key={g.title} className="ppsk-group"><p className="ap-label">{g.title}</p><div className="ap-metrics">{g.items.map(t=>{const inner=<><span className="ap-label">{t.label}</span><strong className="ap-metric-number"><span className="ap-metric-value">{t.key&&values[t.key]!==undefined?values[t.key]:t.value??'—'}</span></strong>{t.caption&&<span className="ap-muted">{t.caption}</span>}</>;return t.href?<Link prefetch={false} className="ap-metric" key={t.label} href={t.href}>{inner}</Link>:<div className="ap-metric" key={t.label}>{inner}</div>;})}</div></section>)}
   {s.select&&<label className="ppsk-select"><span className="ap-label">{s.select.label}</span><select disabled>{s.select.options.map(o=><option key={o}>{o}</option>)}</select></label>}
   {s.tabs&&<div className="ap-filters" role="tablist" aria-label="Status filter">{s.tabs.map(t=><button type="button" role="tab" key={t} aria-selected={tab===t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t.toUpperCase()} <span className="ppsk-count">{s.counts?.[t]??0}</span></button>)}</div>}
   {s.form&&<form className="ppsk-form" onSubmit={e=>e.preventDefault()}>{s.form.title&&<p className="ap-label">{s.form.title.toUpperCase()}</p>}

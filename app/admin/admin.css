@@ -296,3 +296,10 @@ body:has(.ap-shell)>main#main{margin:0!important;padding:0!important;max-width:n
 .ppsk-action{justify-self:start}
 .ppsk-select{display:grid;gap:5px;max-width:280px}
 .ppsk-count{opacity:.55;margin-left:4px}
+
+.ppsk-subnav{display:grid;gap:8px;margin:0 0 16px}
+.ppsk-subnav a{text-decoration:none}
+.ppsk-subnav a[aria-current=page]{font-weight:700}
+.ap-shell .ppsk-subnav .ap-filters{display:flex;flex-wrap:wrap;gap:8px}
+.ap-shell .ppsk-subnav .ap-filters a{display:inline-flex;align-items:center;min-height:40px;border:1px solid #cfd6df;border-radius:7px;padding:8px 13px;font-weight:600;font-size:14px;background:#fff}
+.ap-shell .ppsk-subnav .ap-filters a[aria-pressed=true]{background:#17644c;border-color:#17644c;color:#fff}
