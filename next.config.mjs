@@ -7,7 +7,7 @@ const routes = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifest
 const aliases = {'/conference/2027/register':'/conference-register?role=delegate','/about-us':'/#about','/policy-research-analysis':'/initiatives#policy-research-analysis','/capacity-building-training':'/initiatives#capacity-building-training','/advocacy-public-engagement':'/initiatives#advocacy-public-engagement','/membership-plans':'/plans','/events-2':'/events','/about-journal':'/journal','/governance-and-secretariat':'/governance','/contact-us':'/contact','/privacy-policy':'/privacy','/terms-and-conditions':'/terms','/opportunities-at-pppsk':'/get-involved/opportunities'};
 const policy = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 const nextConfig = {
-  serverExternalPackages:['pdfkit','standardwebhooks'],
+  serverExternalPackages:['pdfkit','standardwebhooks','pdf-lib','@pdf-lib/fontkit'],
   async rewrites() {
     return {beforeFiles:routes.map(({source,destination})=>({source,destination})),afterFiles:[],fallback:[]};
   },

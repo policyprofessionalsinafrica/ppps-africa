@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {PDFDocument,rgb} from 'pdf-lib';
+import {stampCertificate,fitToFont} from '../app/server/certificate-issue-pdf.mjs';
+import {graduateGeneratorLayout} from '../app/server/certificate-preview-layout.ts';
+import {cleanCertificateText} from '../app/server/certificate-issue.ts';
+// Synthetic blank artwork at the Graduate source size; no real artwork or signatures in the repo.
+const blank=await PDFDocument.create();const page=blank.addPage([5796*72/600,8197*72/600]);page.drawRectangle({x:0,y:0,width:10,height:10,color:rgb(1,1,1)});
+const art=await blank.save();
+const values={recipient:'Dr. Synthetic Sample',membership:'DEMO-0000-A-000/2026',certificate:'CERT-000/2026'};
+const issued=await stampCertificate(art,graduateGeneratorLayout(),values);
+assert.equal(issued.pdf.subarray(0,5).toString(),'%PDF-');
+assert.deepEqual(issued.warnings,[]);
+const doc=await PDFDocument.load(issued.pdf);assert.equal(doc.getPageCount(),1);
+assert.deepEqual(doc.getPage(0).getSize(),{width:695.52,height:983.64});
+const preview=await stampCertificate(art,graduateGeneratorLayout(),values,{preview:true});
+assert.ok(preview.pdf.length>issued.pdf.length,'preview adds a watermark');
+const long=await stampCertificate(art,graduateGeneratorLayout(),{...values,recipient:'Prof. '+'Verylongname '.repeat(12)});
+assert.equal(long.pdf.subarray(0,5).toString(),'%PDF-');
+const accents=await stampCertificate(art,graduateGeneratorLayout(),{...values,recipient:'José Şahin'});
+assert.deepEqual(accents.warnings,['recipient']);
+assert.deepEqual(fitToFont('Ann’s  name',()=>true),{text:"Ann's name",changed:false});
+assert.deepEqual(cleanCertificateText({recipient:' Dr.  Jane ',membership:'PPPSK-0000-A-000/2026',certificate:'CERT-001/2026'}),{recipient:'Dr. Jane',membership:'PPPSK-0000-A-000/2026',certificate:'CERT-001/2026'});
+assert.equal(typeof cleanCertificateText({recipient:'A',membership:'<script>',certificate:'x'}),'string');
+assert.equal(typeof cleanCertificateText({recipient:'',membership:'A',certificate:'B'}),'string');
+console.log('Certificate stamping and field validation passed.');
