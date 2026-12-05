@@ -68,3 +68,14 @@ export async function inviteMemberAccount(session:Session,email:string):Promise<
  if(!secret)return 'unconfigured';
  try{const r=await fetch(config().url+'/auth/v1/invite',{method:'POST',headers:{apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store',signal:AbortSignal.timeout(12000)});return r.ok?'sent':'failed';}catch{return 'failed';}
 }
+
+export async function createAdminLogin(session:Session,email:string,password:string):Promise<'created'|'unconfigured'|'failed'>{
+ if(!session.admin)return 'failed';
+ const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!secret)return 'unconfigured';
+ try{const r=await fetch(config().url+'/auth/v1/admin/users',{method:'POST',headers:{apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({email,password,email_confirm:true}),cache:'no-store',signal:AbortSignal.timeout(12000)});return r.ok?'created':'failed';}catch{return 'failed';}
+}
+export async function billingAdminRpc<T>(session:Session,rpc:'ppps_delete_selected_invoices'|'ppps_delete_selected_certificates'|'ppps_deleted_document_pending'|'ppps_finish_document_cleanup',payload:Record<string,unknown>):Promise<T|null>{
+ if(!session.admin)return null;
+ try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;return await r.json() as T;}catch{return null;}
+}

@@ -4,13 +4,13 @@ import type {MemberRecord} from '../../../server/restored-types';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
 const bucket='ppps-private-documents',uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const prefixPattern=new RegExp('^(?:review|invoices/PPPSK-INV-[0-9]{4}-[0-9]+|receipts/PPPSK-RCP-[0-9]{4}-[0-9]+|certificates/'+uuid+'|supporting/'+uuid+'/(?:cv|academic-[1-9][0-9]?)|templates/(?:associate|graduate|professional))$');
+const prefixPattern=new RegExp('^(?:review|invoices/PPPSK-INV-[0-9]{4}-[0-9]+|receipts/PPPSK-RCP-[0-9]{4}-[0-9]+|(?:certificates|certificate-drafts)/'+uuid+'|supporting/'+uuid+'/(?:cv|academic-[1-9][0-9]?)|templates/(?:associate|graduate|professional))$');
 const objectPattern=new RegExp('^'+uuid+'[.]pdf$');
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 const response=(data:unknown,status=200)=>NextResponse.json(data,{status,headers});
 async function checkPrefix(session:NonNullable<Awaited<ReturnType<typeof currentSession>>>,prefix:string){if(!prefixPattern.test(prefix))return false;const [kind,id]=prefix.split('/');
  if(kind==='templates'||kind==='review')return true;
- if(kind==='certificates'||kind==='supporting'){const rows=await getRestoredRows<MemberRecord>(session,'ppps_members','select=source_record_id&source_record_id=eq.'+encodeURIComponent(id)+'&limit=1');return rows?.length===1;}
+ if(kind==='certificates'||kind==='certificate-drafts'||kind==='supporting'){const rows=await getRestoredRows<MemberRecord>(session,'ppps_members','select=source_record_id&source_record_id=eq.'+encodeURIComponent(id)+'&limit=1');return rows?.length===1;}
  const rows=await getInvoices(session);return rows?.some(x=>kind==='invoices'?x.invoice_number===id:x.receipt_number===id)??false;
 }
 function objectPath(key:string){return key.split('/').map(encodeURIComponent).join('/');}
