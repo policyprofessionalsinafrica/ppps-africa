@@ -1,3 +1,20 @@
 import assert from 'node:assert/strict';
 import {defaultLayout,validateLayout,pagination,savedLayout} from '../app/server/certificate-preview-layout.ts';
 const fields=defaultLayout();assert.equal(fields.length,6);assert.ok(validateLayout(fields));assert.equal(fields.filter(f=>f.enabled).length,3);assert.equal(validateLayout([...fields,fields[0]]),false);assert.equal(validateLayout(fields.map(f=>({...f,x:101}))),false);assert.equal(validateLayout(fields.map(f=>({...f,text:'unexpected'}))),false);assert.deepEqual(savedLayout([]),fields);assert.deepEqual(pagination(23,10,1),{pages:3,current:1,start:0,end:10});assert.deepEqual(pagination(23,10,9),{pages:3,current:3,start:20,end:23});assert.deepEqual(pagination(0,25,1),{pages:1,current:1,start:0,end:0});console.log('Certificate preview field validation and paging passed.');
+
+const source=await import('../app/server/certificate-preview-layout.ts');
+const graduate=source.graduateGeneratorLayout();
+assert.ok(source.validateLayout(graduate));
+assert.deepEqual(source.graduateSource,{width:5796,height:8197,dpi:600});
+assert.equal(graduate.find(f=>f.id==='recipient').x,Math.round(3275/5796*10000)/100);
+assert.equal(graduate.find(f=>f.id==='certificate').y,Math.round(7965/8197*10000)/100);
+assert.deepEqual(source.templateLayout([], 'Graduate Member'),graduate);
+assert.deepEqual(source.templateLayout([], 'Professional Member'),fields);
+assert.deepEqual(source.templateLayout(fields, 'Graduate Member'),fields);
+const {renderCertificateDraft}=await import('../app/server/certificate-draft-pdf.mjs');
+const sample={full_name:'Synthetic Sample',membership_tier:'Graduate Member',membership_number:'DEMO-NOT-VALID'};
+const pdf=await renderCertificateDraft(sample,graduate);
+assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+assert.ok(pdf.length>1000);
+assert.ok(pdf.toString('latin1').includes('/MediaBox [0 0 695.52 983.64]'));
+console.log('Graduate source geometry and unsigned portrait draft passed.');
