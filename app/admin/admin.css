@@ -185,3 +185,5 @@ body:has(.ap-shell)>main#main{margin:0!important;padding:0!important;max-width:n
 @media(max-width:720px){.ap-layout-grid{grid-template-columns:1fr}.ap-layout-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}.ap-layout-fields>p,.ap-layout-settings{grid-column:1/-1}.ap-cert-search{flex-wrap:wrap}.ap-cert-search input{flex-basis:100%}.ap-layout-toolbar{gap:8px}}
 
 .ap-layout-settings small{font-size:11px;line-height:1.5;color:#64776b}.ap-layout-settings .ap-secondary{white-space:normal;text-align:left;font-size:12px}
+
+.ap-layout-invalid-banner{position:absolute;top:0;left:0;right:0;padding:8px 5px;background:#a52b2b;color:white;font:700 11px Arial,sans-serif;text-align:center;z-index:4;letter-spacing:.07em}.ap-layout-canvas .ap-layout-guide{top:7%}.ap-layout-marker{overflow-wrap:anywhere;max-width:60%}.ap-cert-member-search{display:grid;gap:10px}.ap-cert-member-result{display:grid;gap:7px;padding:12px;border:1px solid #e3ebe4;border-radius:8px}.ap-cert-member-result small{color:#66766b}.ap-cert-table td .ap-secondary{margin:2px}
