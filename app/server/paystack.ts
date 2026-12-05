@@ -1,4 +1,5 @@
 import 'server-only';
+import {siteOrigin} from './site-origin.mjs';
 import {randomUUID} from 'node:crypto';
 import {authConfig} from './auth-config';
 import {referencePattern,validCheckoutUrl,verifiedPaymentMatches} from './paystack-validation';
@@ -35,7 +36,7 @@ export async function startCheckout(owner:string,expectedTier:string){
  if(order.status==='verified')return {ok:false,message:mode==='test'?'A test payment has already been verified for this application.':'Payment is already verified. The Secretariat will reconcile your membership and receipt.'};
  if(order.status!=='pending')return {ok:false,message:'This payment requires reconciliation by the Secretariat. Do not pay again.'};
  if(validCheckoutUrl(order.authorization_url))return {ok:true,url:order.authorization_url};
- const d=await paystack('transaction/initialize',{method:'POST',body:JSON.stringify({email:order.email,amount:String(order.amount_minor),currency:'KES',reference:order.reference,callback_url:'https://www.pppsafrica.org/plans/return',metadata:{purpose:'membership'}})});
+ const d=await paystack('transaction/initialize',{method:'POST',body:JSON.stringify({email:order.email,amount:String(order.amount_minor),currency:'KES',reference:order.reference,callback_url:siteOrigin()+'/plans/return',metadata:{purpose:'membership'}})});
  if(d.reference!==order.reference||!validCheckoutUrl(d.authorization_url))throw Error('Checkout returned an invalid response.');
  await database('ppps_membership_checkout?reference=eq.'+order.reference+'&status=eq.pending&mode=eq.'+mode,{method:'PATCH',body:JSON.stringify({authorization_url:d.authorization_url})});
  return {ok:true,url:d.authorization_url};

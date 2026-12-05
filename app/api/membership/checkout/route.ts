@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {allowedSiteOrigin} from '../../../server/site-origin.mjs';
 import {currentSession} from '../../../server/session';
 import {confirmMemberInvoice} from '../../../server/membership-invoice-email';
 import {planById} from '../../../server/plan-catalogue';
@@ -10,7 +11,7 @@ const reply=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:
 export async function POST(req:Request){
  const origin=req.headers.get('origin');
  const local=process.env.CI==='true'&&process.env.PPPS_TEST_PREVIEW==='1'&&origin==='http://127.0.0.1:3100';
- if(!origin||!local&&origin!=='https://www.pppsafrica.org'&&origin!=='https://pppsafrica.org')return reply({ok:false,message:'Invalid request origin.'},403);
+ if(!origin||!local&&!allowedSiteOrigin(origin))return reply({ok:false,message:'Invalid request origin.'},403);
  const session=await currentSession();if(!session||session.admin)return reply({ok:false,message:'Sign in with your verified member account.'},401);
  try{
   if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length')??0)>4096)return reply({ok:false,message:'Invalid request.'},400);

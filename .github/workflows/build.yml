@@ -28,6 +28,7 @@ jobs:
       - run: node scripts/check-original-document-registry.mjs
       - run: node scripts/check-account-header.mjs
       - run: node --experimental-strip-types scripts/check-auth-config.mjs
+      - run: node scripts/check-site-origin.mjs
       - run: node --experimental-strip-types scripts/check-membership-plan.mjs
       - run: node --experimental-strip-types scripts/check-paystack.mjs
       - run: npm run build

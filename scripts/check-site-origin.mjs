@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {siteOrigin,allowedSiteOrigin,validSiteSender} from '../app/server/site-origin.mjs';
+delete process.env.PPPS_SITE_ORIGIN;
+assert.equal(siteOrigin(),'https://www.pppsafrica.org');
+assert.ok(allowedSiteOrigin('https://pppsafrica.org'));
+assert.ok(!allowedSiteOrigin('https://pppsk.org'));
+process.env.PPPS_SITE_ORIGIN='https://pppsk.org';
+assert.equal(siteOrigin(),'https://pppsk.org');
+assert.ok(allowedSiteOrigin('https://www.pppsk.org'));
+assert.ok(!allowedSiteOrigin('https://pppsafrica.org'));
+assert.ok(validSiteSender('PPPSK <noreply@pppsk.org>'));
+assert.ok(!validSiteSender('noreply@pppsk.org.example.invalid'));
+assert.ok(!allowedSiteOrigin('https://pppsk.org.example.invalid'));
+process.env.PPPS_SITE_ORIGIN='https://example.invalid';
+assert.throws(siteOrigin);
+console.log('Explicit PPPSK domain cutover and origin validation passed.');

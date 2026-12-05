@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {allowedSiteOrigin} from '../../../server/site-origin.mjs';
 import {registerEmail,resendRegistrationCode,verifyRegistrationCode,verifyRegistrationLink,currentSession} from '../../../server/session';
 import {validPlanId,registrationPath} from '../../../server/plan-confirmation';
 export const runtime='nodejs';
@@ -9,7 +10,7 @@ async function afterVerification(preferred?:unknown){const session=await current
 export async function POST(req:Request){
  const origin=req.headers.get('origin');
  const ciOrigin=process.env.CI==='true'&&process.env.PPPS_TEST_PREVIEW==='1'&&origin==='http://127.0.0.1:3100';
- if(!origin||(!ciOrigin&&![new URL(req.url).origin,'https://www.pppsafrica.org','https://pppsafrica.org'].includes(origin)))return response(403,{ok:false,message:'Registration request could not be verified. Reload the page and try again.'});
+ if(!origin||(!ciOrigin&&!allowedSiteOrigin(origin)))return response(403,{ok:false,message:'Registration request could not be verified. Reload the page and try again.'});
  if(!req.headers.get('content-type')?.startsWith('application/json'))return response(415,{ok:false,message:'Refresh the registration page and enable JavaScript before trying again.'});
  try{
   const length=Number(req.headers.get('content-length')||0);
