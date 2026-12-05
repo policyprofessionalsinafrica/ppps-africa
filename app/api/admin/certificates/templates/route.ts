@@ -6,6 +6,8 @@ import {validateLayout} from '../../../../server/certificate-preview-layout';
 import {validateDesign} from '../../../../server/certificate-design.mjs';
 import {artworkBackgroundImage} from '../../../../server/artwork-image.mjs';
 import {validateFieldLayout} from '../../../../server/certificate-fields.mjs';
+import {validateLayoutV3} from '../../../../server/certificate-layout.mjs';
+import {builtinBackground} from '../../../../server/certificate-background.mjs';
 import {allowedSiteOrigin} from '../../../../server/site-origin.mjs';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
@@ -34,6 +36,7 @@ export async function GET(req:Request){
  try{
   const q=new URL(req.url).searchParams,id=q.get('preview'),art=q.get('artwork');
   // Background image for the click-to-edit design editor (largest JPEG on page 1 of the private artwork).
+  if(q.get('background')==='builtin')return new Response(new Uint8Array(builtinBackground()),{headers:{...headers,'Cache-Control':'private, max-age=3600','Content-Type':'image/jpeg','Content-Security-Policy':'sandbox'}});
   if(art){if(!uuid.test(art))return reply({error:'Not found'},404);const row=(await list(session,art))[0];if(!row||!keyPattern.test(row.artwork_key))return reply({error:'Not found'},404);
    const r=await adminStorage(session,'object/authenticated/ppps-private-documents/'+row.artwork_key);if(!r.ok)return reply({error:'Artwork unavailable'},404);
    const img=await artworkBackgroundImage(new Uint8Array(await r.arrayBuffer())).catch(()=>null);if(!img)return reply({error:'Artwork has no supported background image'},415);
@@ -75,14 +78,14 @@ export async function POST(req:Request){
 }
 export async function PATCH(req:Request){
  const session=await currentSession();if(!session?.admin||!sameOrigin(req))return reply({error:'Unauthorized'},403);
- const len=Number(req.headers.get('content-length')??0);if(!Number.isFinite(len)||len<=0||len>8192)return reply({error:'Invalid request'},413);
+ const len=Number(req.headers.get('content-length')??0);if(!Number.isFinite(len)||len<=0||len>32768)return reply({error:'Invalid request'},413);
  try{
   const b=await req.json();if(typeof b.id!=='string'||!uuid.test(b.id))return reply({error:'Invalid template'},400);
   const row=(await list(session,b.id))[0];if(!row)return reply({error:'Template not found'},404);
   const title=String(b.title??row.title).trim(),assignment=String(b.assignment??row.assignment);
   if(!title||title.length>100||assignment.length>200||!await assignmentValid(session,row.category,assignment))return reply({error:'Invalid title or assignment'},400);
   if(b.active!==undefined&&typeof b.active!=='boolean')return reply({error:'Invalid status'},400);
-  if(b.preview_layout!==undefined&&!validateFieldLayout(b.preview_layout)&&!validateLayout(b.preview_layout)&&!validateDesign(b.preview_layout))return reply({error:'Invalid preview field layout'},400);
+  if(b.preview_layout!==undefined&&!validateLayoutV3(b.preview_layout)&&!validateFieldLayout(b.preview_layout)&&!validateLayout(b.preview_layout)&&!validateDesign(b.preview_layout))return reply({error:'Invalid preview field layout'},400);
   const active=b.active??row.active;
   if(active&&!row.active){const art=await adminStorage(session,'object/authenticated/ppps-private-documents/'+row.artwork_key,{method:'HEAD'});if(!art.ok)return reply({error:'Artwork is unavailable'},409);}
   const res=await certificateAdminRequest(session,'/ppps_certificate_templates?id=eq.'+encodeURIComponent(row.id),{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({title,assignment,active,updated_at:new Date().toISOString(),...(b.preview_layout!==undefined?{preview_layout:b.preview_layout}:{})})});
