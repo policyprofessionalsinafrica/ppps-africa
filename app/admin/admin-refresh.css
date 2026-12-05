@@ -1,0 +1,163 @@
+/* ==========================================================================
+   Admin design refresh — loaded after admin.css. Calm green brand, soft cards,
+   labels above fields, and layouts that collapse cleanly from desktop to phone.
+   ========================================================================== */
+.ap-shell{--ap-green:#17644c;--ap-green-dark:#0f4c39;--ap-green-soft:#e8f3ee;--ap-ink:#1c2a39;--ap-muted:#5f6e7e;--ap-line:#e3e8ee;--ap-ivory:#f4f6f9;--ap-radius:16px;--ap-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.05)}
+.ap-shell .ap-content{padding-bottom:64px}
+
+/* ---- Cards ---------------------------------------------------------------- */
+.ap-shell .ap-panel,.ap-shell .ap-profile-card,.ap-shell .ap-document-panel,.ap-shell .ap-module{background:#fff;border:1px solid var(--ap-line);border-radius:var(--ap-radius);box-shadow:var(--ap-shadow)}
+.ap-shell .ap-profile-card{padding:24px 26px}
+.ap-shell .ap-profile-card>h3{display:flex;align-items:center;gap:10px;font-size:17px;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--ap-line)}
+.ap-shell .ap-card-icon{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--ap-green-soft);color:var(--ap-green);font-size:15px;flex:none}
+.ap-shell .ap-card-link{margin:-4px 0 14px;font-size:14px}.ap-shell .ap-card-link a{color:var(--ap-green);font-weight:600;display:inline-flex;gap:6px;align-items:center}.ap-shell .ap-card-link a:hover{text-decoration:underline}
+
+/* ---- Buttons --------------------------------------------------------------- */
+.ap-shell .ap-primary,.ap-shell .ap-secondary,.ap-shell .ap-pe-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 16px;border-radius:10px;font-size:14px;font-weight:600;line-height:1.2;transition:background .15s,border-color .15s,box-shadow .15s,color .15s;text-align:center}
+.ap-shell .ap-primary{background:var(--ap-green);border:1px solid var(--ap-green);color:#fff}
+.ap-shell .ap-primary:not(:disabled):hover{background:var(--ap-green-dark)}
+.ap-shell .ap-secondary,.ap-shell .ap-pe-btn{background:#fff;border:1px solid #cfd8e1;color:var(--ap-ink)}
+.ap-shell .ap-secondary:not(:disabled):hover,.ap-shell .ap-pe-btn:not(:disabled):hover{border-color:var(--ap-green);color:var(--ap-green)}
+.ap-shell .ap-pe-btn-primary{background:var(--ap-green);border-color:var(--ap-green);color:#fff}
+.ap-shell .ap-pe-btn-primary:not(:disabled):hover{background:var(--ap-green-dark);color:#fff}
+.ap-shell .ap-pe-btn-danger{color:#b42318;border-color:#f1c6c1}
+.ap-shell .ap-pe-btn-danger:not(:disabled):hover{background:#fef3f2;border-color:#b42318;color:#b42318}
+.ap-shell :is(.ap-primary,.ap-secondary,.ap-pe-btn):focus-visible{outline:3px solid #9bd3bd;outline-offset:2px}
+
+/* ---- Form controls (all admin forms) -------------------------------------- */
+.ap-shell input:not([type=checkbox]):not([type=radio]):not([type=file]),.ap-shell select,.ap-shell textarea{font:inherit;font-size:15px;color:var(--ap-ink);background:#fff;border:1px solid #cfd8e1;border-radius:10px;padding:10px 12px;min-height:44px;max-width:100%;transition:border-color .15s,box-shadow .15s}
+.ap-shell textarea{min-height:110px;line-height:1.5;resize:vertical}
+.ap-shell :is(input,select,textarea):focus{outline:none;border-color:var(--ap-green);box-shadow:0 0 0 3px rgba(23,100,76,.15)}
+.ap-shell input[type=checkbox],.ap-shell input[type=radio]{accent-color:var(--ap-green);width:18px;height:18px}
+.ap-shell input[type=file]{font-size:14px;max-width:100%}
+.ap-shell input[type=file]::file-selector-button{font:inherit;font-weight:600;border:1px solid #cfd8e1;background:#f6f8fa;border-radius:8px;padding:7px 12px;margin-right:10px;cursor:pointer}
+.ap-shell label{min-width:0}
+
+/* ---- Tables: never break the page on small screens ------------------------ */
+.ap-shell table{width:100%;border-collapse:separate;border-spacing:0}
+.ap-shell :is(.ap-table-wrap,.ap-cert-table-wrap,.ap-invoice-table){overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ap-shell th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ap-muted);font-weight:700;background:#f8fafb}
+.ap-shell td,.ap-shell th{padding:12px 14px;border-bottom:1px solid var(--ap-line);vertical-align:middle}
+.ap-shell tbody tr:hover td{background:#fafcfb}
+
+/* ---- Member profile: header ----------------------------------------------- */
+.ap-member-profile{max-width:1200px}
+.ap-shell .ap-back-link{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ap-green);margin-bottom:14px}
+.ap-shell .ap-back-link:hover{text-decoration:underline}
+.ap-shell .ap-pe-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:26px 28px;margin-bottom:22px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#0f4c39 0%,#17644c 55%,#2b8063 100%);box-shadow:0 10px 30px rgba(15,76,57,.22);position:relative;overflow:hidden}
+.ap-shell .ap-pe-hero:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.07);pointer-events:none}
+.ap-shell .ap-pe-identity{display:flex;align-items:center;gap:18px;min-width:0;flex:1 1 380px;position:relative;z-index:1}
+.ap-shell .ap-pe-avatar{flex:none;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#dafdd1;color:#0f4c39;font-size:27px;font-weight:700;letter-spacing:.02em;box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+.ap-shell .ap-pe-identity h2{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.15;color:#fff;overflow-wrap:anywhere}
+.ap-shell .ap-pe-identity p{margin:4px 0 0;color:rgba(255,255,255,.86);font-size:14px;overflow-wrap:anywhere}
+.ap-shell .ap-pe-role{font-weight:600}
+.ap-shell .ap-pe-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.ap-shell .ap-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.02em;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.ap-shell .ap-chip-green{background:#dafdd1;color:#0f4c39;border-color:#dafdd1}
+.ap-shell .ap-chip-amber{background:#fef0c7;color:#93370d;border-color:#fef0c7}
+.ap-shell .ap-chip-grey{background:#e4e7ec;color:#344054;border-color:#e4e7ec}
+.ap-shell .ap-chip-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600}
+.ap-shell .ap-pe-hero-actions{position:relative;z-index:1}
+.ap-shell .ap-pe-actions{display:flex;flex-wrap:wrap;gap:10px}
+.ap-shell .ap-pe-hero .ap-pe-btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
+.ap-shell .ap-pe-hero .ap-pe-btn:not(:disabled):hover{background:rgba(255,255,255,.22);border-color:#fff;color:#fff}
+.ap-shell .ap-pe-hero .ap-pe-btn-primary{background:#fff;border-color:#fff;color:#0f4c39}
+.ap-shell .ap-pe-hero .ap-pe-btn-primary:not(:disabled):hover{background:#dafdd1;color:#0f4c39}
+.ap-shell .ap-pe-hero .ap-pe-btn-danger{color:#ffd7d2;border-color:rgba(255,215,210,.5)}
+.ap-shell .ap-pe-hero .ap-pe-btn-danger:not(:disabled):hover{background:#b42318;border-color:#b42318;color:#fff}
+.ap-shell .ap-pe-message{padding:12px 16px;border-radius:12px;background:var(--ap-green-soft);color:var(--ap-green-dark);font-weight:600;margin:0 0 18px}
+
+/* ---- Member profile: body layout ------------------------------------------ */
+.ap-shell .ap-profile-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+.ap-shell .ap-profile-main,.ap-shell .ap-profile-sidebar{display:grid;gap:22px;min-width:0}
+.ap-shell .ap-profile-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px 26px;margin:0}
+.ap-shell .ap-profile-fields .ap-profile-field{display:block;margin:0;padding:0;border:0}
+.ap-shell .ap-profile-fields .ap-profile-wide{grid-column:1/-1}
+.ap-shell .ap-profile-field dt{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ap-muted);margin-bottom:4px}
+.ap-shell .ap-profile-field dd{margin:0;font-size:15px;color:var(--ap-ink);line-height:1.55;overflow-wrap:anywhere}
+.ap-shell .ap-profile-wide dd{background:#f8fafb;border:1px solid var(--ap-line);border-radius:12px;padding:12px 14px}
+.ap-shell .ap-profile-tags{display:flex;flex-wrap:wrap;gap:8px}
+.ap-shell .ap-profile-wide .ap-profile-tags{background:none}
+.ap-shell .ap-profile-tags span{padding:5px 11px;border-radius:999px;background:var(--ap-green-soft);color:var(--ap-green-dark);font-size:12px;font-weight:700;letter-spacing:.02em}
+.ap-shell .ap-profile-summary{display:grid;gap:0;margin:0}
+.ap-shell .ap-profile-summary .ap-profile-field{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 0;border-bottom:1px dashed var(--ap-line)}
+.ap-shell .ap-profile-summary .ap-profile-field:last-child{border-bottom:0}
+.ap-shell .ap-profile-summary dt{margin:0;flex:none}
+.ap-shell .ap-profile-summary dd{text-align:right;font-weight:600;font-size:14px}
+.ap-shell .ap-profile-sidebar .ap-primary,.ap-shell .ap-profile-sidebar .ap-secondary{width:100%}
+.ap-shell .ap-profile-sidebar .ap-status{margin-bottom:12px}
+.ap-shell .ap-profile-document{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--ap-line);border-radius:12px;background:#fbfcfd;margin-bottom:10px}
+.ap-shell .ap-profile-document strong{display:block;font-size:15px}
+.ap-shell .ap-profile-document small{display:block;color:var(--ap-muted);font-size:13px;overflow-wrap:anywhere}
+.ap-shell .ap-profile-doc-actions,.ap-shell .ap-doc-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.ap-shell .ap-profile-doc-actions .ap-secondary{min-height:36px;padding:6px 12px}
+
+/* ---- Profile editor -------------------------------------------------------- */
+.ap-shell .ap-pe-card{padding:24px 26px}
+.ap-shell .ap-pe-card .ap-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:0}
+.ap-shell .ap-pe-card .ap-panel-heading h3{margin:0;font-size:17px}
+.ap-shell .ap-pe-form{display:grid;gap:20px;margin-top:4px}
+.ap-shell .ap-pe-intro{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#f1f6fd;color:#1d4e89;font-size:14px}.ap-shell .ap-pe-intro p{margin:0}
+.ap-shell .ap-pe-group{border:1px solid var(--ap-line);border-radius:14px;padding:18px 20px 20px;margin:0;min-width:0}
+.ap-shell .ap-pe-group legend{display:inline-flex;align-items:center;gap:8px;padding:0 8px;font-size:14px;font-weight:700;color:var(--ap-green-dark)}
+.ap-shell .ap-pe-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+.ap-shell .ap-pe-field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:400;color:#344054}
+.ap-shell .ap-pe-field>span{font-size:13px;font-weight:600}
+.ap-shell .ap-pe-field :is(input,select,textarea){width:100%;font-weight:400}
+.ap-shell .ap-pe-field small{font-weight:400;color:var(--ap-muted)}
+.ap-shell .ap-pe-wide{grid-column:1/-1}
+.ap-shell .ap-pe-footer{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:10px;padding:14px 0 2px;background:linear-gradient(to top,#fff 75%,rgba(255,255,255,0));z-index:2}
+
+/* ---- Member documents panel inside admin ---------------------------------- */
+.ap-shell .mp-document-categories>h3{display:flex;align-items:center;gap:10px;font-size:17px;padding-bottom:14px;border-bottom:1px solid var(--ap-line)}
+
+/* ---- Responsive ------------------------------------------------------------ */
+@media (max-width:1100px){
+ .ap-shell .ap-profile-layout{grid-template-columns:minmax(0,1fr)}
+ .ap-shell .ap-profile-sidebar{position:static;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));order:-1}
+}
+@media (max-width:720px){
+ .ap-shell .ap-pe-hero{padding:20px;border-radius:16px}
+ .ap-shell .ap-pe-avatar{width:60px;height:60px;font-size:21px}
+ .ap-shell .ap-pe-identity{align-items:flex-start}
+ .ap-shell .ap-pe-hero-actions,.ap-shell .ap-pe-actions{width:100%}
+ .ap-shell .ap-pe-actions .ap-pe-btn{flex:1 1 140px}
+ .ap-shell .ap-pe-grid{grid-template-columns:minmax(0,1fr)}
+ .ap-shell .ap-pe-group{padding:14px 14px 16px}
+ .ap-shell .ap-profile-card,.ap-shell .ap-pe-card{padding:18px 16px}
+ .ap-shell .ap-profile-sidebar{grid-template-columns:minmax(0,1fr)}
+ .ap-shell .ap-pe-footer .ap-pe-btn{flex:1}
+ .ap-shell .ap-profile-document{align-items:flex-start}
+ .ap-shell .ap-profile-doc-actions{width:100%}
+ .ap-shell .ap-profile-doc-actions .ap-secondary{flex:1}
+ .ap-shell td,.ap-shell th{padding:10px}
+}
+@media (max-width:420px){
+ .ap-shell .ap-pe-identity{gap:12px}
+ .ap-shell .ap-pe-identity{flex-basis:100%}
+}
+
+/* ---- List tables become labelled cards on phones -------------------------- */
+@media (max-width:720px){
+ .ap-shell .ap-invoice-table-wrap:has(.ap-stack-table){border:0;overflow:visible}
+ .ap-shell .ap-stack-table{min-width:0;display:block}
+ .ap-shell .ap-stack-table thead{display:none}
+ .ap-shell .ap-stack-table tbody{display:grid;gap:12px}
+ .ap-shell .ap-stack-table tr{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--ap-line);border-radius:14px;background:#fff;box-shadow:var(--ap-shadow);padding:6px 14px}
+ .ap-shell .ap-stack-table td{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 0;border-bottom:1px dashed var(--ap-line);text-align:right;min-width:0;overflow-wrap:anywhere}
+ .ap-shell .ap-stack-table td:last-child{border-bottom:0}
+ .ap-shell .ap-stack-table td:before{content:attr(data-label);flex:none;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ap-muted);text-align:left}
+ .ap-shell .ap-stack-table td[data-label="Select" i],.ap-shell .ap-stack-table td[data-label=""]{justify-content:flex-start}
+ .ap-shell .ap-stack-table td[data-label="Select"]:before{content:""}
+ .ap-shell .ap-stack-table .ap-cell{max-width:72%;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+ .ap-shell .ap-stack-table td[data-label="Select"] .ap-cell{max-width:none;align-items:flex-start}
+ .ap-shell .ap-stack-table tbody tr:hover td{background:none}
+}
+@media (min-width:721px){
+ .ap-shell .ap-stack-table :is(.ap-secondary,.ap-primary,.ap-status){white-space:nowrap}
+ .ap-shell .ap-stack-table td:is([data-label="Joined" i],[data-label^="Member no" i],[data-label="Annual fee" i],[data-label="Status" i],[data-label="Details" i],[data-label="Date" i],[data-label="Amount" i]){white-space:nowrap}
+ .ap-shell .ap-stack-table td .ap-cell small{overflow-wrap:anywhere}
+}
+/* Inputs that live inside their own styled container keep that container's look */
+.ap-shell .ap-global-search input:not([type=checkbox]):not([type=radio]):not([type=file]){border:0;box-shadow:none;background:transparent;min-height:0;padding:0;border-radius:0}
+.ap-shell .ap-global-search input:focus{box-shadow:none}

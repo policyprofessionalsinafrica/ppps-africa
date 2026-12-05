@@ -1,0 +1,47 @@
+/* My Account refresh — loaded after member-portal.css. */
+.mp-page{overflow-x:clip}
+.mp-layout{grid-template-columns:230px minmax(0,1fr)}
+.mp-content,.mp-panel{min-width:0}
+.mp-panel{border-radius:18px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(25,62,41,.05)}
+.mp-sidebar nav a{font-weight:600;transition:background .15s,color .15s}
+.mp-sidebar nav a i{font-size:15px;opacity:.85}
+.mp-details dd,.mp-copy p{overflow-wrap:anywhere}
+.mp-tags span{font-weight:700;letter-spacing:.02em}
+
+/* Profile actions (self editor) */
+.mp-page .ap-pe-self{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:22px;padding:18px 20px;border-radius:14px;background:#f3f8f4;border:1px solid #dde9e0}
+.mp-page .ap-pe-self strong{display:block;color:#183e2b;font-size:15px}
+.mp-page .ap-pe-self p{margin:3px 0 0;color:#5b6b61;font-size:13px}
+.mp-page .ap-pe-actions{display:flex;flex-wrap:wrap;gap:10px}
+.mp-page .ap-pe-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 16px;border-radius:10px;font:inherit;font-size:14px;font-weight:600;background:#fff;border:1px solid #c9d8cd;color:#1d4a33;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.mp-page .ap-pe-btn:hover{border-color:#1d5c3f;background:#edf5ee}
+.mp-page .ap-pe-btn-danger{color:#b42318;border-color:#f1c6c1}
+.mp-page .ap-pe-btn-danger:hover{background:#fef3f2;border-color:#b42318;color:#b42318}
+.mp-page .ap-pe-message{margin:0;font-weight:600;color:#1d5c3f}
+.mp-page .ap-muted{color:#5b6b61}
+
+/* Documents inside My Account */
+.mp-page .mp-document-category{border:1px solid #e3ece5;border-radius:14px;padding:16px 18px;margin-top:14px;background:#fbfdfb}
+.mp-page .mp-document-category ul{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.mp-page .mp-document-category li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #e3ece5;overflow-wrap:anywhere}
+.mp-page .mp-document-category form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:10px}
+.mp-page .mp-document-category form label{display:grid;gap:6px;flex:1 1 220px;font-size:13px;font-weight:600;min-width:0}
+.mp-page .mp-document-category input[type=file]{max-width:100%;font-size:13px}
+
+@media (max-width:920px){
+ .mp-layout{grid-template-columns:minmax(0,1fr)}
+ .mp-sidebar{position:sticky;top:0;z-index:5;padding:8px;border-radius:14px}
+ .mp-sidebar nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+ .mp-sidebar nav::-webkit-scrollbar{display:none}
+ .mp-sidebar nav a{flex:none;padding:9px 13px;border-radius:999px;background:#f1f6f2;scroll-snap-align:start}
+ .mp-sidebar form{margin:8px 0 0}
+ .mp-sidebar form .mp-btn{width:100%;min-height:38px}
+}
+@media (max-width:600px){
+ .mp-panel{padding:18px 16px;border-radius:16px}
+ .mp-hero{border-radius:18px}
+ .mp-page .ap-pe-self{padding:16px}
+ .mp-page .ap-pe-actions,.mp-page .ap-pe-actions .ap-pe-btn{width:100%}
+ .mp-details{grid-template-columns:minmax(0,1fr)}
+ .mp-payment-row{flex-wrap:wrap;gap:10px}
+}
