@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {normalizeIdNumber,validIdNumber,idHashKey,protectIdNumber} from '../app/server/id-number.ts';
+const key='k'.repeat(32);
+assert.equal(normalizeIdNumber(' 12 345-678 '),'12345678');
+assert.ok(validIdNumber('National ID','12345678'));
+assert.equal(validIdNumber('National ID','A1234567'),false);
+assert.ok(validIdNumber('Passport','ak 123456'));
+assert.equal(validIdNumber('Driving licence','12345678'),false);
+assert.equal(idHashKey({PPPS_ID_HASH_KEY:'short'}),null);
+assert.equal(idHashKey({PPPS_ID_HASH_KEY:key}),key);
+const a=protectIdNumber('National ID','12 345 678',key),b=protectIdNumber('National ID','12345678',key);
+assert.deepEqual(a,b);
+assert.match(a.id_number_hmac,/^[0-9a-f]{64}$/);
+assert.equal(a.id_number_hint,'678');
+assert.ok(!JSON.stringify(a).includes('12345678'));
+assert.notEqual(protectIdNumber('Passport','12345678',key).id_number_hmac,a.id_number_hmac);
+assert.notEqual(protectIdNumber('National ID','12345678','x'.repeat(32)).id_number_hmac,a.id_number_hmac);
+console.log('ID number hashing checks passed.');
