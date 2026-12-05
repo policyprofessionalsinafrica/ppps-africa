@@ -3,7 +3,7 @@ import {redirect} from 'next/navigation';
 import {currentSession,getRestoredRows,getInvoices} from '../../server/session';
 import {planById,orderFields,type CheckoutOrder} from '../../server/plan-catalogue';
 import type {MemberRecord} from '../../server/restored-types';
-import {checkoutEnabled,paymentMode} from '../../server/paystack';
+import {paymentMode} from '../../server/paystack';
 import {asset} from '../../home-assets';
 import {PlanConfirmation} from './plan-confirmation';
 export const dynamic='force-dynamic';
@@ -19,6 +19,6 @@ export default async function ConfirmPlan({searchParams}:{searchParams:Promise<{
  const invoices=session&&!session.admin&&member&&['active','expired'].includes(member.legacy_status)?await getInvoices(session):null;
  const eligible=Boolean(member&&!member.archived_at&&member.membership_tier===plan.tier&&member.annual_fee_minor===plan.fee&&(member.legacy_status==='pending_payment'||(['active','expired'].includes(member.legacy_status)&&invoices?.some(x=>x.subject==='membership'&&x.status==='issued'&&x.amount_minor===plan.fee&&x.owner_user_id===session?.user.id))));
  const settled=member?.legacy_status==='pending_payment'&&orders?.some(o=>o.mode===mode&&o.cycle_key==='initial'&&o.status==='verified');
- const block=session?.admin?'Use your member account to continue.':session&&members===null?'Membership service is temporarily unavailable.':member?.archived_at?'Your membership is archived. Contact the Secretariat.':session&&members&&members.length>1?'Your account requires review. Contact the Secretariat.':settled?'Your payment is already verified. The Secretariat is reconciling your records.':member&&!selectable&&!eligible?'This plan is not available for your current membership. Contact the Secretariat to change your approved tier.':eligible&&!checkoutEnabled()?'Online checkout is not yet enabled. Contact the Secretariat for assistance.':null;
+ const block=session?.admin?'Use your member account to continue.':session&&members===null?'Membership service is temporarily unavailable.':member?.archived_at?'Your membership is archived. Contact the Secretariat.':session&&members&&members.length>1?'Your account requires review. Contact the Secretariat.':settled?'Your payment is already verified. The Secretariat is reconciling your records.':member&&!selectable&&!eligible?'This plan is not available for your current membership. Contact the Secretariat to change your approved tier.':null;
  return <section className="mp-confirm-page"><div className="mp-confirm-shell"><Link href="/" aria-label="PPPS Africa home"><img className="mp-confirm-logo" src={asset('pppsklogo')} alt="Public Policy Professionals Society of Kenya" width="76" height="76"/></Link><PlanConfirmation plan={{id:plan.id,title:plan.title,description:plan.id==='professional'?'Full membership — the most popular tier':plan.description,fee:plan.fee}} signedIn={Boolean(session)} hasMember={Boolean(member)} selectable={selectable} eligible={eligible} testMode={mode==='test'} block={block}/></div></section>;
 }

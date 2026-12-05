@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server';
 import {currentSession,selectMembershipPlan} from '../../../server/session';
 import {planById} from '../../../server/plan-catalogue';
-import {startCheckout,verifyCheckout} from '../../../server/paystack';
+import {verifyCheckout} from '../../../server/paystack';
 import {referencePattern} from '../../../server/paystack-validation';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -15,8 +15,8 @@ export async function POST(req:Request){
   if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length')??0)>4096)return reply({ok:false,message:'Invalid request.'},400);
   const raw=await req.text();if(raw.length>4096)return reply({ok:false,message:'Invalid request.'},400);
   const b=JSON.parse(raw);
-  if(b.action==='select'){const plan=typeof b.plan==='string'?planById(b.plan):null;if(!plan)return reply({ok:false,message:'Select a valid membership plan.'},400);const ok=await selectMembershipPlan(session,plan.tier);return ok?reply({ok:true,message:'Plan selected. Your application is awaiting Secretariat approval.'}):reply({ok:false,message:'Complete your application first, or contact the Secretariat to change an approved membership.'},409);}
-  if(b.action==='start'){const plan=typeof b.plan==='string'?planById(b.plan):null;if(!plan)return reply({ok:false,message:'Confirm a valid membership plan before checkout.'},400);const result=await startCheckout(session.user.id,plan.tier);return reply(result,result.ok?200:409);}
+  if(b.action==='select'){const plan=typeof b.plan==='string'?planById(b.plan):null;if(!plan)return reply({ok:false,message:'Select a valid membership plan.'},400);const ok=await selectMembershipPlan(session,plan.tier);return ok?reply({ok:true,message:'Thank you for registering for membership. Your selected plan is saved. Your invoice will be emailed after Secretariat approval.'}):reply({ok:false,message:'Complete your application first, or contact the Secretariat to change an approved membership.'},409);}
+  if(b.action==='start')return reply({ok:false,message:'Online checkout is no longer available. Your membership invoice will be emailed after approval. View My Account.'},410);
   if(b.action==='verify'&&typeof b.reference==='string'&&referencePattern.test(b.reference)){
    const result=await verifyCheckout(b.reference,session.user.id);
    if(result.kind==='verified')return reply({ok:true,message:result.mode==='test'?'Test payment verified. No live payment, invoice or membership activation was recorded.':'Paystack payment verified. Your payment is recorded for Secretariat reconciliation.'});

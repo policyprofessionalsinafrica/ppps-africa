@@ -20,7 +20,7 @@ export async function submitApplicationAction(_state:RegistrationState,form:Form
  profile.expertise=expertise;
  const preferred=read('preferred_plan');const saved=session.user.user_metadata?.ppps_preferred_plan;const planId=validPlanId(preferred)?preferred:validPlanId(saved)?saved:null;const plan=planId?planById(planId):undefined;
  const result=await submitRegistration(session,name,profile);
- if(result==='created'){if(plan){const selected=await selectMembershipPlan(session,plan.tier);if(selected)redirect('/account');redirect(planConfirmationPath(plan.id));}redirect('/plans');}
+ if(result==='created'){if(plan){const selected=await selectMembershipPlan(session,plan.tier);if(selected)redirect('/account?registered=1');redirect(planConfirmationPath(plan.id));}redirect('/plans');}
  if(result==='already_linked')redirect('/account');
  if(result==='existing_record')return {ok:false,message:'An existing membership record requires administrator assignment. Please contact the Secretariat via your account request page. No duplicate application was created.'};
  return {ok:false,message:'Application could not be saved. Please check your details, sign in again if necessary, or contact support.'};
