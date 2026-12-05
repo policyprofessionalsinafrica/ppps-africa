@@ -1,2 +1,5 @@
 # Member detail
 Source-inspired responsive profile with personal, location, professional, expertise, motivation, supporting document and membership sections. Source profile fields are admin-only and separately imported; one supplied source profile is restored. Missing data is explicit. Supporting document filenames are metadata, not uploaded bytes. Documents are private; original expiring source URLs are not copied. Existing membership invoice and certificate tools remain available; certificate regeneration is disabled pending approved issuance workflow.
+
+
+Member self-service: Edit profile sends new users with no assigned tier or established membership to `/plans`. The initial application remains accessible separately at `/register`. Established memberships, archived profiles and administrator editing are unaffected. Plan selection must assign the actual membership tier before the editing button reopens. The registration form retains ID type rather than collecting raw identity numbers.

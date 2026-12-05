@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {needsPlanSelection} from '../app/server/membership-plan.ts';
+const newMember={membership_tier:null,membership_number:null,legacy_status:'pending_review',archived_at:null};
+assert.equal(needsPlanSelection(null),true);
+assert.equal(needsPlanSelection(newMember),true);
+assert.equal(needsPlanSelection({...newMember,membership_tier:'Associate'}),false);
+assert.equal(needsPlanSelection({...newMember,membership_tier:'  '}),true);
+assert.equal(needsPlanSelection({...newMember,legacy_status:'active'}),false);
+assert.equal(needsPlanSelection({...newMember,legacy_status:'expired'}),false);
+assert.equal(needsPlanSelection({...newMember,membership_number:'EXISTING-TEST'}),false);
+assert.equal(needsPlanSelection({...newMember,archived_at:'2026-01-01'}),false);
+console.log('Unassigned new memberships choose a plan; existing memberships and archived profiles are preserved.');
