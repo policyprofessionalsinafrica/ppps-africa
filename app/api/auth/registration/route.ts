@@ -6,7 +6,8 @@ const response=(status:number,body:{ok:boolean;message:string;email?:string;next
 const emailValid=(s:string)=>s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 export async function POST(req:Request){
  const origin=req.headers.get('origin');
- if(!origin||![new URL(req.url).origin,'https://www.pppsafrica.org','https://pppsafrica.org'].includes(origin))return response(403,{ok:false,message:'Registration request could not be verified. Reload the page and try again.'});
+ const ciOrigin=process.env.CI==='true'&&process.env.PPPS_TEST_PREVIEW==='1'&&origin==='http://127.0.0.1:3100';
+ if(!origin||(!ciOrigin&&![new URL(req.url).origin,'https://www.pppsafrica.org','https://pppsafrica.org'].includes(origin)))return response(403,{ok:false,message:'Registration request could not be verified. Reload the page and try again.'});
  if(!req.headers.get('content-type')?.startsWith('application/json'))return response(415,{ok:false,message:'Refresh the registration page and enable JavaScript before trying again.'});
  try{
   const length=Number(req.headers.get('content-length')||0);
@@ -22,7 +23,11 @@ export async function POST(req:Request){
    if(result==='signed_in')return response(200,{ok:true,next:'/account?welcome=1',message:'Account ready. Opening My Account…'});
    if(result==='rate_limit')return response(429,{ok:false,email,message:'Too many requests. Try again later, or sign in if you already registered.'});
    if(result==='invalid')return response(400,{ok:false,email,message:'Signup was not accepted. Check the email and password. Existing users can sign in or reset their password.'});
-   if(result==='unavailable')return response(503,{ok:false,email,message:'Registration or email delivery is unavailable. Account creation could not be confirmed. Please contact support if this continues.'});
+   if(result==='signup_disabled')return response(503,{ok:false,email,message:'Email registration is disabled in the authentication service. Reference: AUTH-SIGNUP-DISABLED.'});
+   if(result==='auth_config')return response(503,{ok:false,email,message:'The authentication service rejected the website connection. Reference: AUTH-CONFIG.'});
+   if(result==='email_hook')return response(503,{ok:false,email,message:'The authentication email service could not deliver your verification code. Reference: AUTH-EMAIL.'});
+   if(result==='auth_connection')return response(503,{ok:false,email,message:'The website could not connect to the authentication service. Reference: AUTH-CONNECTION.'});
+   if(result==='unavailable')return response(503,{ok:false,email,message:'Registration or email delivery is unavailable. Account creation could not be confirmed. Reference: AUTH-UPSTREAM.'});
    return response(200,{ok:true,email,message:'Check your email for a verification code. If you already have an account, sign in or reset your password instead.'});
   }
   if(b.action==='verify'){

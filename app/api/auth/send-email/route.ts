@@ -4,8 +4,8 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const reply=(status:number,message?:string)=>new Response(JSON.stringify(message?{error:{http_code:status,message}}:{}),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
 export async function POST(req:Request){
- const apiKey=process.env.RESEND_API_KEY,from=process.env.PPPS_RESEND_FROM,secret=process.env.SEND_EMAIL_HOOK_SECRET;
- if(!apiKey||!from||!secret||!/@pppsafrica[.]org>?$/i.test(from))return reply(503,'Email service not configured');
+ const apiKey=process.env.RESEND_API_KEY?.trim(),from=process.env.PPPS_RESEND_FROM?.trim(),secret=process.env.SEND_EMAIL_HOOK_SECRET?.trim();
+ if(!apiKey||!from||!secret||!/@pppsafrica[.]org>?$/i.test(from)){console.warn('[auth-email] required runtime configuration missing or invalid',{apiKeyPresent:Boolean(apiKey),senderValid:Boolean(from&&/@pppsafrica[.]org>?$/i.test(from)),hookSecretPresent:Boolean(secret)});return reply(503,'Email service not configured');}
  const length=Number(req.headers.get('content-length'));if(length>65536)return reply(413,'Payload too large');
  try{
  const raw=await req.text();if(raw.length>65536)return reply(413,'Payload too large');
@@ -17,6 +17,6 @@ export async function POST(req:Request){
  const id=String(req.headers.get('webhook-id')??'');if(!id)return reply(400,'Missing event identifier');
  const key='ppps-auth-'+createHash('sha256').update(id+':'+action+':'+to).digest('hex');
  const send=await fetch('https://api.resend.com/emails',{method:'POST',headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json','Idempotency-Key':key},body:JSON.stringify({from,to:[to],subject,text:body}),signal:AbortSignal.timeout(4500)});
- return send.ok?reply(200):reply(502,'Email provider unavailable');
- }catch{return reply(401,'Invalid email hook request');}
+ if(!send.ok){console.warn('[auth-email] Resend rejected request',{status:send.status});return reply(502,'Email provider unavailable');}return reply(200);
+ }catch(error){console.warn('[auth-email] hook request failed',{category:error instanceof Error&&error.name==='TimeoutError'?'timeout':'verification_or_processing'});return reply(401,'Invalid email hook request');}
 }

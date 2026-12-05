@@ -77,7 +77,7 @@ export async function billingAdminRpc<T>(session:Session,rpc:'ppps_delete_select
  try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;return await r.json() as T;}catch{return null;}
 }
 
-export async function registerEmail(email:string,password:string):Promise<'signed_in'|'verify'|'rate_limit'|'unavailable'|'invalid'>{
+export async function registerEmail(email:string,password:string):Promise<'signed_in'|'verify'|'rate_limit'|'unavailable'|'invalid'|'auth_config'|'email_hook'|'signup_disabled'|'auth_connection'>{
  try{
   const r=await request('/auth/v1/signup',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
   const data=await r.json().catch(()=>null);
@@ -86,7 +86,10 @@ export async function registerEmail(email:string,password:string):Promise<'signe
    // Avoid account enumeration: existing-account responses follow the same public verification screen.
    if(code==='user_already_exists'||code==='email_exists')return 'verify';
    if(r.status===429)return 'rate_limit';
-   if(r.status>=500||r.status===401||r.status===403)return 'unavailable';
+   if(code==='signup_disabled'||code==='email_provider_disabled')return 'signup_disabled';
+   if(typeof code==='string'&&(/^(hook_|email_send_|smtp_)/.test(code)||code==='email_address_not_authorized')){console.warn('[signup] auth email delivery rejected',{status:r.status,category:'email_hook'});return 'email_hook';}
+   if(r.status===401||r.status===403){console.warn('[signup] upstream authorization failed',{status:r.status});return 'auth_config';}
+   if(r.status>=500){console.warn('[signup] upstream unavailable',{status:r.status});return 'unavailable';}
    return 'invalid';
   }
   if(!data||typeof data!=='object')return 'unavailable';
@@ -100,7 +103,7 @@ export async function registerEmail(email:string,password:string):Promise<'signe
   }
   if(typeof data.id==='string'||typeof data.user?.id==='string')return 'verify';
   return 'unavailable';
- }catch{return 'unavailable';}
+ }catch(error){console.warn('[signup] upstream connection failed',{category:error instanceof Error&&error.name==='TimeoutError'?'timeout':'connection'});return 'auth_connection';}
 }
 export async function resendRegistrationCode(email:string):Promise<boolean>{
  try{const r=await request('/auth/v1/resend',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,type:'signup'})});return r.ok;}catch{return false;}
