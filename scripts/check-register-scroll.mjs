@@ -38,6 +38,7 @@ try{
   await pane.locator('input[name="date_of_birth"]').fill('1990-01-01');
   await pane.locator('input[name="phone"]').fill('0000000000');
   await pane.getByRole('button',{name:'Continue to location'}).click();
+  await pane.locator('select[name="county_region"]').selectOption({index:1});
   await pane.locator('textarea[name="brief_profile"]').fill('Synthetic profile for testing.');
   await pane.getByRole('button',{name:'Continue to Professional'}).click();
   await pane.locator('.auth-selected-plan').getByText('Professional Member',{exact:true}).waitFor();
