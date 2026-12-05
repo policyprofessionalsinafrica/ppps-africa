@@ -112,6 +112,13 @@ export const adminPages:AdminPage[]=[
     "action": "Add user"
   },
   {
+    "path": "/admin/password-resets",
+    "group": "ADMIN ONLY",
+    "title": "Password Resets",
+    "icon": "mail",
+    "description": "Send members a secure email link to set a new password."
+  },
+  {
     "path": "/admin/member-support",
     "group": "ADMIN ONLY",
     "title": "Member Support",
