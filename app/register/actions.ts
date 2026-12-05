@@ -6,8 +6,12 @@ const emailValid=(v:string)=>v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
 export async function createRegistrationAccount(_state:RegistrationState,form:FormData):Promise<RegistrationState>{
  const email=String(form.get('email')??'').trim().toLowerCase(),password=String(form.get('password')??'');
  if(!emailValid(email)||password.length<12||password.length>128||password!==form.get('confirm')||form.get('adult')!=='yes')return {ok:false,message:'Enter a valid email, matching passwords of 12–128 characters, and confirm eligibility.'};
- if(!await registerEmail(email,password))return {ok:false,message:'If you already have an account, sign in or reset your password. Otherwise, check your email and try again later.'};
- return {ok:true,email,message:'If this email is new, a verification code will arrive. If an account already exists, sign in or reset your password instead. Check your inbox and spam folder.'};
+ const result=await registerEmail(email,password);
+ if(result==='signed_in')redirect('/account?welcome=1');
+ if(result==='rate_limit')return {ok:false,email,message:'Too many attempts. Wait before trying again, or sign in if you already registered.'};
+ if(result==='unavailable')return {ok:false,email,message:'Registration or email delivery is temporarily unavailable. Your signup has not been confirmed. Please try again later or contact support.'};
+ if(result==='invalid')return {ok:false,email,message:'Signup was not accepted. Check your email and password, or use Sign in or Forgot password if you already have an account.'};
+ return {ok:true,email,message:'Check your inbox for a verification code. If you already have an account, sign in or reset your password instead.'};
 }
 export async function resendCodeAction(_state:RegistrationState,form:FormData):Promise<RegistrationState>{
  const email=String(form.get('email')??'').trim().toLowerCase();
@@ -17,7 +21,7 @@ export async function resendCodeAction(_state:RegistrationState,form:FormData):P
 export async function verifyCodeAction(_state:RegistrationState,form:FormData):Promise<RegistrationState>{
  const email=String(form.get('email')??'').trim().toLowerCase(),code=String(form.get('code')??'').trim();
  if(!emailValid(email)||!/^\d{6,10}$/.test(code)||!await verifyRegistrationCode(email,code))return {ok:false,message:'Verification failed. Check the code, request a new one, or sign in if already verified.'};
- redirect('/register');
+ redirect('/account?welcome=1');
 }
 export async function submitApplicationAction(_state:RegistrationState,form:FormData):Promise<RegistrationState>{
  const session=await currentSession();if(!session||session.admin)return {ok:false,message:'Sign in with your verified member account to continue.'};

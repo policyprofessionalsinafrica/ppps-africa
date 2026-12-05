@@ -77,14 +77,36 @@ export async function billingAdminRpc<T>(session:Session,rpc:'ppps_delete_select
  try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;return await r.json() as T;}catch{return null;}
 }
 
-export async function registerEmail(email:string,password:string):Promise<boolean>{
- try{const r=await request('/auth/v1/signup',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});if(r.ok)return true;const error=await r.json().catch(()=>null);return error?.error_code==='user_already_exists'||error?.error_code==='email_exists'||error?.code==='user_already_exists'||error?.code==='email_exists';}catch{return false;}
+export async function registerEmail(email:string,password:string):Promise<'signed_in'|'verify'|'rate_limit'|'unavailable'|'invalid'>{
+ try{
+  const r=await request('/auth/v1/signup',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const data=await r.json().catch(()=>null);
+  if(!r.ok){
+   const code=data?.error_code??data?.code;
+   // Avoid account enumeration: existing-account responses follow the same public verification screen.
+   if(code==='user_already_exists'||code==='email_exists')return 'verify';
+   if(r.status===429)return 'rate_limit';
+   if(r.status>=500||r.status===401||r.status===403)return 'unavailable';
+   return 'invalid';
+  }
+  if(!data||typeof data!=='object')return 'unavailable';
+  if(typeof data.access_token==='string'){
+   const user=await userForToken(data.access_token);
+   if(!user||user.email?.toLowerCase()!==email.toLowerCase()||user.app_metadata?.ppps_role==='super_admin')return 'unavailable';
+   const seconds=Math.min(900,Number(data.expires_in)||900);
+   if(seconds<=0)return 'unavailable';
+   const jar=await cookies();jar.set(SESSION,data.access_token,{...sessionCookie,maxAge:seconds});jar.delete(REFRESH_COOKIE);
+   return 'signed_in';
+  }
+  if(typeof data.id==='string'||typeof data.user?.id==='string')return 'verify';
+  return 'unavailable';
+ }catch{return 'unavailable';}
 }
 export async function resendRegistrationCode(email:string):Promise<boolean>{
  try{const r=await request('/auth/v1/resend',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,type:'signup'})});return r.ok;}catch{return false;}
 }
 export async function verifyRegistrationCode(email:string,code:string):Promise<boolean>{
- try{const r=await request('/auth/v1/verify',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,token:code,type:'email'})});if(!r.ok)return false;const d=await r.json();if(typeof d.access_token!=='string')return false;const u=await userForToken(d.access_token);if(!u||u.email?.toLowerCase()!==email.toLowerCase()||u.app_metadata?.ppps_role==='super_admin')return false;const seconds=Math.min(900,Number(d.expires_in)||900);if(seconds<=0)return false;await (await cookies()).set(SESSION,d.access_token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:seconds});return true;}catch{return false;}
+ try{const r=await request('/auth/v1/verify',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,token:code,type:'email'})});if(!r.ok)return false;const d=await r.json();if(typeof d.access_token!=='string')return false;const u=await userForToken(d.access_token);if(!u||u.email?.toLowerCase()!==email.toLowerCase()||u.app_metadata?.ppps_role==='super_admin')return false;const seconds=Math.min(900,Number(d.expires_in)||900);if(seconds<=0)return false;const jar=await cookies();jar.set(SESSION,d.access_token,{...sessionCookie,maxAge:seconds});jar.delete(REFRESH_COOKIE);return true;}catch{return false;}
 }
 export async function submitRegistration(session:Session,name:string,profile:Record<string,unknown>):Promise<string|null>{
  if(session.admin)return null;
