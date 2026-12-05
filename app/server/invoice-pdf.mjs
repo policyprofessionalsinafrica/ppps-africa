@@ -9,7 +9,8 @@ const date=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getT
 export async function renderInvoice(row,details){
  const draft=row.source==='new_platform_draft'&&row.status==='draft';const issued=row.source==='new_platform_issued'&&['issued','paid','void'].includes(row.status);
  if(!draft&&!issued)throw new Error('Historical invoices require their original PDF.');
- if(row.status==='issued'&&(!details||!['paybill','paybillAccount','bank','branch','bankName','bankAccount'].every(k=>typeof details[k]==='string'&&details[k].trim())))throw new Error('Approved invoice payment details are unavailable.');
+ const paymentReady=Boolean(details&&['paybill','paybillAccount','bank','branch','bankName','bankAccount'].every(k=>typeof details[k]==='string'&&details[k].trim())&&/^\d{3,12}$/.test(details.paybill)&&/^\d{1,30}$/.test(details.paybillAccount)&&/^\d{5,30}$/.test(details.bankAccount));
+ // Issuance is independent of payment instructions. Never invent a destination.
  const doc=new PDFDocument({size:'A4',margin:0,autoFirstPage:true,info:{Title:row.invoice_number,Author:'PPPSK'}});
  const chunks=[];const result=new Promise((resolve,reject)=>{doc.on('data',b=>chunks.push(b));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);});
  const left=36,w=523,right=left+w;
@@ -38,13 +39,13 @@ export async function renderInvoice(row,details){
  text(row.status==='paid'?'TOTAL PAID:':row.status==='void'?'VOID — ORIGINAL AMOUNT:':row.status==='draft'?'DRAFT TOTAL:':'TOTAL AMOUNT DUE:',230,489,203,{size:10,b:true,align:'right'});text('KES '+amount,440,489,119,{size:10.5,b:true,color:green,align:'right'});
 
  box(left,520,w,178,pale);box(left,520,3,178,green);text('PAYMENT INFORMATION',left+15,531,w-30,{size:9,b:true,color:green});
- if(row.status==='issued'){
+ if(row.status==='issued'&&paymentReady){
   const paymentLine=(label,value,y)=>{text(label,left+15,y,235,{size:9,height:14});text(value,left+250,y,w-265,{size:9,b:true,height:15});};
   paymentLine('Paybill Number:',details.paybill,552);paymentLine('Account Number:',details.paybillAccount,569);
   doc.moveTo(left+15,589).lineTo(right-15,589).strokeColor('#bccdc1').lineWidth(.7).stroke();
   text('BANK TRANSFER:',left+15,598,w-30,{size:9,b:true});
   paymentLine('Bank Name:',details.bank,616);paymentLine('Branch:',details.branch,633);paymentLine('Account Name:',details.bankName,650);paymentLine('Account Number:',details.bankAccount,667);
- }else{text(row.status==='paid'?'Payment recorded. Receipt: '+display(row.receipt_number):row.status==='void'?'This invoice is void. Do not pay.':'Draft only — not a request for payment.',left+15,558,w-30,{size:10,b:true,height:62});}
+ }else if(row.status==='issued'){text('Invoice reference: '+row.invoice_number,left+15,552,w-30,{size:10,b:true,height:28});text('Use this invoice to arrange payment through the PPPSK Secretariat. Confirm the official payment instructions before transferring funds. No payment destination is printed because verified instructions are not available.',left+15,590,w-30,{size:10,height:90});}else{text(row.status==='paid'?'Payment recorded. Receipt: '+display(row.receipt_number):row.status==='void'?'This invoice is void. Do not pay.':'Draft only — not a request for payment.',left+15,558,w-30,{size:10,b:true,height:62});}
  box(left,710,w,66,'#fff9e8');box(left,710,3,66,'#eda53c');text('Notes',left+15,718,w-30,{size:9,b:true,color:'#77502a'});
  const note=row.status==='issued'?'Thank you for registering for membership. Keep your invoice number and payment confirmation for reconciliation.':row.status==='paid'?'Payment has been recorded. This invoice is not an additional payment request.':row.status==='void'?'Do not pay this void invoice.':'Draft generated from the member tier and fee. Not issued; no payment requested.';
  text(note,left+15,733,w-30,{size:8.4,height:27});text('System-generated PDF. No physical signature required.',left+15,761,w-30,{size:7});
