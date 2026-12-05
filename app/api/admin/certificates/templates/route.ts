@@ -2,6 +2,7 @@ import {NextResponse} from 'next/server';
 import {currentSession,certificateAdminRequest,adminStorage,releasedDocuments,getRestoredRows} from '../../../../server/session';
 import type {ProgrammeRecord} from '../../../../server/restored-types';
 import {plans} from '../../../../server/plan-catalogue';
+import {validateLayout} from '../../../../server/certificate-preview-layout';
 import {allowedSiteOrigin} from '../../../../server/site-origin.mjs';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
@@ -9,9 +10,9 @@ const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nos
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const keyPattern=/^certificate-templates\/[0-9a-f-]{36}\.pdf$/;
-const fields='id,title,category,assignment,active,artwork_key,created_at,updated_at';
+const fields='id,title,category,assignment,active,artwork_key,created_at,updated_at,preview_layout';
 const tiers=[...plans.map(p=>p.tier),'Corporate','Honorary'];
-type Template={id:string;title:string;category:'membership'|'academy';assignment:string;active:boolean;artwork_key:string;updated_at:string};
+type Template={id:string;title:string;category:'membership'|'academy';assignment:string;active:boolean;artwork_key:string;updated_at:string;preview_layout:unknown};
 type AdminSession=NonNullable<Awaited<ReturnType<typeof currentSession>>>;
 async function list(session:AdminSession,id?:string){
  const res=await certificateAdminRequest(session,'/ppps_certificate_templates?select='+fields+(id?'&id=eq.'+encodeURIComponent(id)+'&limit=1':'&order=updated_at.desc&limit=500'));
@@ -60,9 +61,10 @@ export async function PATCH(req:Request){
   const title=String(b.title??row.title).trim(),assignment=String(b.assignment??row.assignment);
   if(!title||title.length>100||assignment.length>200||!await assignmentValid(session,row.category,assignment))return reply({error:'Invalid title or assignment'},400);
   if(b.active!==undefined&&typeof b.active!=='boolean')return reply({error:'Invalid status'},400);
+  if(b.preview_layout!==undefined&&!validateLayout(b.preview_layout))return reply({error:'Invalid preview field layout'},400);
   const active=b.active??row.active;
   if(active&&!row.active){const art=await adminStorage(session,'object/authenticated/ppps-private-documents/'+row.artwork_key,{method:'HEAD'});if(!art.ok)return reply({error:'Artwork is unavailable'},409);}
-  const res=await certificateAdminRequest(session,'/ppps_certificate_templates?id=eq.'+encodeURIComponent(row.id),{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({title,assignment,active,updated_at:new Date().toISOString()})});
+  const res=await certificateAdminRequest(session,'/ppps_certificate_templates?id=eq.'+encodeURIComponent(row.id),{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({title,assignment,active,updated_at:new Date().toISOString(),...(b.preview_layout!==undefined?{preview_layout:b.preview_layout}:{})})});
   if(!res.ok)return reply({error:res.status===409?'Another template is active for this assignment. Deactivate it first.':'Template update failed'},res.status===409?409:502);
   const changed=await res.json();return Array.isArray(changed)&&changed.length===1?reply({ok:true}):reply({error:'No template changed'},409);
  }catch{return reply({error:'Template update failed'},502);}
