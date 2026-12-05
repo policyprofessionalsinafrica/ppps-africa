@@ -23,7 +23,31 @@ try{
   if(await page.locator('input[name="password"]').getAttribute('minlength')!=='12')throw Error('Missing password requirement');
   await submit.click();
   if(await email.evaluate(el=>el.validity.valid))throw Error('Empty signup should not validate');
-  await page.getByRole('button',{name:'Already have a verification code?'}).click();
+  // Verify actual client submission, pending UI and error/success states, without real account creation.
+  const signupUrl='**/api/auth/registration';
+  let signupCalls=0;let releaseSignup;const signupHold=new Promise(resolve=>{releaseSignup=resolve;});
+  await page.route(signupUrl,async route=>{
+   const request=route.request();const body=request.postDataJSON();
+   if(request.method()!=='POST'||body.action!=='signup'||body.email!=='synthetic@example.invalid'||body.adult!=='yes')throw Error('Incorrect signup request');
+   signupCalls++;
+   if(signupCalls===1){await signupHold;await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,message:'Registration service unavailable.'})});}
+   else await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,email:'synthetic@example.invalid',message:'Check your email for a verification code.'})});
+  });
+  await email.fill('synthetic@example.invalid');
+  await pane.locator('input[name="password"]').fill('synthetic-test-password');
+  await pane.locator('input[name="confirm"]').fill('synthetic-test-password');
+  await pane.locator('input[name="adult"]').check();
+  try{
+   await submit.click({noWaitAfter:true});
+   await pane.getByRole('button',{name:'Creating account…',exact:true}).waitFor();
+   if(!await pane.getByRole('button',{name:'Creating account…',exact:true}).isDisabled())throw Error('Signup not disabled during request');
+  }finally{releaseSignup();}
+  await pane.getByText('Registration service unavailable.',{exact:true}).waitFor();
+  if(await email.inputValue()!=='synthetic@example.invalid')throw Error('Email lost after failed signup');
+  await submit.click();
+  await pane.getByRole('heading',{name:'Verify your email'}).waitFor();
+  if(signupCalls!==2)throw Error('Signup did not send two expected test requests');
+  await page.unrouteAll({behavior:'wait'});
   await page.getByRole('heading',{name:'Verify your email'}).waitFor();
   if(!await page.getByLabel('Email verification code').isEditable())throw Error('Code field disabled');
   await page.getByRole('button',{name:'Verify and continue'}).scrollIntoViewIfNeeded();
