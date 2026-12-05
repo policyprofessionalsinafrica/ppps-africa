@@ -277,3 +277,22 @@ body:has(.ap-shell)>main#main{margin:0!important;padding:0!important;max-width:n
 .cfe-modal iframe{flex:1;width:100%;border:0;border-radius:4px;background:#fff}
 
 .ap-invoice-config{margin-bottom:18px}.ap-invoice-config-form{display:grid;gap:12px;margin-top:16px;max-width:680px}.ap-invoice-config-form label{display:grid;gap:6px}.ap-invoice-config-form input{padding:9px 12px;border:1px solid #d9e3df;border-radius:7px;width:100%;min-width:0}.ap-invoice-config-form button{justify-self:start}.ap-link-pending{margin-left:auto;display:inline-block;width:13px;height:13px;flex:none;border:2px solid #b7c6be;border-top-color:#17644c;border-radius:50%;animation:ap-nav-spin .7s linear infinite}@keyframes ap-nav-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.ap-link-pending{animation:none;border-color:#17644c}}
+
+/* pppsk-style module pages */
+.ppsk-page{display:grid;gap:18px}
+.ppsk-head h2{margin:2px 0 6px;font-size:1.5rem}
+.ppsk-back{font-size:.9rem;color:inherit;opacity:.7}
+.ppsk-group{display:grid;gap:10px}
+.ppsk-warning{border:1px solid #e3b4b0;background:#fdf1f0;border-radius:12px;padding:14px 16px;color:#8a2c25}
+.ppsk-warning p,.ppsk-note p{margin:4px 0 0}
+.ppsk-note{border:1px solid #d6dde6;background:#f6f8fb;border-radius:12px;padding:14px 16px}
+.ppsk-form{display:grid;gap:14px;max-width:640px;border:1px solid #e1e6ed;border-radius:14px;padding:18px;background:#fff}
+.ppsk-form label{display:grid;gap:5px}
+.ppsk-form input:not([type=checkbox]),.ppsk-form select,.ppsk-form textarea{border:1px solid #cfd6df;border-radius:8px;padding:9px 11px;font:inherit}
+.ppsk-check{display:flex!important;align-items:center;gap:8px}
+.ppsk-rows{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:760px}
+.ppsk-rows li{display:flex;justify-content:space-between;gap:12px;border:1px solid #e1e6ed;border-radius:10px;padding:12px 14px;background:#fff}
+.ppsk-links{display:flex;gap:10px;flex-wrap:wrap}
+.ppsk-action{justify-self:start}
+.ppsk-select{display:grid;gap:5px;max-width:280px}
+.ppsk-count{opacity:.55;margin-left:4px}
