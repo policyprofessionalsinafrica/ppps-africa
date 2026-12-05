@@ -1,7 +1,7 @@
 export type MemberRecord={source_record_id:string;full_name:string;email:string;membership_tier:string|null;annual_fee_minor:number|null;legacy_status:string;membership_number:string|null;joined_on:string;owner_user_id?:string|null;archived_at?:string|null};
 export type ProgrammeRecord={slug:string;title:string;pillar:string;eligibility:string;mode:'physical_hybrid'|'e_learning'};
 export type CourseModule={programme_slug:string;position:number;title:string};
-export type EventRecord={source_id:string;title:string;paid:boolean;status:string;starts_on:string;venue:string;slug?:string|null;starts_at?:string|null;ends_at?:string|null;description?:string|null;capacity?:number|null};
+export type EventRecord={source_id:string;title:string;paid:boolean;status:string;starts_on:string;venue:string;slug?:string|null;starts_at?:string|null;ends_at?:string|null;description?:string|null;capacity?:number|null;list_order?:number|null};
 export type TicketType={id:string;event_id:string;position:number;name:string;price_label:string;capacity:number|null;perks:string|null;status:string;eligibility:string};
 export type EventRegistration={source_row:number;attendee:string;event_title:string;ticket:string;status:string;invoice_display:string|null;agency:string|null;registered_on:string};
 export type CertificateReview={invoice_number:string;candidate_member_id:string|null;status:string;reason:string;created_at:string};
