@@ -79,3 +79,21 @@ export async function billingAdminRpc<T>(session:Session,rpc:'ppps_delete_select
  if(!session.admin)return null;
  try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;return await r.json() as T;}catch{return null;}
 }
+
+export async function registerEmail(email:string,password:string):Promise<boolean>{
+ try{const r=await request('/auth/v1/signup',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});return r.ok;}catch{return false;}
+}
+export async function resendRegistrationCode(email:string):Promise<boolean>{
+ try{const r=await request('/auth/v1/resend',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,type:'signup'})});return r.ok;}catch{return false;}
+}
+export async function verifyRegistrationCode(email:string,code:string):Promise<boolean>{
+ try{const r=await request('/auth/v1/verify',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,token:code,type:'email'})});if(!r.ok)return false;const d=await r.json();if(typeof d.access_token!=='string')return false;const u=await userForToken(d.access_token);if(!u||u.email?.toLowerCase()!==email.toLowerCase()||u.app_metadata?.ppps_role==='super_admin')return false;const seconds=Math.min(900,Number(d.expires_in)||900);if(seconds<=0)return false;await (await cookies()).set(SESSION,d.access_token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',path:'/',maxAge:seconds});return true;}catch{return false;}
+}
+export async function submitRegistration(session:Session,name:string,profile:Record<string,unknown>):Promise<string|null>{
+ if(session.admin)return null;
+ try{const r=await request('/rest/v1/rpc/ppps_submit_member_registration',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_name:name,p_profile:profile,p_confirm:true})});if(!r.ok)return null;const d=await r.json();return typeof d==='string'?d:null;}catch{return null;}
+}
+export async function reviewRegistration(session:Session,member:string,decision:'approve'|'reject',tier:string|null,fee:number|null):Promise<boolean>{
+ if(!session.admin)return false;
+ try{const r=await request('/rest/v1/rpc/ppps_review_member_application',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_member:member,p_decision:decision,p_tier:tier,p_fee:fee})});return r.ok&&(await r.json())===true;}catch{return false;}
+}
