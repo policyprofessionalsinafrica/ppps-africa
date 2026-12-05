@@ -8,7 +8,7 @@ import Link from 'next/link';
 
 type Tile={label:string;caption:string;key?:string};
 type Card={title:string;text:string;href:string};
-type Field={label:string;name:string;type?:'text'|'email'|'tel'|'datetime-local'|'date'|'textarea'|'select';required?:boolean;options?:string[];hint?:string;max?:number};
+type Field={label:string;name:string;value?:string;type?:'text'|'email'|'tel'|'datetime-local'|'date'|'textarea'|'select';required?:boolean;options?:string[];hint?:string;max?:number};
 type Spec={
  heading?:string;eyebrow?:string;intro?:string;back?:{href:string;label:string};
  tiles?:{title:string;items:Tile[]}[];cards?:{title:string;items:Card[]};
@@ -39,7 +39,7 @@ const specs:Record<string,Spec>={
  '/admin/conference/reviewers':{heading:'Reviewer Applications',intro:'Approve reviewers before they can be assigned to submissions.',tabs:['Pending','Approved','Rejected','All'],empty:'No pending applications.'},
  '/admin/conference/config':{heading:'Configuration',intro:'Global settings for this conference cycle. Changes take effect immediately.',
   form:{title:'Conference identity',fields:[
-   {label:'Conference name',name:'name',type:'text'},{label:'Theme',name:'theme',type:'text'},{label:'Venue',name:'venue',type:'text'},{label:'Start date',name:'start',type:'date'},{label:'End date',name:'end',type:'date'},
+   {label:'Conference name',name:'name',type:'text',value:'PPPSK Annual Conference 2027'},{label:'Theme',name:'theme',type:'text',value:'Digital Governance for Inclusive Development'},{label:'Venue',name:'venue',type:'text',value:'Sarova Whitesands, Mombasa'},{label:'Start date',name:'start',type:'date',value:'2027-05-17'},{label:'End date',name:'end',type:'date',value:'2027-05-21'},
    {label:'Hero image',name:'hero',type:'text',hint:'Full-width banner on the public page. Saves immediately on upload.'},
    {label:'Conference images',name:'images',type:'text',hint:'Photos shown in the public page. Saves immediately on upload.'},
    {label:'Concept note',name:'concept',type:'textarea',hint:'Displayed summary on the public conference page.'}],submit:'Save Identity'}},
@@ -115,7 +115,7 @@ export function PppskPage({path,values={}}:{path:string;values?:Record<string,st
   {s.select&&<label className="ppsk-select"><span className="ap-label">{s.select.label}</span><select disabled>{s.select.options.map(o=><option key={o}>{o}</option>)}</select></label>}
   {s.tabs&&<div className="ap-filters" role="tablist" aria-label="Status filter">{s.tabs.map(t=><button type="button" role="tab" key={t} aria-selected={tab===t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t.toUpperCase()} <span className="ppsk-count">—</span></button>)}</div>}
   {s.form&&<form className="ppsk-form" onSubmit={e=>e.preventDefault()}>{s.form.title&&<p className="ap-label">{s.form.title.toUpperCase()}</p>}
-   {s.form.fields.map(f=><label key={f.name}><span className="ap-label">{f.label}{f.required?' *':''}</span>{f.type==='textarea'?<textarea name={f.name} rows={5}/>:f.type==='select'?<select name={f.name} required={f.required}>{f.options?.map(o=><option key={o}>{o}</option>)}</select>:<input name={f.name} type={f.type??'text'} required={f.required} maxLength={f.max}/>}{f.hint&&<small className="ap-muted">{f.hint}</small>}</label>)}
+   {s.form.fields.map(f=><label key={f.name}><span className="ap-label">{f.label}{f.required?' *':''}</span>{f.type==='textarea'?<textarea name={f.name} rows={5}/>:f.type==='select'?<select name={f.name} required={f.required}>{f.options?.map(o=><option key={o}>{o}</option>)}</select>:<input name={f.name} defaultValue={f.value} type={f.type??'text'} required={f.required} maxLength={f.max}/>}{f.hint&&<small className="ap-muted">{f.hint}</small>}</label>)}
    {s.form.extra?.map(x=><label key={x} className="ppsk-check"><input type="checkbox" defaultChecked={x==='Active'}/> {x}</label>)}
    <div className="ppsk-form-actions"><button type="submit" className="ap-primary" disabled title="Requires the PPPSK data service">{s.form.submit}</button></div>
    {s.form.footer&&<p className="ap-muted">{s.form.footer}</p>}</form>}
