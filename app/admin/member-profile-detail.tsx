@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {useEffect,useState,type ReactNode,type FormEvent} from 'react';
 import {DocumentsPanel} from './documents-panel';
+import {MemberProfileEditor} from './member-profile-editor';
 import {MemberLinkForm} from './member-link-form';
 import {InvoiceDraftForm} from './invoice-draft-form';
 import {VerifyInvoiceForm} from './review-forms';
@@ -41,6 +42,7 @@ export function MemberProfileDetail({member,profile,profileUnavailable,invoices}
 const status=member.legacy_status.replaceAll('_',' ').toUpperCase();const candidates=invoices?.filter(x=>x.billed_to_email.toLowerCase()===member.email.toLowerCase());
 return <div className="ap-member-profile"><header className="ap-profile-heading"><Link href="/admin/members">← Back to all members</Link><h2>{member.full_name}</h2><p>{member.email}</p></header>{profileUnavailable?<p role="alert">Profile details service unavailable.</p>:!profile?<p className="ap-profile-missing">Only the original directory details have been restored for this member. Additional profile information and supporting documents have not yet been imported.</p>:null}
 <div className="ap-profile-layout"><div className="ap-profile-main">
+{!profileUnavailable&&<MemberProfileEditor key={member.source_record_id} member={member} profile={profile}/>}
 <SavedProfileReview key={member.source_record_id} memberId={member.source_record_id}/>
 <Card title="Personal Information"><dl className="ap-profile-fields"><Field label="Gender" value={profile?.gender}/><Field label="Date of Birth" value={date(profile?.date_of_birth)}/><Field label="Phone" value={profile?.phone}/><Field label="ID Type" value={profile?.id_type}/></dl></Card>
 <Card title="Location & Background"><dl className="ap-profile-fields"><Field label="Country" value={profile?.country}/><Field label="County / Region" value={profile?.county_region}/><Field wide label="Brief Profile" value={profile?.brief_profile}/></dl></Card>

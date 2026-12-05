@@ -45,3 +45,8 @@ export type ReleasedDocument={id:string;object_key:string;invoice_number:string|
 export async function releasedDocuments(session:Session,kind:'invoice'|'certificate',invoice?:string):Promise<ReleasedDocument[]|null>{try{const r=await request('/rest/v1/ppps_document_release?select=id,object_key,invoice_number,member_id,kind,approved_at&revoked_at=is.null&kind=eq.'+kind+(invoice?'&invoice_number=eq.'+encodeURIComponent(invoice):'')+'&order=approved_at.desc&limit=1000',session.token);if(!r.ok)return null;const x=await r.json();return Array.isArray(x)?x:null;}catch{return null;}}
 export async function releaseDocument(session:Session,key:string):Promise<boolean>{if(!session.admin)return false;try{const r=await request('/rest/v1/rpc/ppps_release_original_document',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_key:key,p_ack:true})});return r.ok;}catch{return false;}}
 export async function readReleasedPdf(session:Session,key:string):Promise<Response>{return request('/storage/v1/object/authenticated/ppps-private-documents/'+key.split('/').map(encodeURIComponent).join('/'),session.token,{signal:AbortSignal.timeout(40000)});}
+
+export async function adminMemberMutation(session:Session,rpc:'ppps_admin_edit_profile'|'ppps_admin_archive_members',payload:Record<string,unknown>):Promise<{ok:boolean;count?:number}>{
+ if(!session.admin)return {ok:false};
+ try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return {ok:false};const result=await r.json();return rpc==='ppps_admin_edit_profile'?{ok:result===true}:{ok:Number.isInteger(result),count:result};}catch{return {ok:false};}
+}
