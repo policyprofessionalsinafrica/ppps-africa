@@ -47,3 +47,34 @@
 .ppps-shared-header .ppps-shared-bar{display:flex;flex-direction:row}.ppps-shared-header svg{display:inline-block;vertical-align:middle}.ppps-shared-header .ppps-shared-ticker-copy{display:flex}.ppps-shared-header .ppps-shared-mobile:not([open])>.ppps-shared-mobile-panel{display:none}.ppps-shared-header .ppps-shared-mobile-panel details:not([open])>div{display:none}
 @media(min-width:1280px) and (hover:hover) and (pointer:fine){.ppps-shared-header .ppps-shared-desktop{display:flex}.ppps-shared-header .ppps-shared-mobile{display:none}}
 @media(max-width:1279px),(hover:none),(pointer:coarse){.ppps-shared-header .ppps-shared-desktop{display:none}.ppps-shared-header .ppps-shared-mobile{display:block}}
+
+/* Signed-in menu: same component on captured and native public pages. */
+.ppps-shared-account.ppps-account-signed{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;position:relative;color:#173e2e}
+.ppps-account-menu{position:relative;min-width:0}
+.ppps-account-menu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;border:1px solid #d7e5db;background:#f9fcf9;border-radius:12px;padding:6px 10px 6px 7px;min-height:48px;max-width:180px;box-shadow:0 3px 10px #143c2909;transition:background .15s,border .15s}
+.ppps-account-menu>summary::-webkit-details-marker{display:none}
+.ppps-account-menu>summary:hover,.ppps-account-menu[open]>summary{border-color:#9bbda6;background:#eff7f1}
+.ppps-account-avatar{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#286848,#123d29);color:white;font-size:13px;font-weight:750;letter-spacing:.02em}
+.ppps-account-trigger-text{display:grid;gap:2px;min-width:0;max-width:95px}
+.ppps-account-trigger-text small{color:#708477;font-size:9px;font-weight:600;white-space:nowrap}
+.ppps-account-trigger-text strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:750}
+.ppps-account-chevron{display:flex;align-items:center;justify-content:center;color:#5a7864;flex:none}
+.ppps-account-chevron svg{width:14px;height:14px}
+.ppps-account-menu[open] .ppps-account-chevron{transform:rotate(180deg)}
+.ppps-account-menu:not([open])>.ppps-account-popover{display:none}
+.ppps-account-popover{position:absolute;top:calc(100% + 10px);right:0;z-index:130;width:260px;max-width:calc(100vw - 24px);background:#fff;border:1px solid #dfe8df;border-radius:14px;box-shadow:0 16px 42px #153d3028;padding:8px;animation:ppps-account-enter .16s ease-out}
+@keyframes ppps-account-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.ppps-account-identity{display:flex;gap:10px;align-items:center;padding:11px 9px 15px;border-bottom:1px solid #e7eee7}
+.ppps-account-identity .ppps-account-avatar{width:40px;height:40px;flex-basis:40px}
+.ppps-account-identity>div{display:grid;gap:4px;min-width:0}
+.ppps-account-identity strong{font-weight:750;font-size:14px;overflow-wrap:anywhere}
+.ppps-account-identity small{font-size:11px;color:#61766a}
+.ppps-account-links{display:grid;gap:2px;padding:7px 0}
+.ppps-shared-account .ppps-account-item{display:flex;justify-content:flex-start;align-items:center;gap:10px;padding:10px 9px;min-height:40px;border:0;border-radius:8px;color:#284936;font-size:12.5px;letter-spacing:0;text-transform:none;font-weight:550;white-space:normal}
+.ppps-account-item:hover,.ppps-account-item:focus-visible{background:#edf5ef;color:#194b36}
+.ppps-account-item svg{flex:none;color:#527860}
+.ppps-account-signout{border-top:1px solid #e7eee7;padding-top:6px}
+.ppps-account-signout .ppps-account-item,.ppps-account-signout .ppps-account-item svg{color:#a03535}
+.ppps-account-signout .ppps-account-item:hover{background:#fdf0ef}
+@media(max-width:480px){.ppps-account-menu>summary{gap:6px;padding:5px 7px;min-height:44px;max-width:136px}.ppps-account-trigger-text{max-width:64px}.ppps-account-trigger-text small{font-size:8px}.ppps-account-trigger-text strong{font-size:11px}.ppps-account-avatar{width:31px;height:31px;flex-basis:31px}.ppps-shared-account.ppps-account-signed svg{display:inline-block}.ppps-account-popover{right:-36px}}
+@media(prefers-reduced-motion:reduce){.ppps-account-popover{animation:none}.ppps-account-menu>summary{transition:none}}

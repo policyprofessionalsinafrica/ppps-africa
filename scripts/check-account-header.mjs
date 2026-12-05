@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {renderSharedHeader} from './shared-header.mjs';
+import {withAccountHeader} from '../app/server/account-header.mjs';
+const original=renderSharedHeader();
+assert.equal(withAccountHeader(original,null),original);
+const member=withAccountHeader(original,{name:'Sample <script>alert(1)</script> Member',admin:false});
+assert(!member.includes('class="ppps-shared-login"'));assert(!member.includes('class="ppps-shared-member"'));
+assert(member.includes('href="/account#profile"'));assert(member.includes('href="/account#invoices"'));assert(member.includes('href="/account#certificates"'));assert(member.includes('href="/account/logout"'));
+assert(!member.includes('<script>'));assert(member.includes('&lt;script&gt;'));assert(!member.includes('href="/admin"'));
+const admin=withAccountHeader(original,{name:'Admin',admin:true});assert(admin.includes('href="/admin"'));assert(!admin.includes('href="/account#profile"'));
+assert(member.includes('data-ppps-header="v1"'));assert(member.includes('ppps-shared-ticker'));
+console.log('Signed-in header rendering, escaping, role-specific links and anonymous header verified.');

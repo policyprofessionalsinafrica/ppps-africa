@@ -34,7 +34,14 @@ try{
   await login.getByRole('button',{name:'Show password',exact:true}).click();
   if(await login.locator('input[name="password"]').getAttribute('type')!=='text')throw Error('Password toggle failed');
   if(!await login.getByRole('checkbox',{name:'Remember me',exact:true}).isEnabled())throw Error('Remember me missing');
-  await login.getByRole('link',{name:'Forgot password?'}).click();
+  await login.locator('input[name="email"]').fill('test@example.invalid');
+  await login.locator('input[name="password"]').fill('synthetic-test-password');
+  let releaseRequest;const hold=new Promise(resolve=>{releaseRequest=resolve;});
+  await page.route('**/login',async route=>{if(route.request().method()!=='POST')return route.continue();await hold;await route.abort();});
+  try{await login.getByRole('button',{name:'Sign in',exact:true}).click({noWaitAfter:true});const loading=login.getByRole('button',{name:'Signing in…',exact:true});await loading.waitFor();if(!await loading.isDisabled()||await loading.getAttribute('aria-busy')!=='true')throw Error('Pending sign-in feedback missing');}
+  finally{releaseRequest();await page.unrouteAll({behavior:'wait'});}
+  await page.goto('http://127.0.0.1:3100/login',{waitUntil:'load'});
+  await page.locator('.auth-card').getByRole('link',{name:'Forgot password?'}).click();
   await page.getByRole('button',{name:'Send password reset link'}).waitFor();
   await page.goto('http://127.0.0.1:3100/login/recover#recovery='+'a'.repeat(56),{waitUntil:'load'});
   await page.getByRole('button',{name:'Generate strong password'}).click();
