@@ -1,0 +1,41 @@
+import {NextResponse} from 'next/server';
+import {createHash} from 'node:crypto';
+import {currentSession,getRestoredRows,memberDocumentStorage,type Session} from '../../../server/session';
+import type {MemberRecord} from '../../../server/restored-types';
+export const runtime='nodejs';
+export const dynamic='force-dynamic';
+const bucket='ppps-private-documents';
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const filePattern=/^[0-9a-f]{64}-[A-Za-z0-9._-]{1,100}\.pdf$/;
+const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
+const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers});
+const path=(s:string)=>s.split('/').map(encodeURIComponent).join('/');
+async function member(session:Session,id:string|null){
+ if(session.admin&&(!id||!uuid.test(id)))return null;
+ if(!session.admin&&id&&!uuid.test(id))return null;
+ const rows=await getRestoredRows<MemberRecord>(session,'ppps_members','select=source_record_id,archived_at,owner_user_id&archived_at=is.null&limit=2'+(session.admin?'&source_record_id=eq.'+encodeURIComponent(id!):'&owner_user_id=eq.'+encodeURIComponent(session.user.id)));
+ return rows?.length===1&&(!id||rows[0].source_record_id===id)?rows[0].source_record_id:null;
+}
+export async function GET(req:Request){
+ const session=await currentSession();if(!session)return reply({error:'Unauthorized'},403);
+ const q=new URL(req.url).searchParams;const id=await member(session,q.get('member'));if(!id)return reply({error:'No authorized membership'},404);
+ const prefix='member-uploads/'+id,file=q.get('file');
+ try{if(file){if(!filePattern.test(file))return reply({error:'Not found'},404);const r=await memberDocumentStorage(session,'object/authenticated/'+bucket+'/'+path(prefix+'/'+file));if(!r.ok)return reply({error:'Not found'},404);return new Response(r.body,{headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':(q.get('download')==='1'?'attachment':'inline')+'; filename="'+file.slice(65)+'"','Content-Security-Policy':"sandbox"}});}
+ const r=await memberDocumentStorage(session,'object/list/'+bucket,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix,limit:100,offset:0,sortBy:{column:'created_at',order:'desc'}})});if(!r.ok)return reply({error:'Storage unavailable'},502);const d=await r.json();if(!Array.isArray(d))return reply({error:'Storage unavailable'},502);return reply({files:d.filter(x=>typeof x.name==='string'&&filePattern.test(x.name)).map(x=>({key:x.name,name:x.name.slice(65)}))});
+ }catch{return reply({error:'Storage unavailable'},502);}
+}
+export async function POST(req:Request){
+ const session=await currentSession();if(!session)return reply({error:'Unauthorized'},403);
+ if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ const len=Number(req.headers.get('content-length'));if(!Number.isFinite(len)||len<=0||len>21*1024*1024)return reply({error:'Invalid file size'},413);
+ try{const form=await req.formData(),id=await member(session,form.get('member')?.toString()??null);if(!id)return reply({error:'No authorized membership'},404);const file=form.get('file');if(!(file instanceof File)||file.size<5||file.size>20*1024*1024||!/\.pdf$/i.test(file.name))return reply({error:'Select a PDF up to 20 MB'},400);
+ const data=await file.arrayBuffer();if(new TextDecoder().decode(data.slice(0,5))!=='%PDF-')return reply({error:'Invalid PDF'},400);
+ const safe=file.name.replace(/\.pdf$/i,'').replace(/[^A-Za-z0-9._-]/g,'_').slice(0,100)||'document';const hash=createHash('sha256').update(Buffer.from(data)).digest('hex');
+ const key='member-uploads/'+id+'/'+hash+'-'+safe+'.pdf';const r=await memberDocumentStorage(session,'object/'+bucket+'/'+path(key),{method:'POST',headers:{'Content-Type':'application/pdf','x-upsert':'false'},body:data});return r.ok?reply({ok:true},201):reply({error:r.status===409?'File already uploaded':'Upload unavailable'},r.status===409?409:502);
+ }catch{return reply({error:'Upload failed'},502);}
+}
+export async function DELETE(req:Request){
+ const session=await currentSession();if(!session)return reply({error:'Unauthorized'},403);if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ const q=new URL(req.url).searchParams,id=await member(session,q.get('member')),file=q.get('file');if(!id||!file||!filePattern.test(file))return reply({error:'Not found'},404);
+ try{const r=await memberDocumentStorage(session,'object/'+bucket+'/'+path('member-uploads/'+id+'/'+file),{method:'DELETE'});return r.ok?reply({ok:true}):reply({error:'Unable to delete document'},502);}catch{return reply({error:'Unable to delete document'},502);}
+}

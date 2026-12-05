@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import {currentSession,adminMemberMutation} from '../../../../server/session';
+import {currentSession,adminMemberMutation,createAdminMember,inviteMemberAccount,getRestoredRows} from '../../../../server/session';
 export const dynamic='force-dynamic';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fields=['gender','date_of_birth','phone','id_type','country','county_region','brief_profile','organisation','position','sector','years_experience','expertise','motivation','applied_on','active_from','expires_on'] as const;
@@ -11,6 +11,17 @@ export async function POST(req:Request){
  const len=Number(req.headers.get('content-length'));if(!Number.isFinite(len)||len<=0||len>65536)return reply({error:'Invalid request size'},413);
  try{
  const b=await req.json();
+ if(b.action==='create'){
+  if(typeof b.name!=='string'||!b.name.trim()||b.name.length>200||typeof b.email!=='string'||b.email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim())||b.confirmation!=='CREATE')return reply({error:'Invalid name, email or confirmation'},400);
+  const id=await createAdminMember(session,b.name.trim(),b.email.trim().toLowerCase());return id?reply({ok:true,id},201):reply({error:'Could not create member. Check for an existing profile with this email.'},409);
+ }
+ if(b.action==='invite'){
+  if(typeof b.member!=='string'||!uuid.test(b.member)||b.confirmation!=='INVITE')return reply({error:'Invalid invitation'},400);
+  const rows=await getRestoredRows<{email:string}>(session,'ppps_members','select=email&source_record_id=eq.'+encodeURIComponent(b.member)+'&owner_user_id=is.null&archived_at=is.null&limit=1');
+  if(rows?.length!==1)return reply({error:'An unarchived, unlinked profile is required'},409);
+  const result=await inviteMemberAccount(session,rows[0].email);
+  return result==='sent'?reply({ok:true}):reply({error:result==='unconfigured'?'Account invitation requires the server-only Supabase service role configuration.':'Invitation not sent. The email may already be registered or email service unavailable.'},409);
+ }
  if(b.action==='edit'){
   if(typeof b.member!=='string'||!uuid.test(b.member)||typeof b.name!=='string'||!b.name.trim()||b.name.length>200||!b.profile||typeof b.profile!=='object'||Array.isArray(b.profile)||Object.keys(b.profile).length!==fields.length)return reply({error:'Invalid profile'},400);
   const profile:Record<string,unknown>={};

@@ -36,7 +36,7 @@ export async function linkVerifiedMember(session:Session,payload:{p_member:strin
 
 export async function adminReview(session:Session,rpc:'ppps_link_verified_invoice'|'ppps_review_intake',payload:Record<string,string|boolean>){if(!session.admin)return false;try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});return r.ok;}catch{return false;}}
 export async function requestPasswordRecovery(email:string){try{const r=await request('/auth/v1/recover',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});return r.ok;}catch{return false;}}
-export async function completePasswordRecovery(email:string,token:string,password:string){try{const r=await request('/auth/v1/verify',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,token,type:'recovery'})});if(!r.ok)return false;const d=await r.json();if(typeof d.access_token!=='string')return false;const u=await userForToken(d.access_token);if(!u||u.email?.toLowerCase()!==email.toLowerCase())return false;try{const update=await request('/auth/v1/user',d.access_token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});if(!update.ok)return false;return true;}finally{try{await request('/auth/v1/logout?scope=global',d.access_token,{method:'POST'});}catch{}}}catch{return false;}}
+export async function completePasswordRecovery(email:string,token:string,password:string,verificationType:'recovery'|'invite'='recovery'){try{const r=await request('/auth/v1/verify',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,token,type:verificationType})});if(!r.ok)return false;const d=await r.json();if(typeof d.access_token!=='string')return false;const u=await userForToken(d.access_token);if(!u||u.email?.toLowerCase()!==email.toLowerCase())return false;try{const update=await request('/auth/v1/user',d.access_token,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});if(!update.ok)return false;return true;}finally{try{await request('/auth/v1/logout?scope=global',d.access_token,{method:'POST'});}catch{}}}catch{return false;}}
 
 export async function getInvoice(session:Session,id:string):Promise<InvoiceRecord|null>{try{const r=await request('/rest/v1/ppps_invoices?select=invoice_number,receipt_number,subject,amount_minor,currency,status,billed_to_name,billed_to_email,owner_user_id,issued_at,due_on,description,membership_category,membership_number_snapshot,source&invoice_number=eq.'+encodeURIComponent(id)+'&limit=1',session.token);if(!r.ok)return null;const a=await r.json();return Array.isArray(a)&&a.length===1?a[0]:null;}catch{return null;}}
 export async function createInvoiceDraft(session:Session,member:string):Promise<string|null>{if(!session.admin)return null;try{const r=await request('/rest/v1/rpc/ppps_create_membership_invoice_draft',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_member:member,p_ack:true})});if(!r.ok)return null;const data=await r.json();return typeof data==='string'?data:null;}catch{return null;}}
@@ -49,4 +49,22 @@ export async function readReleasedPdf(session:Session,key:string):Promise<Respon
 export async function adminMemberMutation(session:Session,rpc:'ppps_admin_edit_profile'|'ppps_admin_archive_members',payload:Record<string,unknown>):Promise<{ok:boolean;count?:number}>{
  if(!session.admin)return {ok:false};
  try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return {ok:false};const result=await r.json();return rpc==='ppps_admin_edit_profile'?{ok:result===true}:{ok:Number.isInteger(result),count:result};}catch{return {ok:false};}
+}
+
+export async function memberSelfMutation(session:Session,rpc:'ppps_member_self_edit'|'ppps_member_self_archive',payload:Record<string,unknown>){
+ if(session.admin)return false;
+ try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});return r.ok&&(await r.json())===true;}catch{return false;}
+}
+export async function createAdminMember(session:Session,name:string,email:string):Promise<string|null>{
+ if(!session.admin)return null;
+ try{const r=await request('/rest/v1/rpc/ppps_admin_create_member',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_name:name,p_email:email})});if(!r.ok)return null;const id=await r.json();return typeof id==='string'?id:null;}catch{return null;}
+}
+export async function memberDocumentStorage(session:Session,path:string,init:RequestInit={}){
+ return request('/storage/v1/'+path,session.token,{...init,signal:init.signal??AbortSignal.timeout(40000)});
+}
+export async function inviteMemberAccount(session:Session,email:string):Promise<'sent'|'unconfigured'|'failed'>{
+ if(!session.admin)return 'failed';
+ const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!secret)return 'unconfigured';
+ try{const r=await fetch(config().url+'/auth/v1/invite',{method:'POST',headers:{apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({email}),cache:'no-store',signal:AbortSignal.timeout(12000)});return r.ok?'sent':'failed';}catch{return 'failed';}
 }
