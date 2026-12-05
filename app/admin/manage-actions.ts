@@ -1,5 +1,5 @@
 'use server';
-import {currentSession,adminWrite} from '../server/session';
+import {currentSession,adminWrite,adminStorage,adminStorageOrigin} from '../server/session';
 import {revalidatePath} from 'next/cache';
 import {randomUUID} from 'node:crypto';
 export type SaveResult={ok:boolean;message:string};
@@ -75,4 +75,34 @@ export async function createOfferingAction(_s:SaveResult|null,f:FormData):Promis
  const t=text(f,'programme',250),a=text(f,'starts_on',12),b=text(f,'ends_on',12),mode=text(f,'mode',80)||'Physical Training';
  if(!t||!day.test(a)||!day.test(b)||b<a)return {ok:false,message:'Choose a programme and valid dates.'};
  return done(await adminWrite(session,'ppps_offerings','POST','',{source_id:randomUUID(),programme_title:t,starts_on:a,ends_on:b,mode,status:'draft'}),'Offering created as Draft.');
+}
+
+export async function trainingAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40);
+ if(op==='delete'){if(!uuid.test(id))return {ok:false,message:'Invalid resource.'};
+  const url=text(f,'url',500);const m=/\/ppps-training-resources\/([A-Za-z0-9._-]+)$/.exec(url);if(m)try{await adminStorage(session,'object/ppps-training-resources/'+m[1],{method:'DELETE'});}catch{}
+  return done(await adminWrite(session,'ppps_training_resources','DELETE','id=eq.'+id),'Resource deleted.');}
+ const name=text(f,'name',250),category=text(f,'category',100),order=Number(text(f,'order',6)||0);
+ if(!name||!Number.isInteger(order))return {ok:false,message:'Enter a file name and a whole-number order.'};
+ if(op==='edit'){if(!uuid.test(id))return {ok:false,message:'Invalid resource.'};return done(await adminWrite(session,'ppps_training_resources','PATCH','id=eq.'+id,{name,category:category||null,position:order}),'Resource saved.');}
+ const file=f.get('file');if(!(file instanceof File)||!file.size)return {ok:false,message:'Choose a file to upload.'};
+ if(file.size>25*1024*1024)return {ok:false,message:'File is larger than 25 MB.'};
+ const ext=(file.name.split('.').pop()??'').toLowerCase();if(!['pdf','pptx','docx','xlsx','zip','png','jpg','jpeg'].includes(ext))return {ok:false,message:'Allowed files: PDF, PPTX, DOCX, XLSX, ZIP, PNG, JPG.'};
+ const key=randomUUID()+'-'+(slugify(name)||'file')+'.'+ext;
+ try{const up=await adminStorage(session,'object/ppps-training-resources/'+key,{method:'POST',headers:{'Content-Type':file.type||'application/octet-stream'},body:Buffer.from(await file.arrayBuffer())});if(!up.ok)return {ok:false,message:'Upload failed.'};}catch{return {ok:false,message:'Upload failed.'};}
+
+ return done(await adminWrite(session,'ppps_training_resources','POST','',{name,category:category||null,position:order,file_url:adminStorageOrigin(session)+'/storage/v1/object/public/ppps-training-resources/'+key}),'Resource added.');
+}
+export async function refundAction(id:string,to:string):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ if(!uuid.test(id)||!['approved','declined','processed'].includes(to))return {ok:false,message:'Invalid request.'};
+ const from=to==='processed'?'approved':'requested';
+ return done(await adminWrite(session,'ppps_refunds','PATCH','id=eq.'+id+'&status=eq.'+from,{status:to,decided_at:new Date().toISOString()}),'Refund '+to+'.');
+}
+export async function nominationAction(id:string,to:string):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ if(!uuid.test(id)||!['under_review','awarded','declined'].includes(to))return {ok:false,message:'Invalid request.'};
+ const from=to==='under_review'?'submitted':to==='awarded'?'under_review':'submitted,under_review';
+ return done(await adminWrite(session,'ppps_nominations','PATCH','id=eq.'+id+'&status=in.('+from+')',{status:to,decided_at:new Date().toISOString()}),'Nomination '+to.replace('_',' ')+'.');
 }
