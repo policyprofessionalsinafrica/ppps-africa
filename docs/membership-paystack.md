@@ -12,3 +12,6 @@ New online checkout initialization is retired. Previous transaction verification
 
 
 Latest invoice workflow: new invoices are downloadable only; automatic invoice emails are removed from member and administrator issuance. Existing delivery history and payment snapshots are retained. Invoice generation no longer depends on Resend credentials. Authentication verification and password recovery remain enabled.
+
+
+Current registration: public `/register` opens Personal Information directly and combines the account fields with the four application steps. Authentication verification still occurs before submission; the original tab retains the form in memory during confirmation. New invoices are downloadable only; automatic invoice emails are removed from member and admin issuance. Existing email dispatch history and password recovery remain intact.

@@ -24,6 +24,9 @@ export async function POST(req:Request){
   if(!b||typeof b!=='object'||typeof b.email!=='string')return response(400,{ok:false,message:'Enter a valid email address.'});
   const email=b.email.trim().toLowerCase();
   if(!emailValid(email))return response(400,{ok:false,message:'Enter a valid email address.'});
+  if(b.action==='check_session'){
+   const session=await currentSession();return session&&!session.admin&&session.user.email?.trim().toLowerCase()===email?response(200,{ok:true,message:'Email confirmed. Continue your application.'}):response(401,{ok:false,message:'Sign in with the same verified email address.'});
+  }
   if(b.action==='signup'){
    if(typeof b.password!=='string'||b.password.length<12||b.password.length>128||b.password!==b.confirm||b.adult!=='yes')return response(400,{ok:false,email,message:'Enter matching passwords of 12–128 characters and confirm membership eligibility.'});
    const result=await registerEmail(email,b.password,b.plan);

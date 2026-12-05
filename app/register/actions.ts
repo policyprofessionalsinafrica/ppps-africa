@@ -9,6 +9,7 @@ export type RegistrationState={ok:boolean;message:string;email?:string};
 export async function submitApplicationAction(_state:RegistrationState,form:FormData):Promise<RegistrationState>{
  const session=await currentSession();if(!session||session.admin)return {ok:false,message:'Sign in with your verified member account to continue.'};
  const read=(key:string)=>String(form.get(key)??'').trim();
+ if(read('expected_email').toLowerCase()!==session.user.email?.trim().toLowerCase())return {ok:false,message:'Sign in with the same verified email address before submitting your application.'};
  const first=read('first_name'),last=read('last_name'),name=[first,last].join(' ').trim(),birth=read('date_of_birth'),phone=read('phone');
  const choice=read('country_choice'),country=choice==='Other'?read('other_country'):choice,county=read('county_region');
  const now=new Date(),cutoff=new Date(Date.UTC(now.getUTCFullYear()-18,now.getUTCMonth(),now.getUTCDate())).toISOString().slice(0,10);

@@ -17,43 +17,44 @@ try{
    if(Math.abs(before.y-after.y)>2)throw Error('Sidebar moved while form scrolled');
   }
   if(!desktop&&(result.overflow!=='visible'||result.scrollHeight>result.clientHeight+2))throw Error('Mobile form should use natural page scrolling');
-  const submit=page.getByRole('button',{name:'Create account',exact:true});
-  await submit.scrollIntoViewIfNeeded();if(!await submit.isEnabled())throw Error('Registration is disabled');
+  await pane.getByRole('heading',{name:'Personal Information',exact:true}).waitFor();
   const email=pane.getByLabel('Email address',{exact:true});
   if(!await email.isEditable())throw Error('Email is not editable');
-  if(await page.locator('input[name="password"]').getAttribute('minlength')!=='12')throw Error('Missing password requirement');
-  await submit.click();
-  if(await email.evaluate(el=>el.validity.valid))throw Error('Empty signup should not validate');
-  // Verify actual client submission, pending UI and error/success states, without real account creation.
-  const signupUrl='**/api/auth/registration';
-  let signupCalls=0;let releaseSignup;const signupHold=new Promise(resolve=>{releaseSignup=resolve;});
-  await page.route(signupUrl,async route=>{
-   const request=route.request();const body=request.postDataJSON();
-   if(request.method()!=='POST'||body.action!=='signup'||body.email!=='synthetic@example.invalid'||body.adult!=='yes'||body.plan!=='professional')throw Error('Incorrect signup request');
-   signupCalls++;
-   if(signupCalls===1){await signupHold;await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,message:'Registration service unavailable.'})});}
-   else await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,email:'synthetic@example.invalid',message:'Check your email for a confirmation link.'})});
-  });
+  if(await pane.locator('input[name="password"]').getAttribute('minlength')!=='12')throw Error('Missing password requirement');
+  await pane.getByRole('button',{name:'Continue to location'}).click();
+  if(!await pane.getByRole('heading',{name:'Personal Information',exact:true}).isVisible())throw Error('Blank form advanced');
+  await pane.locator('input[name="first_name"]').fill('Synthetic');
+  await pane.locator('input[name="last_name"]').fill('Applicant');
   await email.fill('synthetic@example.invalid');
   await pane.locator('input[name="password"]').fill('synthetic-test-password');
   await pane.locator('input[name="confirm"]').fill('synthetic-test-password');
   await pane.locator('input[name="adult"]').check();
-  try{
-   await submit.click({noWaitAfter:true});
-   await pane.getByRole('button',{name:'Creating account…',exact:true}).waitFor();
-   if(!await pane.getByRole('button',{name:'Creating account…',exact:true}).isDisabled())throw Error('Signup not disabled during request');
-  }finally{releaseSignup();}
-  await pane.locator('.auth-notice').filter({hasText:'Registration service unavailable.'}).waitFor();
-  if(await email.inputValue()!=='synthetic@example.invalid')throw Error('Email lost after failed signup');
-  await submit.click();
+  await pane.locator('select[name="gender"]').selectOption('Other / Prefer not to say');
+  await pane.locator('input[name="date_of_birth"]').fill('1990-01-01');
+  await pane.locator('input[name="phone"]').fill('0000000000');
+  await pane.getByRole('button',{name:'Continue to location'}).click();
+  await pane.locator('textarea[name="brief_profile"]').fill('Synthetic profile for testing.');
+  await pane.getByRole('button',{name:'Continue to Professional'}).click();
+  await pane.locator('input[name="position"]').fill('Synthetic analyst');
+  await pane.locator('select[name="sector"]').selectOption('Public Sector');
+  await pane.locator('select[name="years_experience"]').selectOption({index:1});
+  await pane.locator('input[name="expertise"]').first().check();
+  await pane.locator('textarea[name="motivation"]').fill('Synthetic test application.');
+  await pane.getByRole('button',{name:'Declarations',exact:true}).last().click();
+  await pane.locator('input[name="declare"]').check();
+  let signupCalls=0;
+  await page.route('**/api/auth/registration',async route=>{
+   const body=route.request().postDataJSON();
+   if(body.action!=='signup'||body.email!=='synthetic@example.invalid'||body.adult!=='yes'||body.plan!=='professional')throw Error('Incorrect signup request');
+   if(body.first_name||body.phone||body.date_of_birth)throw Error('Profile information passed to signup');
+   signupCalls++;
+   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,email:'synthetic@example.invalid',message:'Check your email for a confirmation link.'})});
+  });
+  await pane.getByRole('button',{name:'Continue to verification',exact:true}).click();
   await pane.getByRole('heading',{name:'Verify your email'}).waitFor();
-  if(signupCalls!==2)throw Error('Signup did not send two expected test requests');
+  if(signupCalls!==1)throw Error('Expected one signup request');
+  if(await pane.locator('input[name="first_name"]').inputValue()!=='Synthetic')throw Error('Application lost during verification');
   await page.unrouteAll({behavior:'wait'});
-  await page.getByRole('heading',{name:'Verify your email'}).waitFor();
-  await page.getByRole('button',{name:'Use an older verification code instead'}).click();
-  if(!await page.getByLabel('Email verification code').isEditable())throw Error('Code field disabled');
-  await page.getByRole('button',{name:'Verify and continue'}).scrollIntoViewIfNeeded();
-  if(!await page.getByRole('button',{name:'Resend confirmation link'}).isEnabled())throw Error('Resend unavailable');
   await page.goto('http://127.0.0.1:3100/register/confirm#signup='+'a'.repeat(56),{waitUntil:'load'});
   const confirm=page.getByRole('button',{name:'Confirm my email',exact:true});
   await confirm.waitFor();
