@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {normalizedEmail,issueToken,readToken} from '../app/server/newsletter-token.mjs';
+import {updateReferenceFooter} from './reference-footer.mjs';
+const secret='synthetic-test-secret-for-validation-only',email='test@example.invalid',now=1700000000000;
+assert.equal(normalizedEmail(' TEST@example.invalid '),email);assert.equal(normalizedEmail('bad'),null);
+const token=issueToken(email,secret,now);assert.equal(readToken(token,secret,now),email);
+assert.equal(readToken(token,'other-secret',now),null);assert.equal(readToken(token,secret,now+86400001),null);
+assert.equal(readToken(token.slice(0,25)+'!',secret,now),null);
+assert.match(updateReferenceFooter('<footer><button disabled>Subscribe to Newsletter</button></footer>','/'),/href="\/newsletter"/);
+console.log('Newsletter token encryption, expiry, validation and archived footer links passed.');
