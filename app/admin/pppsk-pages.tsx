@@ -126,3 +126,21 @@ export function PppskPage({path,values={}}:{path:string;values?:Record<string,st
   {s.empty&&!s.comingSoon&&!s.cards&&<div className="ap-empty" role="status"><h3>{s.empty.split(' — ')[0]}</h3>{s.empty.includes(' — ')&&<p>{s.empty.split(' — ')[1]}</p>}{!live&&<p className="ap-muted">Records appear here once the PPPSK data service is connected.</p>}</div>}
  </div>;
 }
+
+const submission={slug:'public-policy-today',kind:'PAPER',category:'Climate Action, Sustainability and Resilient Development',title:'public policy today',status:'Submitted',fee:'PAID',summary:'fhhhh yhhuh hyhuu ujjj',keywords:'devolutio',version:{n:1,note:'thanks',date:'7 Jul 2026',file:'PPPSK-INV-2026-000005.pdf'}};
+export function ConferenceSubmissionsList(){
+ return <div className="ppsk-page"><header className="ppsk-head"><h2>Submissions</h2><p className="ap-muted">All paper submissions. Click a row to manage rounds, assign reviewers, and record outcomes.</p></header>
+  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr>{['TITLE','TYPE','CATEGORY','STATUS','FEE'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody><tr><td><Link prefetch={false} href={'/admin/conference/submissions/'+submission.slug}>{submission.title}</Link></td><td>{submission.kind}</td><td>{submission.category}</td><td><span className="ap-status ap-status-issued">{submission.status}</span></td><td>{submission.fee}</td></tr></tbody></table></div></div>;
+}
+export function ConferenceSubmissionDetail({slug}:{slug:string}){
+ const [tab,setTab]=useState('details');
+ if(slug!==submission.slug)return <div className="ppsk-page"><Link prefetch={false} className="ppsk-back" href="/admin/conference/submissions">← All Submissions</Link><div className="ap-empty" role="status"><h3>Submission not found</h3></div></div>;
+ return <div className="ppsk-page"><Link prefetch={false} className="ppsk-back" href="/admin/conference/submissions">← All Submissions</Link>
+  <header className="ppsk-head"><p className="ap-label">{submission.kind}·{submission.category}</p><h2>{submission.title}</h2><p><span className="ap-status ap-status-issued">{submission.status}</span> <span className="ap-status ap-status-paid">Fee: {submission.fee}</span></p></header>
+  <div className="ap-filters" role="tablist">{['details','reviews','rounds'].map(t=><button key={t} type="button" role="tab" aria-selected={tab===t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</div>
+  {tab==='details'&&<><section className="ppsk-group"><p className="ap-label">SUMMARY</p><p>{submission.summary}</p><p className="ap-muted">{submission.keywords}</p></section>
+   <section className="ppsk-group"><p className="ap-label">VERSIONS ({1})</p><ul className="ppsk-rows"><li><span>v{submission.version.n} · {submission.version.note}</span><span>{submission.version.date} · {submission.version.file}</span></li></ul></section></>}
+  {tab==='reviews'&&<div className="ap-empty" role="status"><h3>No reviews yet.</h3></div>}
+  {tab==='rounds'&&<><form className="ppsk-form" onSubmit={e=>e.preventDefault()}><p className="ap-label">OPEN NEW REVIEW ROUND</p><button type="submit" className="ap-primary" disabled title="Requires the PPPSK data service">Open Round</button></form><div className="ap-empty" role="status"><h3>No rounds yet. Open the first round above.</h3></div></>}
+ </div>;
+}
