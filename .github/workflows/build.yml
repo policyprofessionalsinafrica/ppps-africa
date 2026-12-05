@@ -36,6 +36,7 @@ jobs:
       - run: node --experimental-strip-types scripts/check-certificate-issue.mjs
       - run: node --experimental-strip-types scripts/check-certificate-layout.mjs
       - run: node --experimental-strip-types scripts/check-certificate-design.mjs
+      - run: node --experimental-strip-types scripts/check-certificate-fields.mjs
       - run: node --experimental-strip-types scripts/check-conference-reference.mjs
       - run: node --experimental-strip-types scripts/check-id-number.mjs
       - run: npm run build

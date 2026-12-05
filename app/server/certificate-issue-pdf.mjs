@@ -2,28 +2,9 @@ import path from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {PDFDocument,rgb,degrees} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
+import {SOURCE,LINE_HEIGHT,fromLegacy} from './certificate-fields.mjs';
 
-// Stamps member details onto the template's approved artwork PDF (page 1).
-// Field sizes come from the supplied 5796 × 8197 px (600 DPI) Graduate generator
-// and scale with the artwork's actual page width.
-const SOURCE_WIDTH_PX=5796;
-const PX_TO_PT=72/600;
-// size/min/max are in source pixels. Name is centred on its marker; the
-// numbers start at their marker, right after the printed "Membership ID:" / "Cert No." labels.
-export const fieldStyles={
- recipient:{size:250,min:120,maxWidth:4300,align:'center'},
- membership:{size:140,min:70,maxWidth:2100,align:'left'},
- certificate:{size:130,min:70,maxWidth:2100,align:'left'},
- year:{size:88,min:56,maxWidth:2100,align:'left'},
- issued:{size:88,min:56,maxWidth:2100,align:'left'},
- expiry:{size:88,min:56,maxWidth:2100,align:'left'}
-};
 const INK=rgb(0.067,0.067,0.067);
-let fontBytes;
-async function loadFont(){
- fontBytes??=readFile(path.join(process.cwd(),'node_modules','@fontsource','cinzel','files','cinzel-latin-700-normal.woff'));
- return fontBytes;
-}
 
 // Cinzel (latin subset) renders lowercase as small capitals, matching the approved certificate.
 // Characters it cannot draw are transliterated (é → e) or dropped, and reported back.
@@ -38,45 +19,54 @@ export function fitToFont(value,hasGlyph){
  return {text:out,changed:out!==cleaned};
 }
 
+const fontFiles={cinzel700:['cinzel','cinzel-latin-700-normal.woff'],quicksand400:['quicksand','quicksand-latin-400-normal.woff'],quicksand700:['quicksand','quicksand-latin-700-normal.woff'],poppins600:['poppins','poppins-latin-600-normal.woff']};
+const fontCache={};
+function fontFile(id){const [pkg,file]=fontFiles[id]??fontFiles.cinzel700;return fontCache[id]??=readFile(path.join(process.cwd(),'node_modules','@fontsource',pkg,'files',file));}
+function hexColor(c){const n=parseInt(String(c).slice(1),16);return Number.isFinite(n)?rgb((n>>16&255)/255,(n>>8&255)/255,(n&255)/255):INK;}
+
 /**
+ * Stamps member details onto the template's artwork PDF (page 1).
  * @param {Uint8Array|ArrayBuffer} artwork template PDF bytes
- * @param {{id:string,enabled:boolean,x:number,y:number}[]} layout field positions in % of the page
+ * @param {object[]} layout v2 fields (px in the 5796 × 8197 frame, with font/size/colour/align) or legacy % markers
  * @param {Partial<Record<string,string>>} values text per field id
  * @param {{preview?:boolean,title?:string}} options preview adds a "PREVIEW — NOT ISSUED" watermark
  */
 export async function stampCertificate(artwork,layout,values,{preview=false,title='Membership certificate'}={}){
+ const fields=layout.every(f=>'font' in f)?layout:fromLegacy(layout);
  const doc=await PDFDocument.load(artwork,{updateMetadata:false});
  doc.registerFontkit(fontkit);
- const bytes=await loadFont();
- const font=await doc.embedFont(bytes,{subset:true});
- const glyphs=fontkit.create(bytes);
- const hasGlyph=cp=>cp===32||glyphs.hasGlyphForCodePoint(cp);
  const page=doc.getPage(0);
  const {width,height}=page.getSize();
- const scale=width/(SOURCE_WIDTH_PX*PX_TO_PT);
- const pt=px=>px*PX_TO_PT*scale;
+ const k=width/SOURCE.width;                   // points per source pixel
+ const fonts={};
+ async function font(id){if(!fonts[id]){const bytes=await fontFile(id);const fk=fontkit.create(bytes);fonts[id]={pdf:await doc.embedFont(bytes,{subset:true}),fk,has:cp=>cp===32||fk.hasGlyphForCodePoint(cp)};}return fonts[id];}
  const warnings=[];
- for(const field of layout){
-  const style=fieldStyles[field.id];const raw=values[field.id];
-  if(!field.enabled||!style||typeof raw!=='string'||!raw.trim())continue;
-  const {text,changed}=fitToFont(raw,hasGlyph);
+ for(const field of fields){
+  const raw=values[field.id];
+  if(!field.enabled||typeof raw!=='string'||!raw.trim())continue;
+  const F=await font(field.font);
+  const {text,changed}=fitToFont(raw,F.has);
   if(changed)warnings.push(field.id);
   if(!text)continue;
-  const cx=width*field.x/100,cy=height*(1-field.y/100);
-  // Keep left-aligned numbers inside the page margin as well as their max width.
-  const room=style.align==='center'?pt(style.maxWidth):Math.min(pt(style.maxWidth),width-cx-pt(150));
-  let size=pt(style.size);
-  while(size>pt(style.min)&&font.widthOfTextAtSize(text,size)>room)size-=pt(2);
-  const textWidth=font.widthOfTextAtSize(text,size);
-  // Vertically centre on the marker using cap height (Cinzel caps ≈ 0.7 em).
-  const baseline=cy-size*0.35;
-  const x=style.align==='center'?cx-textWidth/2:cx;
-  page.drawText(text,{x,y:baseline,size,font,color:INK});
+  const upm=F.fk.unitsPerEm;
+  const widthAt=s=>{const run=F.fk.layout(text);return run.positions.reduce((a,p)=>a+p.xAdvance,0)/upm*s;};
+  const anchor=field.x*k;
+  // Keep text inside its max width and inside the page.
+  const room=Math.min(field.maxWidth?field.maxWidth*k:Infinity,field.align==='center'?2*Math.min(anchor,width-anchor):field.align==='left'?width-anchor-6:anchor-6);
+  let size=field.size*k;const min=Math.max(field.size*0.35,20)*k;
+  while(size>min&&widthAt(size)>room)size-=k*2;
+  const w=widthAt(size),asc=F.fk.ascent/upm*size,desc=-F.fk.descent/upm*size,lh=LINE_HEIGHT*size;
+  const baseline=field.y*k+(lh-(asc+desc))/2+asc;
+  let x=field.align==='center'?anchor-w/2:field.align==='right'?anchor-w:anchor;
+  const color=hexColor(field.color);
+  const run=F.fk.layout(text);const scale=size/upm;
+  run.glyphs.forEach((g,i)=>{const chars=String.fromCodePoint(...(g.codePoints.length?g.codePoints:[32]));if(chars.trim())page.drawText(chars,{x:x+run.positions[i].xOffset*scale,y:height-baseline,size,font:F.pdf,color});x+=run.positions[i].xAdvance*scale;});
  }
  if(preview){
-  const mark='PREVIEW — NOT ISSUED';const size=width*0.075,w=font.widthOfTextAtSize(mark,size);
+  const mf=(await font('cinzel700')).pdf;
+  const mark='PREVIEW — NOT ISSUED';const size=width*0.075,w=mf.widthOfTextAtSize(mark,size);
   const angle=-30*Math.PI/180;
-  page.drawText(mark,{x:width/2-Math.cos(angle)*w/2,y:height/2-Math.sin(angle)*w/2,size,font,color:rgb(0.65,0.17,0.17),opacity:0.28,rotate:degrees(-30)});
+  page.drawText(mark,{x:width/2-Math.cos(angle)*w/2,y:height/2-Math.sin(angle)*w/2,size,font:mf,color:rgb(0.65,0.17,0.17),opacity:0.28,rotate:degrees(-30)});
  }
  doc.setTitle(preview?title+' (preview)':title);
  doc.setProducer('PPPS Africa');doc.setCreator('PPPS Africa certificate service');
