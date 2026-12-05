@@ -264,3 +264,5 @@ body:has(.ap-shell)>main#main{margin:0!important;padding:0!important;max-width:n
 .cfe-color input[type=color]{width:22px!important;height:22px!important;min-height:0!important;padding:0!important;border:1px solid #cfd6d0!important;border-radius:2px;-webkit-appearance:none;appearance:none;background:none;cursor:pointer}
 .cfe-color input[type=color]::-webkit-color-swatch-wrapper{padding:0}.cfe-color input[type=color]::-webkit-color-swatch{border:0}
 .cfe-foot{gap:12px;flex-wrap:wrap}
+
+.ap-invoice-config{margin-bottom:18px}.ap-invoice-config-form{display:grid;gap:12px;margin-top:16px;max-width:680px}.ap-invoice-config-form label{display:grid;gap:6px}.ap-invoice-config-form input{padding:9px 12px;border:1px solid #d9e3df;border-radius:7px;width:100%;min-width:0}.ap-invoice-config-form button{justify-self:start}.ap-link-pending{margin-left:auto;display:inline-block;width:13px;height:13px;flex:none;border:2px solid #b7c6be;border-top-color:#17644c;border-radius:50%;animation:ap-nav-spin .7s linear infinite}@keyframes ap-nav-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.ap-link-pending{animation:none;border-color:#17644c}}

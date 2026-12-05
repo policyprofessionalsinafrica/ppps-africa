@@ -8,12 +8,12 @@ export async function GET(req:Request,{params}:{params:Promise<{invoice:string}>
  const {invoice}=await params;
  if(!/^PPPSK-INV-[0-9]{4}-[0-9]+$/.test(invoice))return new Response('Not found',{status:404,headers:noStore});
  const session=await currentSession();if(!session)return new Response('Sign in required',{status:401,headers:noStore});
- const row=await getInvoice(session,invoice);if(!row||(!session.admin&&row.owner_user_id!==session.user.id))return new Response('Not found',{status:404,headers:noStore});
+ const [row,dispatch]=await Promise.all([getInvoice(session,invoice),getInvoiceDispatch(session,invoice)]);if(!row||(!session.admin&&row.owner_user_id!==session.user.id))return new Response('Not found',{status:404,headers:noStore});
  const headers={...noStore,'Content-Type':'application/pdf','Content-Disposition':(new URL(req.url).searchParams.get('download')==='1'?'attachment':'inline')+'; filename="'+invoice+'.pdf"'};
  try{
   // A new issued invoice uses its immutable approved payment snapshot, not mutable environment settings.
   if(row.source==='new_platform_issued'){
-   const delivery=await getInvoiceDispatch(session,invoice);if(!delivery)return new Response('Issued invoice details unavailable',{status:502,headers:noStore});
+   const delivery=dispatch;if(!delivery)return new Response('Issued invoice details unavailable',{status:502,headers:noStore});
    const bytes=await renderInvoice(row,delivery.payment_details);return new Response(new Uint8Array(bytes),{headers});
   }
   const released=await releasedDocuments(session,'invoice',invoice);if(released===null)return new Response('Document service unavailable',{status:502,headers:noStore});
