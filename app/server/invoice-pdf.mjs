@@ -10,7 +10,7 @@ export async function renderInvoice(row,details){
  const draft=row.source==='new_platform_draft'&&row.status==='draft';const issued=row.source==='new_platform_issued'&&['issued','paid','void'].includes(row.status);
  if(!draft&&!issued)throw new Error('Historical invoices require their original PDF.');
  if(row.status==='issued'&&(!details||!['paybill','paybillAccount','bank','branch','bankName','bankAccount'].every(k=>typeof details[k]==='string'&&details[k].trim())))throw new Error('Approved invoice payment details are unavailable.');
- const doc=new PDFDocument({size:'A4',margin:0,autoFirstPage:true,info:{Title:row.invoice_number,Author:'PPPS Africa'}});
+ const doc=new PDFDocument({size:'A4',margin:0,autoFirstPage:true,info:{Title:row.invoice_number,Author:'PPPSK'}});
  const chunks=[];const result=new Promise((resolve,reject)=>{doc.on('data',b=>chunks.push(b));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);});
  const left=36,w=523,right=left+w;
  const fontDir=path.join(process.cwd(),'node_modules','@fontsource','noto-sans','files');
@@ -25,7 +25,7 @@ export async function renderInvoice(row,details){
  if(fs.existsSync(logo)){try{doc.image(logo,267,30,{fit:[60,60],align:'center',valign:'center'});}catch{}}
  text('PUBLIC POLICY PROFESSIONALS SOCIETY OF KENYA (PPPSK)',left,111,285,{size:12,b:true,color:green,height:38});
  text(row.subject==='membership'?'MEMBERSHIP SUBSCRIPTION INVOICE':title(row.subject).toUpperCase()+' INVOICE',337,111,222,{size:12,b:true,color:green,align:'right',height:38});
- text('Website: pppsafrica.org',left,153,300,{size:8,color:muted});text(row.invoice_number,337,153,222,{size:9,align:'right'});
+ text('Website: pppsk.org',left,153,300,{size:8,color:muted});text(row.invoice_number,337,153,222,{size:9,align:'right'});
  box(479,169,80,18,pale);text(title(row.status),483,172,72,{size:8,b:true,color:green,align:'center'});
  line(201,green,2);
  pair('INVOICE DATE',date(row.issued_at),left,218,160);pair('DUE DATE',date(row.due_on),216,218,150);pair('SUBJECT',title(row.subject),396,218,163);
@@ -48,6 +48,6 @@ export async function renderInvoice(row,details){
  box(left,710,w,66,'#fff9e8');box(left,710,3,66,'#eda53c');text('Notes',left+15,718,w-30,{size:9,b:true,color:'#77502a'});
  const note=row.status==='issued'?'Thank you for registering for membership. Keep your invoice number and payment confirmation for reconciliation.':row.status==='paid'?'Payment has been recorded. This invoice is not an additional payment request.':row.status==='void'?'Do not pay this void invoice.':'Draft generated from the member tier and fee. Not issued; no payment requested.';
  text(note,left+15,733,w-30,{size:8.4,height:27});text('System-generated PDF. No physical signature required.',left+15,761,w-30,{size:7});
- line(788);text('PPPS Africa • Membership and billing',left,799,320,{size:7,color:muted});text('pppsafrica.org',373,799,186,{size:7,color:muted,align:'right'});
+ line(788);text('PPPSK • Membership and billing',left,799,320,{size:7,color:muted});text('pppsk.org',373,799,186,{size:7,color:muted,align:'right'});
  doc.end();return result;
 }

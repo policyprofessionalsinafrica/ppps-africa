@@ -7,7 +7,7 @@ const documents={
     "sections": [
       [
         "Scope and contact",
-        "This notice concerns the PPPSK website at pppsafrica.org. For privacy enquiries, contact the Society at info@pppsk.org. The current website provides public information and previews of membership services; online account creation, document submission and payments are not enabled."
+        "This notice concerns the PPPSK website at pppsk.org. For privacy enquiries, contact the Society at info@pppsk.org. The current website provides public information and previews of membership services; online account creation, document submission and payments are not enabled."
       ],
       [
         "Information you provide",
@@ -45,7 +45,7 @@ const documents={
     "sections": [
       [
         "About these terms",
-        "These terms apply to use of pppsafrica.org. They are proposed website-use terms for the current informational service, not an approved membership contract, conference booking agreement or payment policy."
+        "These terms apply to use of pppsk.org. They are proposed website-use terms for the current informational service, not an approved membership contract, conference booking agreement or payment policy."
       ],
       [
         "Using the website",

@@ -1,6 +1,6 @@
 const DEFAULT_URL='https://tenvmxndkloegzqqtyzo.supabase.co';
 const DEFAULT_KEY="sb_publishable_tRxPYqKxtSZBnXaQJSbDvw_2Ns8nru3";
-// This deployment is dedicated to the PPPS Africa project. Never forward credentials to another host.
+// This deployment is dedicated to the PPPSK project. Never forward credentials to another host.
 function clean(value:string|undefined){return (value??'').trim().replace(/^(['"])(.*)\1$/,'$2').trim();}
 export function authConfig(){
  const configuredUrl=clean(process.env.SUPABASE_URL)||clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
