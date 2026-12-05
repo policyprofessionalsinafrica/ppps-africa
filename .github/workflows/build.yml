@@ -33,6 +33,7 @@ jobs:
       - run: node --experimental-strip-types scripts/check-membership-plan.mjs
       - run: node --experimental-strip-types scripts/check-saved-details.mjs
       - run: node --experimental-strip-types scripts/check-paystack.mjs
+      - run: node --experimental-strip-types scripts/check-certificate-issue.mjs
       - run: node --experimental-strip-types scripts/check-certificate-layout.mjs
       - run: node --experimental-strip-types scripts/check-conference-reference.mjs
       - run: node --experimental-strip-types scripts/check-id-number.mjs
