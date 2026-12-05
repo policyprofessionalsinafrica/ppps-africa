@@ -2,6 +2,7 @@
 import {redirect} from 'next/navigation';
 import {currentSession,submitRegistration,selectMembershipPlan,getRestoredRows,memberSelfMutation} from '../server/session';
 import {sectors,experience,expertiseOptions,counties} from './options';
+import {validConferenceReference} from '../server/conference-reference';
 import {planById} from '../server/plan-catalogue';
 import {needsPlanSelection} from '../server/membership-plan';
 import type {MemberRecord,MemberProfile} from '../server/restored-types';
@@ -25,7 +26,8 @@ export async function submitApplicationAction(_state:RegistrationState,form:Form
  const now=new Date(),cutoff=new Date(Date.UTC(now.getUTCFullYear()-18,now.getUTCMonth(),now.getUTCDate())).toISOString().slice(0,10);
  if(!first||!last||first.length>100||last.length>100||name.length>200||!/^\d{4}-\d{2}-\d{2}$/.test(birth)||Number.isNaN(Date.parse(birth))||new Date(birth).toISOString().slice(0,10)!==birth||birth>cutoff||phone.length<5||phone.length>40||!['Kenya','Other'].includes(choice)||!country||country.length>100||form.get('declare')!=='yes')return {ok:false,message:'Complete the required personal and location details, age eligibility and declaration.'};
  if(choice==='Kenya'&&county&&!counties.some(x=>x===county)&&!(editing&&saved?.county_region===county))return {ok:false,message:'Choose a valid county.'};
- const profile:Record<string,unknown>={date_of_birth:birth,phone,country,county_region:county||null};
+ const conferenceReference=read('conference_reference');if(!validConferenceReference(conferenceReference))return {ok:false,message:'Enter a PPPSK-issued conference reference in the indicated format, or leave it blank.'};
+ const profile:Record<string,unknown>={date_of_birth:birth,phone,country,county_region:county||null,...(form.has('conference_reference')?{conference_reference:conferenceReference||null}:{})};
  for(const key of ['gender','id_type','brief_profile','organisation','position','sector','years_experience','motivation']){const v=read(key);if(v.length>(['brief_profile','motivation'].includes(key)?10000:500))return {ok:false,message:'One of the profile fields is too long.'};profile[key]=v||null;}
  const expertise=[...new Set(form.getAll('expertise').map(v=>String(v).trim()))];
  if(!profile.gender||!profile.brief_profile||!profile.position||!profile.motivation||(!sectors.some(v=>v===profile.sector)&&!(editing&&saved?.sector===profile.sector))||(!experience.some(v=>v===profile.years_experience)&&!(editing&&saved?.years_experience===profile.years_experience))||!expertise.length||expertise.length>50||expertise.some(v=>v.length>100||!expertiseOptions.some(x=>x===v)&&!(editing&&saved?.expertise?.includes(v))))return {ok:false,message:'Complete your required professional details and select at least one area of expertise.'};
