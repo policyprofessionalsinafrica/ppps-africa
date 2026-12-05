@@ -11,5 +11,5 @@ export async function reviewApplicationAction(_state:{ok:boolean;message:string}
  const ok=await reviewRegistration(s,member,decision as 'approve'|'reject',decision==='approve'?tier:null,decision==='approve'?Math.round(fee*100):null);
  if(ok){revalidatePath('/admin/members/'+member);revalidatePath('/admin/members');revalidatePath('/admin/members/pending');}
  if(ok&&decision==='approve'){const delivery=await issueAndEmailMembershipInvoice(s,member);return {ok:true,message:'Application approved. '+delivery.message};}
- return {ok,message:ok?'Application rejected.':'Review failed. Check that the application is still pending.'};
+ return {ok,message:ok?'Application rejected.':'Review failed. Check that the application is still pending and reconcile any conflicting issued invoice before changing the tier or rejecting.'};
 }

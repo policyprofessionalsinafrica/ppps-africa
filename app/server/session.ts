@@ -161,3 +161,8 @@ export async function getInvoiceDispatch(session:Session,invoice:string):Promise
 export async function getInvoiceDeliveryStatuses(session:Session):Promise<{invoice_number:string;status:InvoiceDispatch['status'];accepted_at:string|null}[]|null>{
  try{const r=await request('/rest/v1/ppps_invoice_dispatch?select=invoice_number,status,accepted_at&order=created_at.desc&limit=1000',session.token);if(!r.ok)return null;const d=await r.json();return Array.isArray(d)?d:null;}catch{return null;}
 }
+
+export async function assignRegisteredPlan(session:Session,member:string,tier:string):Promise<boolean>{
+ if(!session.admin)return false;
+ try{const r=await request('/rest/v1/rpc/ppps_assign_registered_plan',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_member:member,p_tier:tier})});return r.ok&&(await r.json())===true;}catch{return false;}
+}
