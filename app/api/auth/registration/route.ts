@@ -26,6 +26,9 @@ export async function POST(req:Request){
    if(result==='signup_disabled')return response(503,{ok:false,email,message:'Email registration is disabled in the authentication service. Reference: AUTH-SIGNUP-DISABLED.'});
    if(result==='auth_config')return response(503,{ok:false,email,message:'The authentication service rejected the website connection. Reference: AUTH-CONFIG.'});
    if(result==='email_hook')return response(503,{ok:false,email,message:'The authentication email service could not deliver your verification code. Reference: AUTH-EMAIL.'});
+   if(result==='auth_dns')return response(503,{ok:false,email,message:'The hosting server could not resolve the authentication service. Reference: AUTH-DNS.'});
+   if(result==='auth_timeout')return response(503,{ok:false,email,message:'The authentication service did not respond in time. Reference: AUTH-TIMEOUT. Try signing in before retrying registration.'});
+   if(result==='auth_tls')return response(503,{ok:false,email,message:'The hosting server could not establish a secure authentication connection. Reference: AUTH-TLS.'});
    if(result==='auth_connection')return response(503,{ok:false,email,message:'The website could not connect to the authentication service. Reference: AUTH-CONNECTION.'});
    if(result==='unavailable')return response(503,{ok:false,email,message:'Registration or email delivery is unavailable. Account creation could not be confirmed. Reference: AUTH-UPSTREAM.'});
    return response(200,{ok:true,email,message:'Check your email for a verification code. If you already have an account, sign in or reset your password instead.'});

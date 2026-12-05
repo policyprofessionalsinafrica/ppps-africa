@@ -27,6 +27,7 @@ jobs:
       - run: node scripts/check-invoice-pdf.mjs
       - run: node scripts/check-original-document-registry.mjs
       - run: node scripts/check-account-header.mjs
+      - run: node --experimental-strip-types scripts/check-auth-config.mjs
       - run: npm run build
         env:
           PPPS_REQUIRE_REFERENCE: '1'

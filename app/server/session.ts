@@ -3,7 +3,7 @@ import {redirect} from 'next/navigation';
 import type {InvoiceRecord} from './invoice-types';
 
 // A publishable key is intentionally non-secret. This is not a service-role key.
-import {authConfig as config,ACCESS_COOKIE as SESSION,REFRESH_COOKIE,REMEMBER_SECONDS,sessionCookie} from './auth-config';
+import {authConfig as config,ACCESS_COOKIE as SESSION,REFRESH_COOKIE,REMEMBER_SECONDS,sessionCookie,authConnectionCategory} from './auth-config';
 async function request(path:string,token?:string,init:RequestInit={}){const {url,key}=config();const headers=new Headers(init.headers);headers.set('apikey',key);if(token)headers.set('Authorization','Bearer '+token);return fetch(url+path,{...init,headers,cache:'no-store',signal:init.signal??AbortSignal.timeout(12000)});}
 type AuthUser={id:string;email?:string;email_confirmed_at?:string;is_anonymous?:boolean;app_metadata?:{ppps_role?:string}};
 export type Session={token:string;user:AuthUser;admin:boolean};
@@ -77,9 +77,9 @@ export async function billingAdminRpc<T>(session:Session,rpc:'ppps_delete_select
  try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;return await r.json() as T;}catch{return null;}
 }
 
-export async function registerEmail(email:string,password:string):Promise<'signed_in'|'verify'|'rate_limit'|'unavailable'|'invalid'|'auth_config'|'email_hook'|'signup_disabled'|'auth_connection'>{
+export async function registerEmail(email:string,password:string):Promise<'signed_in'|'verify'|'rate_limit'|'unavailable'|'invalid'|'auth_config'|'email_hook'|'signup_disabled'|'auth_connection'|'auth_dns'|'auth_timeout'|'auth_tls'>{
  try{
-  const r=await request('/auth/v1/signup',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const r=await request('/auth/v1/signup',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password}),signal:AbortSignal.timeout(20000)});
   const data=await r.json().catch(()=>null);
   if(!r.ok){
    const code=data?.error_code??data?.code;
@@ -103,7 +103,7 @@ export async function registerEmail(email:string,password:string):Promise<'signe
   }
   if(typeof data.id==='string'||typeof data.user?.id==='string')return 'verify';
   return 'unavailable';
- }catch(error){console.warn('[signup] upstream connection failed',{category:error instanceof Error&&error.name==='TimeoutError'?'timeout':'connection'});return 'auth_connection';}
+ }catch(error){const category=authConnectionCategory(error);console.warn('[signup] upstream connection failed',{category});return category==='dns'?'auth_dns':category==='timeout'?'auth_timeout':category==='tls'?'auth_tls':'auth_connection';}
 }
 export async function resendRegistrationCode(email:string):Promise<boolean>{
  try{const r=await request('/auth/v1/resend',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,type:'signup'})});return r.ok;}catch{return false;}

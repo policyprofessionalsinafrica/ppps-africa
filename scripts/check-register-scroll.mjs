@@ -42,7 +42,7 @@ try{
    await pane.getByRole('button',{name:'Creating account…',exact:true}).waitFor();
    if(!await pane.getByRole('button',{name:'Creating account…',exact:true}).isDisabled())throw Error('Signup not disabled during request');
   }finally{releaseSignup();}
-  await pane.getByText('Registration service unavailable.',{exact:true}).waitFor();
+  await pane.locator('.auth-notice').filter({hasText:'Registration service unavailable.'}).waitFor();
   if(await email.inputValue()!=='synthetic@example.invalid')throw Error('Email lost after failed signup');
   await submit.click();
   await pane.getByRole('heading',{name:'Verify your email'}).waitFor();

@@ -8,3 +8,7 @@ Auth email delivery: use Supabase Auth Send Email HTTPS Hook at https://www.ppps
 
 ## Production troubleshooting
 Verify the canonical HTTPS hook URL directly (no redirect), enable the email provider and Send Email hook in Supabase Auth, and copy the matching hook secret into HCode's private runtime environment. Resend's verified domain alone does not enable this hook. Runtime secrets must be set on the deployed server, not only in GitHub or a build environment. The registration endpoint reports broad AUTH-CONFIG, AUTH-CONNECTION, AUTH-EMAIL, AUTH-SIGNUP-DISABLED or AUTH-UPSTREAM references. Server logs record status/category only; never passwords, API keys, email addresses, codes or token hashes. Do not disable email confirmation to work around delivery failure.
+
+
+### Authentication connectivity
+The deployed app is dedicated to the verified PPPS Africa Supabase project (`https://tenvmxndkloegzqqtyzo.supabase.co`). The configuration accepts only that origin, trims copied environment values and uses the verified public project key if an invalid override is detected. No privileged key is used for public signup. AUTH-DNS, AUTH-TLS and AUTH-TIMEOUT distinguish network failure categories. If one persists, check the HCode runtime's DNS resolution and outbound HTTPS connectivity to the project; never disable TLS verification. Check server logs for `[signup] upstream connection failed`. The admin-only auth-health endpoint reports the same diagnostic category. Do not print secrets, passwords or tokens while debugging.
