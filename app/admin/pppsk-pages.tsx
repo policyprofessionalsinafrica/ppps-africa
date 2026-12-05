@@ -16,7 +16,7 @@ type Spec={
  warning?:{title:string;text:string};note?:string;
  action?:{label:string;href?:string};
  form?:{title?:string;fields:Field[];submit:string;extra?:string[];footer?:string};
- rows?:{title:string;sub?:string}[];table?:string[];
+ rows?:{title:string;sub?:string}[];table?:string[];docs?:{name:string;category:string;order:number;href:string}[];
  empty?:string;comingSoon?:{title:string;text:string};
  links?:{title:string;href:string}[];
 };
@@ -62,7 +62,7 @@ const specs:Record<string,Spec>={
   cards:{title:'SECTIONS',items:[{title:'Programmes',text:'Create and manage learning programmes',href:'/admin/academy/programmes'},{title:'Offerings',text:'Schedule sessions, set fees and capacity',href:'/admin/academy/offerings'},{title:'Enrollments',text:'Manage and action individual enrollments',href:'/admin/academy/enrollments'},{title:'Institutional Bookings',text:'Institutional bulk seat purchases',href:'/admin/academy/bookings'},{title:'Academy Invoices',text:'Track and manage enrollment invoices',href:'/admin/academy/invoices'},{title:'Training Resources',text:'Upload and manage downloadable documents',href:'/admin/academy/training-resources'}]}},
  '/admin/academy/invoices':{back:{href:'/admin/academy',label:'← Academy'},heading:'Academy Invoices',intro:'Enrollment fee invoices for academy participants.',tabs:invoiceTabs,empty:'No invoices found.'},
  '/admin/academy/bookings':{back:{href:'/admin/academy',label:'← Academy'},heading:'Institutional Bookings',intro:'Bulk seat purchases for organisations.',action:{label:'+ New Booking'},empty:'No institutional bookings yet.'},
- '/admin/academy/training-resources':{back:{href:'/admin/academy',label:'← Academy'},heading:'Training Resources',intro:'Academy-wide downloadable documents. Label them as “Category: Title” to group them on the public page.',action:{label:'+ Add Resource'},table:['File name','Category','Order','Actions'],empty:'No resources yet.'},
+ '/admin/academy/training-resources':{back:{href:'/admin/academy',label:'← Academy'},heading:'Training Resources',intro:'Academy-wide downloadable documents. Label them as “Category: Title” to group them on the public page.',action:{label:'+ Add Resource'},table:['File name','Category','Order','Actions'],docs:[{name:'PPPSK Masterclass Session I Presentation Slides - October 2026',category:'—',order:0,href:'/training-resources/PPPSK-Masterclass-Session-I-Slides-October-2026.pdf'}]},
  '/admin/academy/e-learning/progress':{back:{href:'/admin/academy',label:'← E-Learning'},heading:'Module Progress',intro:'Per-learner module unlock and completion status. Read-only — for debugging stuck learners.',tabs:['All','Unlocked','Completed','Locked'],empty:'No module progress recorded yet.'},
  '/admin/academy/e-learning/quiz-attempts':{back:{href:'/admin/academy',label:'← E-Learning'},heading:'Quiz Attempts',intro:'All learner quiz attempts across e-learning programmes. Read-only — for debugging and support.',tabs:['All','Passed','Failed','In Progress'],empty:'No quiz attempts recorded yet.'},
  '/admin/academy/e-learning/credits':{back:{href:'/admin/academy',label:'← E-Learning'},heading:'Learner Credits',intro:'Credits issued to learners on course completion, usable against future enrolments.',tabs:['All'],empty:'No learner credits issued yet.'},
@@ -120,7 +120,7 @@ export function PppskPage({path,values={}}:{path:string;values?:Record<string,st
    <div className="ppsk-form-actions"><button type="submit" className="ap-primary" disabled title="Requires the PPPSK data service">{s.form.submit}</button></div>
    {s.form.footer&&<p className="ap-muted">{s.form.footer}</p>}</form>}
   {s.rows&&<ul className="ppsk-rows">{s.rows.map(r=><li key={r.title}><span>{r.title}</span><span className="ap-status ap-status-paid">ACTIVE</span></li>)}</ul>}
-  {s.table&&<div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr>{s.table.map(h=><th key={h}>{h.toUpperCase()}</th>)}</tr></thead><tbody/></table></div>}
+  {s.table&&<div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr>{s.table.map(h=><th key={h}>{h.toUpperCase()}</th>)}</tr></thead><tbody>{s.docs?.map(d=><tr key={d.href}><td>{d.name}</td><td>{d.category}</td><td>{d.order}</td><td><a className="ap-secondary" href={d.href} download>Download</a></td></tr>)}</tbody></table></div>}
   {s.cards&&<section className="ppsk-group"><p className="ap-label">{s.cards.title}</p><div className="ap-quick-grid">{s.cards.items.map(c=><Link prefetch={false} className="ap-module-card ap-quick" href={c.href} key={c.href}><div><h3>{c.title}</h3><p>{c.text}</p></div></Link>)}</div></section>}
   {s.comingSoon&&<div className="ap-empty" role="status"><p className="ap-label">COMING SOON</p><h3>{s.comingSoon.title}</h3><p>{s.comingSoon.text}</p></div>}
   {s.empty&&!s.comingSoon&&!s.cards&&<div className="ap-empty" role="status"><h3>{s.empty.split(' — ')[0]}</h3>{s.empty.includes(' — ')&&<p>{s.empty.split(' — ')[1]}</p>}{!live&&<p className="ap-muted">Records appear here once the PPPSK data service is connected.</p>}</div>}
