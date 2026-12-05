@@ -1,0 +1,1 @@
+export default function LoadingAdmin(){return <div className="ap-shell"><div className="ap-main"><div className="ap-content"><p className="ap-label">PPPSK ADMINISTRATION</p><section className="ap-panel" aria-busy="true"><h2>Loading page</h2><p role="status">Retrieving the current page. Your account permissions are being checked.</p></section></div></div></div>;}

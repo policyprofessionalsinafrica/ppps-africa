@@ -275,3 +275,5 @@ body:has(.ap-shell)>main#main{margin:0!important;padding:0!important;max-width:n
 .cfe-modal-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;font:13px Georgia,serif}.cfe-modal-bar span{flex:1;opacity:.7;font-size:11px}
 .cfe-modal-bar a.cfe-btn{display:inline-flex;align-items:center;text-decoration:none}
 .cfe-modal iframe{flex:1;width:100%;border:0;border-radius:4px;background:#fff}
+
+.ap-invoice-config{margin-bottom:18px}.ap-invoice-config-form{display:grid;gap:12px;margin-top:16px;max-width:680px}.ap-invoice-config-form label{display:grid;gap:6px}.ap-invoice-config-form input{padding:9px 12px;border:1px solid #d9e3df;border-radius:7px;width:100%;min-width:0}.ap-invoice-config-form button{justify-self:start}.ap-link-pending{margin-left:auto;display:inline-block;width:13px;height:13px;flex:none;border:2px solid #b7c6be;border-top-color:#17644c;border-radius:50%;animation:ap-nav-spin .7s linear infinite}@keyframes ap-nav-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.ap-link-pending{animation:none;border-color:#17644c}}

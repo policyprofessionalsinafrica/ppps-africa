@@ -9,7 +9,7 @@ await assert.rejects(()=>renderInvoice({...historical,source:'new_platform_draft
 console.log('Historical and non-draft PDF reconstruction blocked.');
 
 const issued={...historical,source:'new_platform_issued',status:'issued',issued_at:'2099-01-01T00:00:00Z'};
-await assert.rejects(()=>renderInvoice(issued),/payment details are unavailable/);
+const noInstructions=await renderInvoice(issued,{});assert.equal(noInstructions.subarray(0,5).toString(),'%PDF-');assert.ok(noInstructions.length>2000);const absent=await renderInvoice(issued);assert.equal(absent.subarray(0,5).toString(),'%PDF-');
 const payment={paybill:'123456',paybillAccount:'1234567',bank:'Example Bank',branch:'Example Branch',bankName:'Example Organisation',bankAccount:'1234567890'};
 const invoice=await renderInvoice(issued,payment);assert.equal(invoice.subarray(0,5).toString(),'%PDF-');assert.ok(invoice.length>2000);
-console.log('Issued invoice requires a payment snapshot; draft and historical guards remain intact.');
+console.log('Issued invoice renders with or without verified payment instructions; draft and historical guards remain intact.');

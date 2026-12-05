@@ -1,4 +1,5 @@
 import {cookies} from 'next/headers';
+import {cache} from 'react';
 import {redirect} from 'next/navigation';
 import type {InvoiceRecord} from './invoice-types';
 import type {InvoiceDispatch,PaymentDetails} from './invoice-payment-details';
@@ -11,15 +12,16 @@ type AuthUser={id:string;email?:string;email_confirmed_at?:string;is_anonymous?:
 export type Session={token:string;user:AuthUser;admin:boolean};
 async function userForToken(token:string):Promise<AuthUser|null>{if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return null;try{const r=await request('/auth/v1/user',token);if(!r.ok)return null;const u=await r.json() as AuthUser;return u.id&&u.email_confirmed_at&&!u.is_anonymous?u:null;}catch{return null;}}
 async function isAdmin(token:string,user:AuthUser){if(user.app_metadata?.ppps_role!=='super_admin')return false;try{const r=await request('/rest/v1/ppps_admin_access?select=enabled&user_id=eq.'+encodeURIComponent(user.id),token);if(!r.ok)return false;const rows=await r.json();return Array.isArray(rows)&&rows.length===1&&rows[0].enabled===true;}catch{return false;}}
-export async function currentSession():Promise<Session|null>{const token=(await cookies()).get(SESSION)?.value;if(!token)return null;const user=await userForToken(token);if(!user)return null;return {token,user,admin:await isAdmin(token,user)};}
+// React cache is scoped to the server render. Never cache sessions across users or requests.
+export const currentSession=cache(async function currentSession():Promise<Session|null>{const token=(await cookies()).get(SESSION)?.value;if(!token)return null;const user=await userForToken(token);if(!user)return null;return {token,user,admin:await isAdmin(token,user)};});
 export async function signIn(email:string,password:string,remember=false):Promise<Session|null>{
- try{const r=await request('/auth/v1/token?grant_type=password',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});if(!r.ok)return null;const data=await r.json();if(typeof data.access_token!=='string')return null;const user=await userForToken(data.access_token);if(!user)return null;const seconds=Math.min(900,Number(data.expires_in)||900);if(seconds<=0)return null;const admin=await isAdmin(data.access_token,user);
+ try{const r=await request('/auth/v1/token?grant_type=password',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});if(!r.ok)return null;const data=await r.json();if(typeof data.access_token!=='string')return null;const returned=data.user as AuthUser|undefined;const user=returned?.id&&returned.email_confirmed_at&&!returned.is_anonymous&&returned.email?.toLowerCase()===email.toLowerCase()?returned:await userForToken(data.access_token);if(!user)return null;const seconds=Math.min(900,Number(data.expires_in)||900);if(seconds<=0)return null;const admin=await isAdmin(data.access_token,user);
  const jar=await cookies();jar.set(SESSION,data.access_token,{...sessionCookie,maxAge:seconds});if(remember&&!admin&&user.app_metadata?.ppps_role!=='super_admin'&&typeof data.refresh_token==='string')jar.set(REFRESH_COOKIE,data.refresh_token,{...sessionCookie,maxAge:REMEMBER_SECONDS});else jar.delete(REFRESH_COOKIE);return {token:data.access_token,user,admin};
  }catch{return null;}
 }
 export async function signOut(){const jar=await cookies();const token=jar.get(SESSION)?.value;try{if(token)await request('/auth/v1/logout?scope=local',token,{method:'POST'});}catch{}jar.delete(SESSION);jar.delete(REFRESH_COOKIE);}
 export async function requireAdmin(){if(process.env.PPPS_TEST_PREVIEW==='1'&&process.env.CI==='true')return null;const session=await currentSession();if(!session)redirect('/login?next=admin');if(!session.admin)redirect('/account');return session;}
-export async function getInvoices(session:Session):Promise<InvoiceRecord[]|null>{try{const r=await request('/rest/v1/ppps_invoices?select=invoice_number,receipt_number,subject,amount_minor,currency,status,billed_to_name,billed_to_email,owner_user_id,issued_at,due_on,description,membership_category,membership_number_snapshot,source&order=invoice_number.desc&limit=1000',session.token);if(!r.ok)return null;const data=await r.json();if(!Array.isArray(data))return null;return data as InvoiceRecord[];}catch{return null;}}
+export async function getInvoices(session:Session,membershipTier?:string):Promise<InvoiceRecord[]|null>{try{const scope=!session.admin&&membershipTier?'&owner_user_id=eq.'+encodeURIComponent(session.user.id)+'&subject=eq.membership&source=eq.new_platform_issued&status=in.(issued,paid)&membership_category=eq.'+encodeURIComponent(membershipTier)+'&limit=10':'&limit=1000';const r=await request('/rest/v1/ppps_invoices?select=invoice_number,receipt_number,subject,amount_minor,currency,status,billed_to_name,billed_to_email,owner_user_id,issued_at,due_on,description,membership_category,membership_number_snapshot,source&order=invoice_number.desc'+scope,session.token);if(!r.ok)return null;const data=await r.json();if(!Array.isArray(data))return null;return data as InvoiceRecord[];}catch{return null;}}
 
 export async function getRestoredRows<T>(session:Session,table:'ppps_members'|'ppps_programmes'|'ppps_events'|'ppps_course_modules'|'ppps_event_registration_snapshot'|'ppps_certificate_reviews'|'ppps_offerings'|'ppps_intake_requests'|'ppps_academy_enrolment_snapshot'|'ppps_member_profiles'|'ppps_certificate_attachment_map'|'ppps_membership_checkout',query:string):Promise<T[]|null>{try{const r=await request('/rest/v1/'+table+'?'+query,session.token);if(!r.ok)return null;const rows=await r.json();return Array.isArray(rows)?rows as T[]:null;}catch{return null;}}
 
@@ -171,4 +173,20 @@ export async function certificateAdminRequest(session:Session,path:string,init:R
  if(!session.admin)throw Error('Unauthorized');
  if(!/^\/ppps_certificate_templates(?:\?|$)/.test(path))throw Error('Invalid template endpoint');
  return request('/rest/v1'+path,session.token,init);
+}
+
+export async function invoicePaymentConfigurationStatus(session:Session):Promise<boolean|null>{
+ if(!session.admin)return null;
+ try{const r=await request('/rest/v1/rpc/ppps_invoice_payment_configuration_status',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)return null;const v=await r.json();return typeof v==='boolean'?v:null;}catch{return null;}
+}
+export async function configureInvoicePayment(session:Session,details:PaymentDetails):Promise<boolean>{
+ if(!session.admin)return false;
+ try{const r=await request('/rest/v1/rpc/ppps_configure_invoice_payment',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_details:details,p_confirm:true})});return r.ok&&(await r.json())===true;}catch{return false;}
+}
+export async function confirmOwnInvoice(session:Session,tier:string):Promise<{state:'issued';invoice:string}|{state:'unconfigured'|'ineligible'|'unavailable'}>{
+ if(session.admin||session.user.app_metadata?.ppps_role==='super_admin')return {state:'ineligible'};
+ try{const r=await request('/rest/v1/rpc/ppps_confirm_own_invoice',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_tier:tier})});const d=await r.json();
+ if(!r.ok){if(d?.code==='P0001'&&d?.message==='PPPS_PAYMENT_CONFIGURATION_REQUIRED')return {state:'unconfigured'};return {state:'unavailable'};}
+ return typeof d==='string'&&/^PPPSK-INV-\d{4}-\d+$/.test(d)?{state:'issued',invoice:d}:{state:'ineligible'};
+ }catch{return {state:'unavailable'};}
 }

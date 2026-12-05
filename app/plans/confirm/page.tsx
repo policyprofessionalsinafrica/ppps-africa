@@ -12,7 +12,7 @@ export default async function ConfirmPlan({searchParams}:{searchParams:Promise<{
  const session=await currentSession();
  const members=session&&!session.admin?await getRestoredRows<MemberRecord>(session,'ppps_members','select=source_record_id,full_name,email,membership_tier,annual_fee_minor,legacy_status,membership_number,joined_on,archived_at&owner_user_id=eq.'+encodeURIComponent(session.user.id)+'&limit=2'):null;
  const member=members?.length===1?members[0]:null;
- const invoices=session&&!session.admin&&member?await getInvoices(session):null;
+ const invoices=session&&!session.admin&&member?await getInvoices(session,plan.tier):null;
  const selectable=Boolean(member&&!member.archived_at&&!member.membership_number&&(['registered','pending_review','plan_selected'].includes(member.legacy_status)||member.legacy_status==='pending_payment'&&member.membership_tier===plan.tier));
  const existing=invoices?.find(i=>i.owner_user_id===session?.user.id&&i.source==='new_platform_issued'&&i.subject==='membership'&&i.membership_category===plan.tier&&i.amount_minor===plan.fee&&['issued','paid'].includes(i.status));
  const existingInvoice=existing?{invoice:existing.invoice_number,paid:existing.status==='paid'}:null;

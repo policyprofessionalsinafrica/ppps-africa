@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {validPaymentDetails,paymentDetailsConfigured} from '../app/server/invoice-payment-details.ts';
+const example={paybill:'123456',paybillAccount:'1234567',bank:'Example Bank',branch:'Example Branch',bankName:'Example Organization',bankAccount:'1234567890'};
+assert.deepEqual(validPaymentDetails(example),example);
+assert.equal(validPaymentDetails({...example,paybill:'not-a-number'}),null);
+assert.equal(validPaymentDetails({...example,bankAccount:''}),null);
+assert.equal(validPaymentDetails({}),null);
+assert.equal(validPaymentDetails(null),null);
+for(const key of ['PPPS_PAYMENT_DETAILS_APPROVED','PPPS_VERIFIED_PAYBILL','PPPS_VERIFIED_PAYBILL_ACCOUNT','PPPS_VERIFIED_BANK','PPPS_VERIFIED_BANK_BRANCH','PPPS_VERIFIED_BANK_ACCOUNT_NAME','PPPS_VERIFIED_BANK_ACCOUNT'])delete process.env[key];
+assert.equal(paymentDetailsConfigured(),null);
+const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3100';
+const status=await fetch(base+'/api/admin/invoice-payment-settings');assert.equal(status.status,403);
+const save=await fetch(base+'/api/admin/invoice-payment-settings',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({details:example,confirmation:'APPROVE PAYMENT DETAILS'})});assert.equal(save.status,403);
+console.log('Payment details validation and unauthenticated settings access denial verified.');
