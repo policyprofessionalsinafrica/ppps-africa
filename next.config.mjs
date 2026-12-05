@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const manifestPath = path.join(process.cwd(),'public','ppps-reference','routes.json');
-const nativeAccountRoutes=new Set(['/login','/login/recover','/register','/privacy','/terms','/conference','/conference/2027/register','/events']);
+const nativeAccountRoutes=new Set(['/login','/login/recover','/register','/register/confirm','/privacy','/terms','/conference','/conference/2027/register','/events']);
 const routes = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath,'utf8')).filter(r=>!nativeAccountRoutes.has(r.source)&&!/^\/admin(?:\/|$)/.test(r.source)&&!/^\/editorial(?:\/|$)/.test(r.source)) : [];
 const aliases = {'/conference/2027/register':'/conference-register?role=delegate','/about-us':'/#about','/policy-research-analysis':'/initiatives#policy-research-analysis','/capacity-building-training':'/initiatives#capacity-building-training','/advocacy-public-engagement':'/initiatives#advocacy-public-engagement','/membership-plans':'/plans','/events-2':'/events','/about-journal':'/journal','/governance-and-secretariat':'/governance','/contact-us':'/contact','/privacy-policy':'/privacy','/terms-and-conditions':'/terms','/opportunities-at-pppsk':'/get-involved/opportunities'};
 const policy = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
@@ -17,7 +17,7 @@ const nextConfig = {
   async headers() {
     const headers=[{key:'Cache-Control',value:'no-transform'},{key:'X-Robots-Tag',value:'noindex, nofollow'},{key:'Content-Security-Policy',value:policy},{key:'Referrer-Policy',value:'no-referrer'}];
     const htmlHeaders=[{source:'/:path*',headers:[{key:'Cache-Control',value:'no-transform'}]}];
-    const accountHeaders=['/admin/:path*','/editorial/:path*','/login/:path*','/account/:path*','/register'].map(source=>({source,headers:[{key:'Cache-Control',value:'private, no-store, no-transform'},{key:'X-Robots-Tag',value:'noindex, nofollow'},{key:'X-Content-Type-Options',value:'nosniff'},{key:'Referrer-Policy',value:'no-referrer'}]}));
+    const accountHeaders=['/admin/:path*','/editorial/:path*','/login/:path*','/account/:path*','/register/:path*','/register'].map(source=>({source,headers:[{key:'Cache-Control',value:'private, no-store, no-transform'},{key:'X-Robots-Tag',value:'noindex, nofollow'},{key:'X-Content-Type-Options',value:'nosniff'},{key:'Referrer-Policy',value:'no-referrer'}]}));
     return routes.length ? [...htmlHeaders,...accountHeaders,...routes.map(({source})=>({source,headers})),{source:'/ppps-reference/:path*',headers},{source:'/ppps-reference/optimized/:file',headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}]},{source:'/ppps-reference/assets/:path*',headers:[{key:'Cache-Control',value:'public, max-age=86400, stale-while-revalidate=604800'}]}] : [...htmlHeaders,...accountHeaders];
   }
 };

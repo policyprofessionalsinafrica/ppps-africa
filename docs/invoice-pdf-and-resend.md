@@ -12,3 +12,7 @@ Verify the canonical HTTPS hook URL directly (no redirect), enable the email pro
 
 ### Authentication connectivity
 The deployed app is dedicated to the verified PPPS Africa Supabase project (`https://tenvmxndkloegzqqtyzo.supabase.co`). The configuration accepts only that origin, trims copied environment values and uses the verified public project key if an invalid override is detected. No privileged key is used for public signup. AUTH-DNS, AUTH-TLS and AUTH-TIMEOUT distinguish network failure categories. If one persists, check the HCode runtime's DNS resolution and outbound HTTPS connectivity to the project; never disable TLS verification. Check server logs for `[signup] upstream connection failed`. The admin-only auth-health endpoint reports the same diagnostic category. Do not print secrets, passwords or tokens while debugging.
+
+
+## Confirmation links for new registrations
+With direct Resend SMTP enabled in Supabase and Send Email Hook disabled, set Confirm signup email template to a link to `https://www.pppsafrica.org/register/confirm#signup={{ .TokenHash }}`. The user clicks Confirm my email on the landing page; an explicit POST verifies the single-use signup token, creates the server session, and opens My Account. A fragment avoids sending the token in the initial HTTP request. Disable click tracking for authentication links. Existing OTP emails are supported via the optional old-code form. Keep the password recovery template unchanged. Do not disable email confirmation.

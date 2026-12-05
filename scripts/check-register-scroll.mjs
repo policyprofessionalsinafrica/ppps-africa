@@ -31,7 +31,7 @@ try{
    if(request.method()!=='POST'||body.action!=='signup'||body.email!=='synthetic@example.invalid'||body.adult!=='yes')throw Error('Incorrect signup request');
    signupCalls++;
    if(signupCalls===1){await signupHold;await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,message:'Registration service unavailable.'})});}
-   else await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,email:'synthetic@example.invalid',message:'Check your email for a verification code.'})});
+   else await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,email:'synthetic@example.invalid',message:'Check your email for a confirmation link.'})});
   });
   await email.fill('synthetic@example.invalid');
   await pane.locator('input[name="password"]').fill('synthetic-test-password');
@@ -49,9 +49,26 @@ try{
   if(signupCalls!==2)throw Error('Signup did not send two expected test requests');
   await page.unrouteAll({behavior:'wait'});
   await page.getByRole('heading',{name:'Verify your email'}).waitFor();
+  await page.getByRole('button',{name:'Use an older verification code instead'}).click();
   if(!await page.getByLabel('Email verification code').isEditable())throw Error('Code field disabled');
   await page.getByRole('button',{name:'Verify and continue'}).scrollIntoViewIfNeeded();
-  if(!await page.getByRole('button',{name:'Resend verification code'}).isEnabled())throw Error('Resend unavailable');
+  if(!await page.getByRole('button',{name:'Resend confirmation link'}).isEnabled())throw Error('Resend unavailable');
+  await page.goto('http://127.0.0.1:3100/register/confirm#signup='+'a'.repeat(56),{waitUntil:'load'});
+  const confirm=page.getByRole('button',{name:'Confirm my email',exact:true});
+  await confirm.waitFor();
+  if(new URL(page.url()).hash)throw Error('Signup token remained in address bar');
+  let confirmCalls=0;
+  await page.route('**/api/auth/registration',async route=>{
+   const body=route.request().postDataJSON();
+   if(body.action!=='confirm_link'||body.token_hash!=='a'.repeat(56))throw Error('Incorrect confirmation request');
+   confirmCalls++;
+   await route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({ok:false,message:'Test expired confirmation link'})});
+  });
+  if(confirmCalls!==0)throw Error('Confirmation should require explicit user action');
+  await confirm.click();
+  await page.getByRole('alert').filter({hasText:'Test expired confirmation link'}).waitFor();
+  if(confirmCalls!==1)throw Error('Expected one confirmation request');
+  await page.unrouteAll({behavior:'wait'});
   await page.goto('http://127.0.0.1:3100/login',{waitUntil:'load'});
   const login=page.locator('.auth-card');
   if(await login.getByText('Existing member account recovery',{exact:true}).count())throw Error('Legacy recovery link still visible');

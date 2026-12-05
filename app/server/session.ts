@@ -129,3 +129,17 @@ export async function resetPasswordFromLink(hash:string,password:string,remember
  return await signIn(u.email,password,remember);
  }catch{return null;}
 }
+
+export async function verifyRegistrationLink(hash:string):Promise<boolean>{
+ if(!/^(?:pkce_)?[a-f0-9]{56,64}$/i.test(hash))return false;
+ try{
+  if(await currentSession())return false;
+  const r=await request('/auth/v1/verify',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token_hash:hash,type:'signup'})});
+  if(!r.ok)return false;
+  const d=await r.json();if(typeof d.access_token!=='string')return false;
+  const u=await userForToken(d.access_token);
+  if(!u||u.app_metadata?.ppps_role==='super_admin')return false;
+  const seconds=Math.min(900,Number(d.expires_in)||900);if(seconds<=0)return false;
+  const jar=await cookies();jar.set(SESSION,d.access_token,{...sessionCookie,maxAge:seconds});jar.delete(REFRESH_COOKIE);return true;
+ }catch{return false;}
+}
