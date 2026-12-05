@@ -1,3 +1,4 @@
+import {sameSiteRequest} from '../../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,getRestoredRows,adminStorage,certificateAdminRequest} from '../../../../server/session';
 import {templateLayout,validateLayout,type PreviewField} from '../../../../server/certificate-preview-layout';
@@ -27,7 +28,7 @@ function pdfResponse(pdf:Buffer,warnings:string[]){return new Response(new Uint8
 // POST {mode:'preview', template, layout, recipient, membership, certificate} → layout-editor preview of any template
 export async function POST(req:Request){
  const session=await currentSession();if(!session?.admin)return reply({error:'Unauthorized'},403);
- if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ if(!sameSiteRequest(req))return reply({error:'Invalid origin'},403);
  try{
   const raw=await req.text();if(!raw||raw.length>8192)return reply({error:'Invalid request size'},413);
   const b=JSON.parse(raw);const mode=b.mode;

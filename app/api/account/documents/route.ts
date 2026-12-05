@@ -1,3 +1,4 @@
+import {sameSiteRequest} from '../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {createHash} from 'node:crypto';
 import {documentFileName,classifyDocument,validCategory} from '../../../server/member-document-category.mjs';
@@ -42,7 +43,7 @@ export async function GET(req:Request){
 }
 export async function POST(req:Request){
  const session=await currentSession();if(!session)return reply({error:'Unauthorized'},403);
- if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ if(!sameSiteRequest(req))return reply({error:'Invalid origin'},403);
  const len=Number(req.headers.get('content-length'));if(!Number.isFinite(len)||len<=0||len>21*1024*1024)return reply({error:'Invalid file size'},413);
  try{const form=await req.formData(),id=await member(session,form.get('member')?.toString()??null);if(!id)return reply({error:'No authorized membership'},404);const file=form.get('file');if(!(file instanceof File)||file.size<5||file.size>20*1024*1024||!/\.pdf$/i.test(file.name))return reply({error:'Select a PDF up to 20 MB'},400);
  const data=await file.arrayBuffer();if(new TextDecoder().decode(data.slice(0,5))!=='%PDF-')return reply({error:'Invalid PDF'},400);
@@ -51,7 +52,7 @@ export async function POST(req:Request){
  }catch{return reply({error:'Upload failed'},502);}
 }
 export async function DELETE(req:Request){
- const session=await currentSession();if(!session)return reply({error:'Unauthorized'},403);if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ const session=await currentSession();if(!session)return reply({error:'Unauthorized'},403);if(!sameSiteRequest(req))return reply({error:'Invalid origin'},403);
  const q=new URL(req.url).searchParams,id=await member(session,q.get('member')),file=q.get('file');if(!id||!file||!filePattern.test(file))return reply({error:'Not found'},404);
  try{const r=await memberDocumentStorage(session,'object/'+bucket+'/'+path('member-uploads/'+id+'/'+file),{method:'DELETE'});return r.ok?reply({ok:true}):reply({error:'Unable to delete document'},502);}catch{return reply({error:'Unable to delete document'},502);}
 }

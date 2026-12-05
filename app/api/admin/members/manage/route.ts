@@ -1,3 +1,4 @@
+import {sameSiteRequest} from '../../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,adminMemberMutation,createAdminMember,createAdminLogin,linkVerifiedMember,getRestoredRows} from '../../../../server/session';
 export const dynamic='force-dynamic';
@@ -7,7 +8,7 @@ const dates=new Set(['date_of_birth','applied_on','active_from','expires_on']);
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 export async function POST(req:Request){
  const session=await currentSession();if(!session?.admin)return reply({error:'Unauthorized'},403);
- if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ if(!sameSiteRequest(req))return reply({error:'Invalid origin'},403);
  const len=Number(req.headers.get('content-length'));if(!Number.isFinite(len)||len<=0||len>65536)return reply({error:'Invalid request size'},413);
  try{
  const b=await req.json();

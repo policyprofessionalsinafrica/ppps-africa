@@ -1,3 +1,4 @@
+import {sameSiteRequest} from '../../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,getRestoredRows,adminStorage,certificateAdminRequest} from '../../../../server/session';
 import {isGraduateTier,templateLayout} from '../../../../server/certificate-preview-layout';
@@ -8,7 +9,7 @@ export const runtime='nodejs';
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 export async function POST(req:Request){
  const session=await currentSession();if(!session?.admin)return reply({error:'Unauthorized'},403);
- if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ if(!sameSiteRequest(req))return reply({error:'Invalid origin'},403);
  try{const len=Number(req.headers.get('content-length'));if(!Number.isFinite(len)||len<=0||len>4096)return reply({error:'Invalid request size'},413);const b=await req.json();if(typeof b.member!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(b.member))return reply({error:'Invalid member'},400);
  const rows=await getRestoredRows<MemberRecord>(session,'ppps_members','select=source_record_id,full_name,membership_tier,membership_number,legacy_status,archived_at&source_record_id=eq.'+encodeURIComponent(b.member)+'&limit=1');
  const m=rows?.[0];if(!m||m.archived_at||m.legacy_status!=='active'||!m.membership_tier||!m.membership_number)return reply({error:'Active membership, assigned tier and membership number are required'},409);

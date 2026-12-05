@@ -13,3 +13,12 @@ export function allowedSiteOrigin(origin){
 export function validSiteSender(from){
  return typeof from==='string'&&(preferred.includes(siteOrigin())?/@pppsk[.]org>?$/i:/@pppsafrica[.]org>?$/i).test(from);
 }
+// A browser request from this site. Behind a proxy or CDN, request.url can carry an internal host,
+// so also accept the configured public site origins.
+export function sameSiteRequest(req){
+ const origin=req.headers.get('origin');
+ if(!origin)return false;
+ try{if(origin===new URL(req.url).origin)return true;}catch{}
+ // Any of the society's own domains (old and new) during the domain cutover.
+ return [...legacy,...preferred].includes(origin);
+}

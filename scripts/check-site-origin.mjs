@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {siteOrigin,allowedSiteOrigin,validSiteSender} from '../app/server/site-origin.mjs';
+import {siteOrigin,allowedSiteOrigin,validSiteSender,sameSiteRequest} from '../app/server/site-origin.mjs';
 delete process.env.PPPS_SITE_ORIGIN;
 assert.equal(siteOrigin(),'https://www.pppsafrica.org');
 assert.ok(allowedSiteOrigin('https://pppsafrica.org'));
@@ -13,4 +13,11 @@ assert.ok(!validSiteSender('noreply@pppsk.org.example.invalid'));
 assert.ok(!allowedSiteOrigin('https://pppsk.org.example.invalid'));
 process.env.PPPS_SITE_ORIGIN='https://example.invalid';
 assert.throws(siteOrigin);
+const req=(origin,url='http://localhost:3000/api/x')=>new Request(url,{method:'POST',headers:origin?{origin}:{}});
+assert.ok(sameSiteRequest(req('https://pppsafrica.org')),'public origin behind proxy');
+assert.ok(sameSiteRequest(req('https://www.pppsk.org')));
+assert.ok(sameSiteRequest(req('http://localhost:3000')),'direct same origin');
+assert.ok(!sameSiteRequest(req('https://evil.example')));
+assert.ok(!sameSiteRequest(req('https://pppsafrica.org.evil.example')));
+assert.ok(!sameSiteRequest(req(null)));
 console.log('Explicit PPPSK domain cutover and origin validation passed.');

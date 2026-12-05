@@ -1,3 +1,4 @@
+import {sameSiteRequest} from '../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,memberSelfMutation} from '../../../server/session';
 export const dynamic='force-dynamic';
@@ -5,7 +6,7 @@ const fields=['gender','date_of_birth','phone','id_type','country','county_regio
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 export async function POST(req:Request){
  const session=await currentSession();if(!session||session.admin)return reply({error:'Unauthorized'},403);
- if(req.headers.get('origin')!==new URL(req.url).origin)return reply({error:'Invalid origin'},403);
+ if(!sameSiteRequest(req))return reply({error:'Invalid origin'},403);
  const len=Number(req.headers.get('content-length'));if(!Number.isFinite(len)||len<=0||len>65536)return reply({error:'Invalid request size'},413);
  try{const b=await req.json();
  if(b.action==='archive'){if(b.confirmation!=='ARCHIVE')return reply({error:'Confirmation required'},400);return await memberSelfMutation(session,'ppps_member_self_archive',{p_confirm:true})?reply({ok:true}):reply({error:'Unable to archive profile'},409);}
