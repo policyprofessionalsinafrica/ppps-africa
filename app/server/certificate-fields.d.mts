@@ -1,0 +1,18 @@
+export const SOURCE:{width:number;height:number};
+export const LINE_HEIGHT:number;
+export type FieldKey='recipient'|'membership'|'certificate'|'year'|'issued'|'expiry';
+export type FontKey='cinzel700'|'quicksand400'|'quicksand700'|'poppins600';
+export type Align='left'|'center'|'right';
+export type Field={id:FieldKey;enabled:boolean;x:number;y:number;size:number;font:FontKey;color:string;align:Align;maxWidth:number|null};
+export type FieldLayout={version:2;fields:Field[]};
+export const FIELD_IDS:FieldKey[];
+export const FIELD_INFO:Record<FieldKey,{label:string;help:string}>;
+export const FONTS:Record<FontKey,{label:string;css:string;weight:number}>;
+export function defaultFields(tier:unknown):Field[];
+export function validateField(f:unknown):f is Field;
+export function validateFieldLayout(v:unknown):v is FieldLayout;
+export function fromLegacy(list:{id:string;enabled:boolean;x:number;y:number}[]):Field[];
+export function fieldsFor(stored:unknown,tier:unknown):Field[];
+export function hasSavedFields(stored:unknown):boolean;
+export function longDate(d:Date):string;
+export function dateValues(iso:unknown):{year:string;issued:string;expiry:string}|null;

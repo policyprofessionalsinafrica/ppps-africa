@@ -1,11 +1,12 @@
 import {sameSiteRequest} from '../../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,getRestoredRows,adminStorage,certificateAdminRequest} from '../../../../server/session';
-import {templateLayout,validateLayout,type PreviewField} from '../../../../server/certificate-preview-layout';
+import {validateLayout,type PreviewField} from '../../../../server/certificate-preview-layout';
 import {cleanCertificateText} from '../../../../server/certificate-issue';
 import type {MemberRecord} from '../../../../server/restored-types';
 import {stampCertificate} from '../../../../server/certificate-issue-pdf.mjs';
 import {validateDesign,isDesign} from '../../../../server/certificate-design.mjs';
+import {validateFieldLayout,fieldsFor,dateValues} from '../../../../server/certificate-fields.mjs';
 import {renderDesignCertificate} from '../../../../server/certificate-design-pdf.mjs';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
@@ -36,15 +37,19 @@ export async function POST(req:Request){
   const b=JSON.parse(raw);const mode=b.mode;
   if(mode!=='preview'&&mode!=='issue')return reply({error:'Invalid mode'},400);
   const text=cleanCertificateText(b);if(typeof text==='string')return reply({error:text},400);
-  const values={recipient:text.recipient,membership:text.membership,certificate:text.certificate};
+  // Optional issue date (YYYY-MM-DD) fills the issue year / issue date / expiry fields when a template enables them.
+  const issuedOn=b.issued===undefined||b.issued===''?new Date().toISOString().slice(0,10):b.issued;
+  const dates=dateValues(issuedOn);if(!dates)return reply({error:'Enter a valid issue date.'},400);
+  const values={recipient:text.recipient,membership:text.membership,certificate:text.certificate,...dates};
 
   if(typeof b.template==='string'){
    if(mode!=='preview'||!uuid.test(b.template))return reply({error:'Invalid template'},400);
    const design=b.design!==undefined;
-   if(design?!validateDesign(b.design):!validateLayout(b.layout))return reply({error:design?'Invalid certificate wording':'Invalid field layout'},400);
+   const fields=validateFieldLayout(b.layout)?b.layout.fields:null;
+   if(design?!validateDesign(b.design):!fields&&!validateLayout(b.layout))return reply({error:design?'Invalid certificate wording':'Invalid field layout'},400);
    const t=await loadTemplate(session,'id=eq.'+encodeURIComponent(b.template));if(typeof t==='string')return reply({error:t},409);
    const art=await artwork(session,t.artwork_key);if(!art)return reply({error:'Artwork unavailable'},404);
-   const {pdf,warnings}=design?await renderDesignCertificate(art,b.design,values,{preview:true,title:t.title,tier:t.assignment}):await stampCertificate(art,b.layout as PreviewField[],values,{preview:true,title:t.title});
+   const {pdf,warnings}=design?await renderDesignCertificate(art,b.design,values,{preview:true,title:t.title,tier:t.assignment}):await stampCertificate(art,fields??b.layout as PreviewField[],values,{preview:true,title:t.title});
    return pdfResponse(pdf,warnings);
   }
 
@@ -58,7 +63,7 @@ export async function POST(req:Request){
   // Templates saved in the click-to-edit design draw all wording; older templates stamp fields onto printed artwork.
   const {pdf,warnings}=isDesign(t.preview_layout)
    ?await renderDesignCertificate(art,t.preview_layout,values,{preview:mode==='preview',title,tier:t.assignment})
-   :await stampCertificate(art,templateLayout(t.preview_layout,t.assignment),values,{preview:mode==='preview',title});
+   :await stampCertificate(art,fieldsFor(t.preview_layout,t.assignment),values,{preview:mode==='preview',title});
   if(mode==='preview')return pdfResponse(pdf,warnings);
   // Same private path the existing release workflow accepts; nothing is visible to the member until released.
   const key='certificates/'+m.source_record_id+'/'+crypto.randomUUID()+'.pdf';
