@@ -127,10 +127,14 @@ export function PppskPage({path,values={}}:{path:string;values?:Record<string,st
  </div>;
 }
 
-const submission={slug:'public-policy-today',kind:'PAPER',category:'Climate Action, Sustainability and Resilient Development',title:'public policy today',status:'Submitted',fee:'PAID',summary:'fhhhh yhhuh hyhuu ujjj',keywords:'devolutio',version:{n:1,note:'thanks',date:'7 Jul 2026',file:'PPPSK-INV-2026-000005.pdf'}};
+const submission={slug:'b3cb33d2-6844-4565-a36a-b207827ac4c8',kind:'PAPER',category:'Climate Action, Sustainability and Resilient Development',title:'public policy today',status:'Submitted',fee:'PAID',summary:'fhhhh yhhuh hyhuu ujjj',keywords:'devolutio',version:{n:1,note:'thanks',date:'7 Jul 2026',file:'PPPSK-INV-2026-000005.pdf'}};
 export function ConferenceSubmissionsList(){
+ const tabs:[string,number][]=[['All',1],['Submitted',1],['In Review',0],['Revision',0],['Advanced',0],['Finalist',0],['Rejected',0]];
+ const [tab,setTab]=useState('All');const show=tab==='All'||tab==='Submitted';
  return <div className="ppsk-page"><header className="ppsk-head"><h2>Submissions</h2><p className="ap-muted">All paper submissions. Click a row to manage rounds, assign reviewers, and record outcomes.</p></header>
-  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr>{['TITLE','TYPE','CATEGORY','STATUS','FEE'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody><tr><td><Link prefetch={false} href={'/admin/conference/submissions/'+submission.slug}>{submission.title}</Link></td><td>{submission.kind}</td><td>{submission.category}</td><td><span className="ap-status ap-status-issued">{submission.status}</span></td><td>{submission.fee}</td></tr></tbody></table></div></div>;
+  <div className="ap-filters" role="tablist">{tabs.map(([t,n])=><button key={t} type="button" role="tab" aria-selected={tab===t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}<span className="ppsk-count">{n}</span></button>)}</div>
+  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr>{['Title','Category','Type','Status','Fee','Submitted',''].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{show&&<tr><td><strong>{submission.title}</strong><br/><small className="ap-muted">{submission.summary}…</small></td><td>{submission.category}</td><td>Paper</td><td><span className="ap-status ap-status-issued">{submission.status}</span></td><td>Paid</td><td>{submission.version.date}</td><td><Link prefetch={false} href={'/admin/conference/submissions/'+submission.slug}>View →</Link></td></tr>}</tbody></table></div>
+  <p className="ap-muted">Showing {show?1:0} of 1 submissions</p></div>;
 }
 export function ConferenceSubmissionDetail({slug}:{slug:string}){
  const [tab,setTab]=useState('details');
