@@ -87,3 +87,14 @@
 .mp-method-description{margin-top:12px;padding:12px 14px;border:1px solid #d7e4d8;border-radius:12px;background:#f1f6f1;text-align:left;color:#284b35}
 .mp-method-description strong{font:700 13px/1.4 Georgia,serif}
 .mp-method-description p,.mp-confirm-approved .mp-method-description p{font:12px/1.6 Arial,sans-serif;color:#566b5e;margin:5px 0 0}
+
+.mp-document-categories{display:grid;gap:13px}
+.mp-document-category{padding:18px;border:1px solid #dce6df;background:#fff;border-radius:13px;min-width:0}
+.mp-document-category header{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.mp-document-category h4{font-size:16px;color:#234a34;margin:0 0 4px}
+.mp-document-category header p,.mp-document-empty{font-size:12px;color:#68786d;margin:0}
+.mp-document-category ul{padding-left:18px;font-size:13px;overflow-wrap:anywhere}
+.mp-document-category form{display:grid;gap:9px;margin-top:12px}
+.mp-document-category form label{display:grid;gap:7px;font-size:12px;color:#3e5647}
+.mp-document-category input[type=file]{width:100%;max-width:100%;min-width:0}
+.mp-document-category form button{justify-self:start}

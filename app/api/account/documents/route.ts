@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server';
 import {createHash} from 'node:crypto';
+import {documentFileName,classifyDocument,validCategory} from '../../../server/member-document-category.mjs';
 import {currentSession,getRestoredRows,memberDocumentStorage,type Session} from '../../../server/session';
 import type {MemberRecord} from '../../../server/restored-types';
 export const runtime='nodejs';
@@ -20,8 +21,8 @@ export async function GET(req:Request){
  const session=await currentSession();if(!session)return reply({error:'Unauthorized'},403);
  const q=new URL(req.url).searchParams;const id=await member(session,q.get('member'));if(!id)return reply({error:'No authorized membership'},404);
  const prefix='member-uploads/'+id,file=q.get('file');
- try{if(file){if(!filePattern.test(file))return reply({error:'Not found'},404);const r=await memberDocumentStorage(session,'object/authenticated/'+bucket+'/'+path(prefix+'/'+file));if(!r.ok)return reply({error:'Not found'},404);return new Response(r.body,{headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':(q.get('download')==='1'?'attachment':'inline')+'; filename="'+file.slice(65)+'"','Content-Security-Policy':"sandbox"}});}
- const r=await memberDocumentStorage(session,'object/list/'+bucket,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix,limit:100,offset:0,sortBy:{column:'created_at',order:'desc'}})});if(!r.ok)return reply({error:'Storage unavailable'},502);const d=await r.json();if(!Array.isArray(d))return reply({error:'Storage unavailable'},502);return reply({files:d.filter(x=>typeof x.name==='string'&&filePattern.test(x.name)).map(x=>({key:x.name,name:x.name.slice(65)}))});
+ try{if(file){if(!filePattern.test(file))return reply({error:'Not found'},404);const r=await memberDocumentStorage(session,'object/authenticated/'+bucket+'/'+path(prefix+'/'+file));if(!r.ok)return reply({error:'Not found'},404);return new Response(r.body,{headers:{...headers,'Content-Type':'application/pdf','Content-Disposition':(q.get('download')==='1'?'attachment':'inline')+'; filename="'+classifyDocument(file).name+'"','Content-Security-Policy':"sandbox"}});}
+ const r=await memberDocumentStorage(session,'object/list/'+bucket,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix,limit:100,offset:0,sortBy:{column:'created_at',order:'desc'}})});if(!r.ok)return reply({error:'Storage unavailable'},502);const d=await r.json();if(!Array.isArray(d))return reply({error:'Storage unavailable'},502);return reply({files:d.filter(x=>typeof x.name==='string'&&filePattern.test(x.name)).map(x=>({key:x.name,...classifyDocument(x.name)}))});
  }catch{return reply({error:'Storage unavailable'},502);}
 }
 export async function POST(req:Request){
@@ -30,8 +31,8 @@ export async function POST(req:Request){
  const len=Number(req.headers.get('content-length'));if(!Number.isFinite(len)||len<=0||len>21*1024*1024)return reply({error:'Invalid file size'},413);
  try{const form=await req.formData(),id=await member(session,form.get('member')?.toString()??null);if(!id)return reply({error:'No authorized membership'},404);const file=form.get('file');if(!(file instanceof File)||file.size<5||file.size>20*1024*1024||!/\.pdf$/i.test(file.name))return reply({error:'Select a PDF up to 20 MB'},400);
  const data=await file.arrayBuffer();if(new TextDecoder().decode(data.slice(0,5))!=='%PDF-')return reply({error:'Invalid PDF'},400);
- const safe=file.name.replace(/\.pdf$/i,'').replace(/[^A-Za-z0-9._-]/g,'_').slice(0,100)||'document';const hash=createHash('sha256').update(Buffer.from(data)).digest('hex');
- const key='member-uploads/'+id+'/'+hash+'-'+safe+'.pdf';const r=await memberDocumentStorage(session,'object/'+bucket+'/'+path(key),{method:'POST',headers:{'Content-Type':'application/pdf','x-upsert':'false'},body:data});return r.ok?reply({ok:true},201):reply({error:r.status===409?'File already uploaded':'Upload unavailable'},r.status===409?409:502);
+ const category=form.get('category')??'other';if(!validCategory(category))return reply({error:'Choose a valid document category'},400);const safe=documentFileName(file.name,category);const hash=createHash('sha256').update(Buffer.from(data)).digest('hex');
+ const key='member-uploads/'+id+'/'+hash+'-'+safe;const r=await memberDocumentStorage(session,'object/'+bucket+'/'+path(key),{method:'POST',headers:{'Content-Type':'application/pdf','x-upsert':'false'},body:data});return r.ok?reply({ok:true},201):reply({error:r.status===409?'File already uploaded':'Upload unavailable'},r.status===409?409:502);
  }catch{return reply({error:'Upload failed'},502);}
 }
 export async function DELETE(req:Request){

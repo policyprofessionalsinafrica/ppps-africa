@@ -31,6 +31,7 @@ jobs:
       - run: node scripts/check-site-origin.mjs
       - run: node scripts/check-newsletter.mjs
       - run: node --experimental-strip-types scripts/check-membership-plan.mjs
+      - run: node --experimental-strip-types scripts/check-saved-details.mjs
       - run: node --experimental-strip-types scripts/check-paystack.mjs
       - run: npm run build
         env:
