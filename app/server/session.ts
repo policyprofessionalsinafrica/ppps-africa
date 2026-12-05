@@ -78,7 +78,7 @@ export async function billingAdminRpc<T>(session:Session,rpc:'ppps_delete_select
 }
 
 export async function registerEmail(email:string,password:string):Promise<boolean>{
- try{const r=await request('/auth/v1/signup',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});return r.ok;}catch{return false;}
+ try{const r=await request('/auth/v1/signup',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});if(r.ok)return true;const error=await r.json().catch(()=>null);return error?.error_code==='user_already_exists'||error?.error_code==='email_exists'||error?.code==='user_already_exists'||error?.code==='email_exists';}catch{return false;}
 }
 export async function resendRegistrationCode(email:string):Promise<boolean>{
  try{const r=await request('/auth/v1/resend',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,type:'signup'})});return r.ok;}catch{return false;}

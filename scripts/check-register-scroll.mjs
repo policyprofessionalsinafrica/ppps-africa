@@ -18,7 +18,7 @@ try{
   if(!desktop&&(result.overflow!=='visible'||result.scrollHeight>result.clientHeight+2))throw Error('Mobile form should use natural page scrolling');
   const submit=page.getByRole('button',{name:'Create account',exact:true});
   await submit.scrollIntoViewIfNeeded();if(!await submit.isEnabled())throw Error('Registration is disabled');
-  const email=page.getByLabel('Email address',{exact:true});
+  const email=pane.getByLabel('Email address',{exact:true});
   if(!await email.isEditable())throw Error('Email is not editable');
   if(await page.locator('input[name="password"]').getAttribute('minlength')!=='12')throw Error('Missing password requirement');
   await submit.click();
@@ -28,6 +28,20 @@ try{
   if(!await page.getByLabel('Email verification code').isEditable())throw Error('Code field disabled');
   await page.getByRole('button',{name:'Verify and continue'}).scrollIntoViewIfNeeded();
   if(!await page.getByRole('button',{name:'Resend verification code'}).isEnabled())throw Error('Resend unavailable');
+  await page.goto('http://127.0.0.1:3100/login',{waitUntil:'load'});
+  const login=page.locator('.auth-card');
+  if(await login.getByText('Existing member account recovery',{exact:true}).count())throw Error('Legacy recovery link still visible');
+  await login.getByRole('button',{name:'Show password',exact:true}).click();
+  if(await login.locator('input[name="password"]').getAttribute('type')!=='text')throw Error('Password toggle failed');
+  if(!await login.getByRole('checkbox',{name:'Remember me',exact:true}).isEnabled())throw Error('Remember me missing');
+  await login.getByRole('link',{name:'Forgot password?'}).click();
+  await page.getByRole('button',{name:'Send password reset link'}).waitFor();
+  await page.goto('http://127.0.0.1:3100/login/recover#recovery='+'a'.repeat(56),{waitUntil:'load'});
+  await page.getByRole('button',{name:'Generate strong password'}).click();
+  const first=await page.locator('input[name="password"]').inputValue(),second=await page.locator('input[name="confirm"]').inputValue();
+  if(first.length<12||first!==second)throw Error('Generated password did not populate both fields');
+  if(new URL(page.url()).hash)throw Error('Recovery fragment was not removed');
+  if(!await page.getByRole('button',{name:'Save password and sign in'}).isEnabled())throw Error('Reset submit disabled');
   await page.close();
  }
  console.log('Registration controls, required fields, code entry and responsive layout verified without creating accounts or sending email.');

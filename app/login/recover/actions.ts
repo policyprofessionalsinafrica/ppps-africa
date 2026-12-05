@@ -11,7 +11,7 @@ export async function finishRecovery(_state:RecoveryState,form:FormData):Promise
  const password=String(form.get('password')??''),confirm=String(form.get('confirm')??''),hash=String(form.get('token_hash')??''),remember=form.get('remember')==='yes';
  if(password.length<12||password.length>128||password!==confirm)return {ok:false,message:'Enter matching passwords of 12–128 characters.'};
  if(hash){
-  if(!/^[a-f0-9]{64}$/i.test(hash))return {ok:false,message:'Invalid or expired reset link. Request a new one.'};
+  if(!/^(?:pkce_)?[a-f0-9]{56,64}$/i.test(hash))return {ok:false,message:'Invalid or expired reset link. Request a new one.'};
   const session=await resetPasswordFromLink(hash,password,remember);
   if(!session)return {ok:false,message:'Unable to complete password reset. Request a fresh link, or try signing in with the new password.'};
   redirect(session.admin?'/admin':'/account');
