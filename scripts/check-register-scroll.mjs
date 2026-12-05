@@ -31,6 +31,9 @@ try{
   await pane.locator('input[name="password"]').fill('synthetic-test-password');
   await pane.locator('input[name="confirm"]').fill('synthetic-test-password');
   await pane.locator('input[name="adult"]').check();
+  await pane.locator('select[name="id_type"]').selectOption('National ID');
+  await pane.locator('input[name="id_number"]').fill('00000000');
+  if(await pane.locator('input[name="conference_reference"]').count())throw Error('Conference reference field should be removed');
   await pane.locator('select[name="gender"]').selectOption('Other / Prefer not to say');
   await pane.locator('input[name="date_of_birth"]').fill('1990-01-01');
   await pane.locator('input[name="phone"]').fill('0000000000');
@@ -49,7 +52,7 @@ try{
   await page.route('**/api/auth/registration',async route=>{
    const body=route.request().postDataJSON();
    if(body.action!=='signup'||body.email!=='synthetic@example.invalid'||body.adult!=='yes'||body.plan!=='professional')throw Error('Incorrect signup request');
-   if(body.first_name||body.phone||body.date_of_birth)throw Error('Profile information passed to signup');
+   if(body.first_name||body.phone||body.date_of_birth||body.id_number)throw Error('Profile information passed to signup');
    signupCalls++;
    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,email:'synthetic@example.invalid',message:'Check your email for a confirmation link.'})});
   });
