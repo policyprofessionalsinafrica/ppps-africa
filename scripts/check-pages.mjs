@@ -13,6 +13,7 @@ for(const {source} of [...routes,{source:'/credits'},{source:'/conference-regist
  const response=await fetch(base+source);
  const html=await response.text();
  if(emailPlaceholder.test(html))bad.push(source+' contains obfuscated email');
+ if(/Migration\s+preview\s*(?:·|&middot;|&#183;)\s*Transactions\s+disabled/i.test(html.replace(/<[^>]*>/g,' ')))bad.push(source+' contains obsolete floating migration notice');
  if(!html.includes('mailto:info@pppsk.org'))bad.push(source+' missing real contact email');
  if(!['/login','/register','/plans','/privacy','/terms','/credits','/conference','/conference/2027/register','/conference-register','/conference/concept-note','/events'].includes(source)&&!html.includes('id="ppps-critical-header"'))bad.push(source+' missing critical header CSS');
  const header=html.match(/<header\b[^>]*data-ppps-header="v1"[^>]*>[\s\S]*?<\/header>/i)?.[0];

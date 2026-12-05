@@ -41,6 +41,7 @@ jobs:
           npm run test:pages || { cat /tmp/ppps-server.log; exit 1; }
           npx playwright install --with-deps chromium
           node scripts/check-header-browser.mjs
+          node --experimental-strip-types scripts/check-plan-confirmation.mjs
           node scripts/check-registration-api.mjs
           node scripts/check-register-scroll.mjs
           node scripts/check-conference.mjs

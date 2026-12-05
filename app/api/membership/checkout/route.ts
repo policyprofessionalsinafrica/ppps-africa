@@ -16,7 +16,7 @@ export async function POST(req:Request){
   const raw=await req.text();if(raw.length>4096)return reply({ok:false,message:'Invalid request.'},400);
   const b=JSON.parse(raw);
   if(b.action==='select'){const plan=typeof b.plan==='string'?planById(b.plan):null;if(!plan)return reply({ok:false,message:'Select a valid membership plan.'},400);const ok=await selectMembershipPlan(session,plan.tier);return ok?reply({ok:true,message:'Plan selected. Your application is awaiting Secretariat approval.'}):reply({ok:false,message:'Complete your application first, or contact the Secretariat to change an approved membership.'},409);}
-  if(b.action==='start'){const result=await startCheckout(session.user.id);return reply(result,result.ok?200:409);}
+  if(b.action==='start'){const plan=typeof b.plan==='string'?planById(b.plan):null;if(!plan)return reply({ok:false,message:'Confirm a valid membership plan before checkout.'},400);const result=await startCheckout(session.user.id,plan.tier);return reply(result,result.ok?200:409);}
   if(b.action==='verify'&&typeof b.reference==='string'&&referencePattern.test(b.reference)){
    const result=await verifyCheckout(b.reference,session.user.id);
    if(result.kind==='verified')return reply({ok:true,message:result.mode==='test'?'Test payment verified. No live payment, invoice or membership activation was recorded.':'Paystack payment verified. Your payment is recorded for Secretariat reconciliation.'});

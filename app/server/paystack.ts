@@ -26,11 +26,12 @@ async function paystack(path:string,init:RequestInit={}):Promise<Record<string,u
  return body.data;
 }
 async function readOrder(reference:string):Promise<PrivateOrder|null>{if(!referencePattern.test(reference))return null;const rows=await database<PrivateOrder[]>('ppps_membership_checkout?reference=eq.'+reference+'&select=reference,member_id,owner_user_id,tier,amount_minor,currency,mode,cycle_key,invoice_number,status,created_at,verified_at,authorization_url,provider_transaction_id&limit=1');return rows[0]??null;}
-export async function startCheckout(owner:string){
+export async function startCheckout(owner:string,expectedTier:string){
  if(!checkoutEnabled())return {ok:false,message:'Online checkout is not enabled yet. Contact the Secretariat.'};
  const mode=paymentMode()!;
  const order=await database<BeginOrder|null>('rpc/ppps_begin_membership_checkout',{method:'POST',body:JSON.stringify({p_user:owner,p_reference:'ppps-'+randomUUID().replaceAll('-',''),p_mode:mode})});
  if(!order)return {ok:false,message:'An approved membership plan or eligible issued renewal invoice is required before payment. Contact the Secretariat if your application is already approved.'};
+ if(order.tier!==expectedTier)return {ok:false,message:'Your approved membership has changed. Review the correct plan before checkout.'};
  if(order.status==='verified')return {ok:false,message:mode==='test'?'A test payment has already been verified for this application.':'Payment is already verified. The Secretariat will reconcile your membership and receipt.'};
  if(order.status!=='pending')return {ok:false,message:'This payment requires reconciliation by the Secretariat. Do not pay again.'};
  if(validCheckoutUrl(order.authorization_url))return {ok:true,url:order.authorization_url};

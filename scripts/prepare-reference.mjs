@@ -8,6 +8,7 @@ import {createImageOptimizer} from './optimize-images.mjs';
 import {renderSharedHeader,replaceSharedHeader} from './shared-header.mjs';
 import {addPublicCatalogue} from './public-catalogue.mjs';
 import {preservePublicEmail} from './public-email.mjs';
+import {removeMigrationNotice} from './remove-migration-notice.mjs';
 
 const archive = path.resolve('ppps-reference.tar.gz');
 const target = path.resolve('public/ppps-reference');
@@ -75,7 +76,7 @@ for (const [rel,buffer] of entries) {
     const local=completePage(buffer.toString('utf8'),route,shell).replace(/\b(href|src|action|poster)\s*=\s*(["'])(?:https?:)?\/\/(?:www\.)?pppsk\.org(?=\/|[?#]|["'])([^"']*)\2/gi,(_all,attr,quote,rest)=>{let url=rest||'/';if(url==='/.')url='/';if(url.startsWith('/.#'))url='/'+url.slice(2);if(url.startsWith('#')||url.startsWith('?'))url='/'+url;return attr+'='+quote+url+quote;});
     const withAccountLinks=replaceSharedHeader(local,sharedHeader);
     const result=replaceReferenceIcons(withAccountLinks);
-    const finished=preservePublicEmail(addPublicCatalogue(updateReferenceFooter(result.html,route),route));
+    const finished=removeMigrationNotice(preservePublicEmail(addPublicCatalogue(updateReferenceFooter(result.html,route),route)));
     if(/Still\s+under\s*(?:<[^>]+>\s*)*construction|It remains pending migration\./i.test(finished))throw new Error('Construction notice remains at '+route);
     if(!/<\/head>/i.test(finished))throw new Error('Missing document head at '+route);
     const styled=finished.replace(/<\/head>/i,'<style id="ppps-critical-header">'+headerCss+'</style><style id="ppps-responsive-overrides">'+responsiveCss+'</style></head>');
