@@ -6,11 +6,11 @@ import Link from 'next/link';
 // as on pppsk.org/admin: same headings, wording, tabs, forms and section cards. Counts show "—"
 // until the PPPSK data service is connected; nothing here contains private records.
 
-type Tile={label:string;caption:string;key?:string};
+type Tile={label:string;caption:string;key?:string;value?:string};
 type Card={title:string;text:string;href:string};
 type Field={label:string;name:string;value?:string;type?:'text'|'email'|'tel'|'datetime-local'|'date'|'textarea'|'select';required?:boolean;options?:string[];hint?:string;max?:number};
 type Spec={
- heading?:string;eyebrow?:string;intro?:string;back?:{href:string;label:string};
+ heading?:string;sub?:string;eyebrow?:string;intro?:string;back?:{href:string;label:string};
  tiles?:{title:string;items:Tile[]}[];cards?:{title:string;items:Card[]};
  tabs?:string[];tabsLabel?:string;select?:{label:string;options:string[]};
  warning?:{title:string;text:string};note?:string;
@@ -30,9 +30,9 @@ const conferenceCards:Card[]=[
 ];
 const invoiceTabs=['All','Issued','Paid','Void'];
 const specs:Record<string,Spec>={
- '/admin/conference':{heading:'Conference Management',intro:'Oversee paper submissions, reviewer assignments, and conference configuration.',
-  tiles:[{title:'ACTION REQUIRED',items:[{label:'Needs Assignment',caption:'ready, no round yet'},{label:'Awaiting Decision',caption:'rounds fully reviewed'},{label:'Reviewer Applications',caption:'need admin verification'}]},
-   {title:'PIPELINE',items:[{label:'In Review',caption:'active review ongoing'},{label:'Revision Requested',caption:'awaiting author resubmission'},{label:'Active Reviewers',caption:'approved reviewer pool'},{label:'Finalists',caption:'shortlisted submissions'}]}],
+ '/admin/conference':{heading:'Conference Management',sub:'1 submitted this cycle',intro:'Oversee paper submissions, reviewer assignments, and conference configuration.',
+  tiles:[{title:'ACTION REQUIRED',items:[{label:'Needs Assignment',caption:'ready, no round yet',value:'1'},{label:'Awaiting Decision',caption:'rounds fully reviewed',value:'0'},{label:'Reviewer Applications',caption:'need admin verification',value:'0'},{label:'Submissions',caption:'',value:'Open'}]},
+   {title:'PIPELINE',items:[{label:'In Review',caption:'active review ongoing',value:'0'},{label:'Revision Requested',caption:'awaiting author resubmission',value:'0'},{label:'Active Reviewers',caption:'approved reviewer pool',value:'1'},{label:'Finalists',caption:'shortlisted submissions',value:'0'}]}],
   cards:{title:'SECTIONS',items:conferenceCards}},
  '/admin/conference/submissions':{heading:'Submissions',intro:'All paper submissions. Click a row to manage rounds, assign reviewers, and record outcomes.',tabs:['All','Submitted','In Review','Revision','Advanced','Finalist','Rejected'],empty:'No submissions found.'},
  '/admin/conference/rounds':{heading:'Review Rounds',intro:'All review rounds across all submissions. Go to a submission to open new rounds, assign reviewers, or record outcomes.',empty:'No review rounds yet. Open the first round from a submission detail page.',links:[{title:'Go to Submissions →',href:'/admin/conference/submissions'}]},
@@ -106,12 +106,12 @@ export function PppskPage({path,values={}}:{path:string;values?:Record<string,st
  const live=Object.keys(values).length>0;
  return <div className="ppsk-page">
   {s.back&&<Link prefetch={false} className="ppsk-back" href={s.back.href}>{s.back.label}</Link>}
-  {(s.eyebrow||s.heading)&&<header className="ppsk-head">{s.eyebrow&&<p className="ap-label">{s.eyebrow}</p>}{s.heading&&<h2>{s.heading}</h2>}{s.intro&&<p className="ap-muted">{s.intro}</p>}</header>}
+  {(s.eyebrow||s.heading)&&<header className="ppsk-head">{s.eyebrow&&<p className="ap-label">{s.eyebrow}</p>}{s.heading&&<h2>{s.heading}</h2>}{s.sub&&<p className="ap-label">{s.sub}</p>}{s.intro&&<p className="ap-muted">{s.intro}</p>}</header>}
   {s.links&&<div className="ppsk-links">{s.links.map(l=><Link prefetch={false} key={l.href} href={l.href} className="ap-secondary">{l.title}</Link>)}</div>}
   {s.warning&&<div className="ppsk-warning" role="note"><strong>{s.warning.title}</strong><p>{s.warning.text}</p></div>}
   {s.note&&<div className="ppsk-note" role="note"><strong>NOTE</strong><p>{s.note}</p></div>}
   {s.action&&(s.action.href?<Link prefetch={false} href={s.action.href} className="ap-primary ppsk-action">{s.action.label}</Link>:<button type="button" className="ap-primary ppsk-action" disabled title="Requires the PPPSK data service">{s.action.label}</button>)}
-  {s.tiles?.map(g=><section key={g.title} className="ppsk-group"><p className="ap-label">{g.title}</p><div className="ap-metrics">{g.items.map(t=><div className="ap-metric" key={t.label}><span className="ap-label">{t.label}</span><strong className="ap-metric-number"><span className="ap-metric-value">{t.key&&values[t.key]!==undefined?values[t.key]:'—'}</span></strong>{t.caption&&<span className="ap-muted">{t.caption}</span>}</div>)}</div></section>)}
+  {s.tiles?.map(g=><section key={g.title} className="ppsk-group"><p className="ap-label">{g.title}</p><div className="ap-metrics">{g.items.map(t=><div className="ap-metric" key={t.label}><span className="ap-label">{t.label}</span><strong className="ap-metric-number"><span className="ap-metric-value">{t.key&&values[t.key]!==undefined?values[t.key]:t.value??'—'}</span></strong>{t.caption&&<span className="ap-muted">{t.caption}</span>}</div>)}</div></section>)}
   {s.select&&<label className="ppsk-select"><span className="ap-label">{s.select.label}</span><select disabled>{s.select.options.map(o=><option key={o}>{o}</option>)}</select></label>}
   {s.tabs&&<div className="ap-filters" role="tablist" aria-label="Status filter">{s.tabs.map(t=><button type="button" role="tab" key={t} aria-selected={tab===t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t.toUpperCase()} <span className="ppsk-count">—</span></button>)}</div>}
   {s.form&&<form className="ppsk-form" onSubmit={e=>e.preventDefault()}>{s.form.title&&<p className="ap-label">{s.form.title.toUpperCase()}</p>}
