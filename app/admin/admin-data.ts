@@ -1,6 +1,7 @@
 import type {IconName} from '../coreui-icon';
 export type AdminPage={path:string;group:string;title:string;icon:IconName;description:string;filters?:string[];search?:boolean;action?:string};
 export const adminPages:AdminPage[]=[
+ {path:'/admin/enquiries',group:'MODULES',title:'Opportunities & Partnerships',icon:'mail',description:'Internship, volunteer, job, donation, sponsorship and partnership enquiries from the website.'},
  {path:'/admin/donations',group:'PAYMENTS',title:'Donations',icon:'research',description:'Review voluntary donation invoices and record reconciled receipts.'},
  {path:'/admin/academy/training-requests',group:'ACADEMY',title:'Training Requests',icon:'mail',description:'Review corporate training proposal requests.'},
   {

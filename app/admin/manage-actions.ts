@@ -313,3 +313,11 @@ export async function contactMessageAction(id:string,op:'status'|'delete',status
  if(!['new','read','replied','archived'].includes(status??''))return {ok:false,message:'Invalid status.'};
  return done(await adminWrite(session,'ppps_contact_messages','PATCH','id=eq.'+id,{status}),'Marked '+status+'.');
 }
+
+export async function enquiryAction(id:string,op:'status'|'delete',status?:string):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ if(!uuid.test(id))return {ok:false,message:'Invalid enquiry.'};
+ if(op==='delete')return done(await adminWrite(session,'ppps_enquiries','DELETE','id=eq.'+id),'Enquiry deleted.');
+ if(!['new','contacted','closed'].includes(status??''))return {ok:false,message:'Invalid status.'};
+ return done(await adminWrite(session,'ppps_enquiries','PATCH','id=eq.'+id,{status}),'Marked '+status+'.');
+}
