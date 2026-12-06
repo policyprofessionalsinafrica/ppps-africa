@@ -68,7 +68,7 @@ export async function createProgrammeAction(_s:SaveResult|null,f:FormData):Promi
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  const title=text(f,'title',250),pillar=text(f,'pillar',200),eligibility=text(f,'eligibility',100)||'Open';
  if(!title||!pillar)return {ok:false,message:'Title and pillar are required.'};
- return done(await adminWrite(session,'ppps_programmes','POST','',{slug:slugify(title),title,pillar,eligibility,mode:'physical_hybrid'}),'Programme created.');
+ return done(await adminWrite(session,'ppps_programmes','POST','',{slug:slugify(title),title,pillar,eligibility,mode:text(f,'mode',20)==='e_learning'?'e_learning':'physical_hybrid'}),'Programme created.');
 }
 export async function createOfferingAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
