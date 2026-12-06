@@ -239,3 +239,54 @@ export async function offeringEventAction(id:string,op:'create'|'link'|'unlink',
  if(!made.ok)return done(made,'');
  return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{linked_event_id:evId,linked_event:o.programme_title}),'Draft event created and linked.');
 }
+
+const imgExt=(file:File)=>{const e=(file.name.split('.').pop()??'').toLowerCase();return ['jpg','jpeg','png','webp'].includes(e)?e:'';};
+export async function eventImageAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',12),eventId=text(f,'event',40);if(!uuid.test(eventId))return {ok:false,message:'Invalid event.'};
+ const stored=(url:string)=>/\/ppps-event-images\/([A-Za-z0-9._\/-]+)$/.exec(url);
+ const rm=async(url:string)=>{const m=stored(url);if(m)try{await adminStorage(session,'object/ppps-event-images/'+m[1],{method:'DELETE'});}catch{}};
+ if(op==='removecover'){const cur=(await adminRead(session,'ppps_events','select=cover_image_url&source_id=eq.'+eventId)) as unknown as {cover_image_url:string|null}[]|null;if(cur?.[0]?.cover_image_url)await rm(cur[0].cover_image_url);return done(await adminWrite(session,'ppps_events','PATCH','source_id=eq.'+eventId,{cover_image_url:null}),'Cover image removed.');}
+ if(op==='delete'){const id=text(f,'id',40);if(!uuid.test(id))return {ok:false,message:'Invalid image.'};const cur=(await adminRead(session,'ppps_event_images','select=url&id=eq.'+id)) as unknown as {url:string}[]|null;if(cur?.[0]?.url)await rm(cur[0].url);return done(await adminWrite(session,'ppps_event_images','DELETE','id=eq.'+id),'Image deleted.');}
+ const file=f.get('file');if(!(file instanceof File)||!file.size)return {ok:false,message:'Choose an image to upload.'};
+ if(file.size>10*1024*1024)return {ok:false,message:'Image is larger than 10 MB.'};const ext=imgExt(file);if(!ext)return {ok:false,message:'Allowed images: JPEG, PNG, WEBP.'};
+ const key=eventId+'/'+randomUUID()+'.'+ext;
+ try{const up=await adminStorage(session,'object/ppps-event-images/'+key,{method:'POST',headers:{'Content-Type':file.type||'image/'+(ext==='jpg'?'jpeg':ext)},body:Buffer.from(await file.arrayBuffer())});if(!up.ok)return {ok:false,message:'Upload failed.'};}catch{return {ok:false,message:'Upload failed.'};}
+ const url=adminStorageOrigin(session)+'/storage/v1/object/public/ppps-event-images/'+key;
+ if(op==='cover'){const cur=(await adminRead(session,'ppps_events','select=cover_image_url&source_id=eq.'+eventId)) as unknown as {cover_image_url:string|null}[]|null;if(cur?.[0]?.cover_image_url)await rm(cur[0].cover_image_url);return done(await adminWrite(session,'ppps_events','PATCH','source_id=eq.'+eventId,{cover_image_url:url}),'Cover image updated.');}
+ const caption=text(f,'caption',200),ord=text(f,'order',4);
+ return done(await adminWrite(session,'ppps_event_images','POST','',{event_id:eventId,url,caption:caption||null,position:ord===''?0:Math.max(0,Number(ord)||0)}),'Image added.');
+}
+export async function ticketAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),eventId=text(f,'event',40),id=text(f,'id',40);if(!uuid.test(eventId))return {ok:false,message:'Invalid event.'};
+ if(op==='toggle'){if(!uuid.test(id))return {ok:false,message:'Invalid ticket type.'};const to=text(f,'to',10);if(!['active','inactive'].includes(to))return {ok:false,message:'Invalid status.'};return done(await adminWrite(session,'ppps_event_ticket_types','PATCH','id=eq.'+id,{status:to}),to==='active'?'Ticket type activated.':'Ticket type deactivated.');}
+ const name=text(f,'name',120),perks=text(f,'perks',600),cap=text(f,'capacity',7),kes=text(f,'price_kes',12),usd=text(f,'price_usd',12);
+ if(!name)return {ok:false,message:'Enter a ticket name.'};
+ if(!/^\d{1,7}$/.test(cap))return {ok:false,message:'Capacity must be a whole number.'};
+ for(const v of [kes,usd])if(v&&!/^\d{1,10}(\.\d{1,2})?$/.test(v))return {ok:false,message:'Prices must be numbers.'};
+ const k=kes?Number(kes):null,u=usd?Number(usd):null;const fmt=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2});
+ const label=[u!=null?'USD '+fmt(u):'',k!=null?'KES '+fmt(k):''].filter(Boolean).join(' / ')||'Free';
+ const row={name,price_label:label,price_kes:k,price_usd:u,capacity:Number(cap),perks:perks||null};
+ if(op==='edit'){if(!uuid.test(id))return {ok:false,message:'Invalid ticket type.'};return done(await adminWrite(session,'ppps_event_ticket_types','PATCH','id=eq.'+id,row),'Ticket type saved.');}
+ const ex=(await adminRead(session,'ppps_event_ticket_types','select=position&event_id=eq.'+eventId+'&order=position.desc&limit=1')) as unknown as {position:number}[]|null;
+ return done(await adminWrite(session,'ppps_event_ticket_types','POST','',{id:randomUUID(),event_id:eventId,position:(ex?.[0]?.position??0)+1,status:'active',eligibility:'OPEN',...row}),'Ticket type added.');
+}
+export async function promoteWaitlistAction(sourceRow:number):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ if(!Number.isInteger(sourceRow)||sourceRow<0)return {ok:false,message:'Invalid registration.'};
+ return done(await adminWrite(session,'ppps_event_registration_snapshot','PATCH','source_row=eq.'+sourceRow+'&status=like.waitlist*',{status:'confirmed'}),'Promoted to confirmed.');
+}
+export async function gateCheckAction(eventId:string,code:string):Promise<{ok:boolean;message:string;scanned?:number}>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const c=code.trim().slice(0,100);if(!uuid.test(eventId)||!c)return {ok:false,message:'Invalid code.'};
+ const ev=(await adminRead(session,'ppps_events','select=title&source_id=eq.'+eventId)) as unknown as {title:string}[]|null;if(!ev?.length)return {ok:false,message:'Event not found.'};
+ const n=Number(c.replace(/^.*[^0-9]/,''));if(!Number.isInteger(n))return {ok:false,message:'Not a valid ticket code.'};
+ const reg=(await adminRead(session,'ppps_event_registration_snapshot','select=attendee,ticket,status,event_title&source_row=eq.'+n)) as unknown as {attendee:string;ticket:string;status:string;event_title:string}[]|null;
+ const r=reg?.[0];if(!r||r.event_title!==ev[0].title)return {ok:false,message:'Ticket not found for this event.'};
+ if(r.status!=='confirmed')return {ok:false,message:r.attendee+' — ticket is '+r.status+', not valid for entry.'};
+ const w=await adminWrite(session,'ppps_gate_scans','POST','',{event_id:eventId,code:String(n)});
+ if(!w.ok)return {ok:false,message:r.attendee+' — already scanned.'};
+ const cnt=(await adminRead(session,'ppps_gate_scans','select=id&event_id=eq.'+eventId)) as unknown as unknown[]|null;
+ return {ok:true,message:'Admitted: '+r.attendee+' ('+r.ticket+')',scanned:cnt?.length};
+}

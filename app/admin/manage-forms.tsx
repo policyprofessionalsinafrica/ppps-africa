@@ -2,8 +2,8 @@
 import {useActionState,useEffect,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import Link from 'next/link';
-import {saveEventAction,setEventStatusAction,updateProgrammeAction,programmeDocAction,updateOfferingAction,setOfferingStatusAction,offeringEventAction,categoryAction,cohortDetailAction,reviewerAction,roundAction,teamAction,contentAction,galleryAction,orderAction,cohortAction,bookingAction,conferenceConfigAction,trainingAction,refundAction,nominationAction,createProgrammeAction,createOfferingAction,agencyAction,promoAction,type SaveResult} from './manage-actions';
-import type {CohortCategory,CohortStage,ReviewerRow,RoundRow,TeamRow,ContentRow,GalleryRow,OrderRow,CohortRow,BookingRow,ConferenceConfig,TrainingResource,RefundRow,NominationRow,EventRecord,ProgrammeRecord,OfferingRecord,Category,Agency,PromoCode} from '../server/restored-types';
+import {saveEventAction,setEventStatusAction,updateProgrammeAction,programmeDocAction,updateOfferingAction,setOfferingStatusAction,eventImageAction,ticketAction,promoteWaitlistAction,gateCheckAction,offeringEventAction,categoryAction,cohortDetailAction,reviewerAction,roundAction,teamAction,contentAction,galleryAction,orderAction,cohortAction,bookingAction,conferenceConfigAction,trainingAction,refundAction,nominationAction,createProgrammeAction,createOfferingAction,agencyAction,promoAction,type SaveResult} from './manage-actions';
+import type {CohortCategory,CohortStage,ReviewerRow,RoundRow,TeamRow,ContentRow,GalleryRow,OrderRow,CohortRow,BookingRow,ConferenceConfig,TrainingResource,RefundRow,NominationRow,EventRecord,EventImage,TicketType,EventRegistration,ProgrammeRecord,OfferingRecord,Category,Agency,PromoCode} from '../server/restored-types';
 
 
 function Msg({r}:{r:SaveResult|null}){return r?<p role={r.ok?'status':'alert'} className={r.ok?'ap-muted':'ap-error'}>{r.message}</p>:null;}
@@ -13,8 +13,8 @@ export function EventStatusButtons({event}:{event:EventRecord}){
  const router=useRouter();const [pending,start]=useTransition();const [msg,setMsg]=useState('');
  function go(status:string,confirmText?:string){if(confirmText&&!window.confirm(confirmText))return;start(async()=>{const r=await setEventStatusAction(event.source_id,status);setMsg(r.ok?'':r.message);if(r.ok)router.refresh();});}
  return <>{(event.status==='draft'||event.status==='closed')&&<button type="button" className="ap-secondary" disabled={pending} onClick={()=>go('published')}>{event.status==='closed'?'Reopen':'Publish'}</button>}
-  {event.status==='published'&&<button type="button" className="ap-secondary" disabled={pending} onClick={()=>go('closed','Close registrations for "'+event.title+'"?')}>Close</button>}
-  {event.status!=='cancelled'&&<button type="button" className="ap-secondary" disabled={pending} onClick={()=>go('cancelled','Cancel "'+event.title+'"? It will be marked cancelled.')}>Cancel</button>}{msg&&<small role="alert">{msg}</small>}</>;
+  {event.status==='published'&&<button type="button" className="ap-secondary" disabled={pending} onClick={()=>go('closed','Close registrations for "'+event.title+'"?')}>Close Event</button>}
+  {event.status!=='cancelled'&&<button type="button" className="ap-secondary" disabled={pending} onClick={()=>go('cancelled','Cancel "'+event.title+'"? It will be marked cancelled.')}>Cancel Event</button>}{msg&&<small role="alert">{msg}</small>}</>;
 }
 export function EventForm({event}:{event?:EventRecord}){
  const [r,act,pending]=useActionState(saveEventAction,null);
@@ -26,7 +26,7 @@ export function EventForm({event}:{event?:EventRecord}){
   <label>{lbl('Description')}<textarea name="description" rows={5} defaultValue={event?.description??''}/></label>
   {!event&&<label>{lbl('Pricing',true)}<select name="pricing" required defaultValue=""><option value="" disabled>Select…</option><option>Free Event</option><option>Paid Event</option></select><small className="ap-muted">You must explicitly set the pricing model before publishing.</small></label>}
   <label>{lbl('Event capacity')}<input name="capacity" inputMode="numeric" defaultValue={event?.capacity??''}/><small className="ap-muted">Registrations beyond this number go to the waitlist automatically.</small></label>
-  <div className="ppsk-form-actions"><button type="submit" className="ap-primary" disabled={pending}>{event?'Save Event':'Create Event'}</button><Link prefetch={false} className="ap-secondary" href="/admin/events">Cancel</Link></div>
+  <div className="ppsk-form-actions"><button type="submit" className="ap-primary" disabled={pending}>{event?'Save Changes':'Create Event'}</button><Link prefetch={false} className="ap-secondary" href="/admin/events">Cancel</Link></div>
   {!event&&<p className="ap-muted">Events are created as Draft. Add ticket types on the next page, then publish when ready.</p>}<Msg r={r}/></form>;
 }
 export function ProgrammeForm({row}:{row:ProgrammeRecord}){
@@ -274,4 +274,45 @@ export function OfferingEventLink({id,linked,eventId,events}:{id:string;linked:s
  const router=useRouter();const [p,start]=useTransition();const [msg,setMsg]=useState('');const [pick,setPick]=useState(false);const [sel,setSel]=useState('');
  const run=(op:'create'|'link'|'unlink',ev?:string)=>start(async()=>{const r=await offeringEventAction(id,op,ev);setMsg(r.message??'');if(r.ok){setPick(false);router.refresh();}});
  return <div>{linked?<p>{eventId?<Link href={'/admin/events/'+eventId}>{linked}</Link>:linked} <button type="button" className="ap-secondary" disabled={p} onClick={()=>run('unlink')}>Unlink</button></p>:<><p>No event linked. Create a new one or link an existing event.</p><div className="ppsk-form-actions"><button type="button" className="ap-primary" disabled={p} onClick={()=>run('create')}>Create New Event</button><button type="button" className="ap-secondary" disabled={p} onClick={()=>setPick(!pick)}>Link Existing Event</button></div>{pick&&<div className="ppsk-form"><select aria-label="Event" value={sel} onChange={e=>setSel(e.target.value)}><option value="">Select an event…</option>{events.map(e=><option key={e.source_id} value={e.source_id}>{e.title}</option>)}</select><button type="button" className="ap-primary" disabled={p||!sel} onClick={()=>run('link',sel)}>Link</button></div>}</>}{msg&&<p role="status" className="ap-muted">{msg}</p>}</div>;
+}
+
+export function EventMedia({eventId,cover,images}:{eventId:string;cover:string|null;images:EventImage[]}){
+ const router=useRouter();const [r1,a1,p1]=useActionState(eventImageAction,null);const [r2,a2,p2]=useActionState(eventImageAction,null);const [r3,a3,p3]=useActionState(eventImageAction,null);const [r4,a4,p4]=useActionState(eventImageAction,null);
+ useEffect(()=>{if(r1?.ok||r2?.ok||r3?.ok||r4?.ok)router.refresh();},[r1,r2,r3,r4,router]);
+ return <><div className="ppsk-card">{cover?<img src={cover} alt="Event cover" style={{width:'100%',maxHeight:320,objectFit:'cover'}}/>:<p className="ap-muted" style={{textAlign:'center',padding:'48px 0'}}>No cover image</p>}
+  <form action={a1} className="ppsk-form"><input type="hidden" name="event" value={eventId}/><input type="hidden" name="op" value="cover"/><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required/><button className="ap-secondary" disabled={p1}>{cover?'Replace Image':'Upload Image'}</button><small className="ap-muted">JPEG · PNG · WEBP</small><Msg r={r1}/></form>
+  {cover&&<form action={a2}><input type="hidden" name="event" value={eventId}/><input type="hidden" name="op" value="removecover"/><button className="ap-secondary" disabled={p2}>Remove cover</button><Msg r={r2}/></form>}</div>
+  <div className="ppsk-card"><h3>Carousel Images</h3><p className="ap-muted">Upload images for the event gallery carousel. Images are ordered by upload order.</p>
+   <form action={a3} className="ppsk-form"><input type="hidden" name="event" value={eventId}/><input type="hidden" name="op" value="carousel"/><label>{lbl('Upload New Image')}<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required/></label><label>{lbl('Image caption (optional)')}<input name="caption" maxLength={200}/></label><label>{lbl('Order')}<input name="order" type="number" min={0} defaultValue={images.length}/></label><button className="ap-primary" disabled={p3}>Upload</button><Msg r={r3}/></form>
+   <p>{images.length}</p>{images.length?<ul className="ppsk-rows">{images.map(i=><li key={i.id}><img src={i.url} alt={i.caption??''} style={{width:96,height:64,objectFit:'cover'}}/> {i.caption??''} <form action={a4} style={{display:'inline'}}><input type="hidden" name="event" value={eventId}/><input type="hidden" name="op" value="delete"/><input type="hidden" name="id" value={i.id}/><button className="ap-danger" disabled={p4}>Delete</button></form></li>)}</ul>:<p className="ap-muted">No carousel images yet. Upload one to get started.</p>}<Msg r={r4}/></div></>;
+}
+export function EventTickets({eventId,tickets}:{eventId:string;tickets:TicketType[]}){
+ const router=useRouter();const [adding,setAdding]=useState(false);const [editing,setEditing]=useState<string|null>(null);const [r,act,pending]=useActionState(ticketAction,null);const [rt,tog,pt]=useActionState(ticketAction,null);
+ useEffect(()=>{if(r?.ok){setAdding(false);setEditing(null);router.refresh();}},[r,router]);useEffect(()=>{if(rt?.ok)router.refresh();},[rt,router]);
+ const form=(t?:TicketType)=><form action={act} className="ppsk-form"><input type="hidden" name="event" value={eventId}/><input type="hidden" name="op" value={t?'edit':'add'}/>{t&&<input type="hidden" name="id" value={t.id}/>}
+  <label>{lbl('Name',!t)}<input name="name" defaultValue={t?.name} placeholder="General Admission" required/></label><label>{lbl('KES price')}<input name="price_kes" type="number" min={0} step="0.01" defaultValue={t?.price_kes??''} placeholder="e.g. 5000"/></label><label>{lbl('USD price')}<input name="price_usd" type="number" min={0} step="0.01" defaultValue={t?.price_usd??''} placeholder="e.g. 40"/></label><label>{lbl('Capacity',!t)}<input name="capacity" type="number" min={0} defaultValue={t?.capacity??100} required/></label><label>{lbl('Perks')}<input name="perks" defaultValue={t?.perks??''} placeholder="Lunch, Certificate"/></label>
+  <div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>{t?'Save':'Add Ticket Type'}</button><button type="button" className="ap-secondary" onClick={()=>{setAdding(false);setEditing(null);}}>Cancel</button></div><Msg r={r}/></form>;
+ return <div><div className="ppsk-row-between"><h3>Ticket Types</h3><button type="button" className="ap-secondary" onClick={()=>{setAdding(!adding);setEditing(null);}}>+ Add Ticket Type</button></div>{adding&&form()}
+  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>Name</th><th>Price</th><th>Capacity</th><th>Perks</th><th>Status</th><th>Eligibility</th><th>Actions</th></tr></thead><tbody>{tickets.map(t=>editing===t.id?<tr key={t.id}><td colSpan={7}>{form(t)}</td></tr>:<tr key={t.id}><td>{t.name}</td><td>{t.price_label}</td><td>{t.capacity??'—'}</td><td>{t.perks??'—'}</td><td>{t.status==='active'?'Active':'Inactive'}</td><td>{t.eligibility}</td><td><button type="button" className="ap-secondary" onClick={()=>{setEditing(t.id);setAdding(false);}}>Edit</button><form action={tog} style={{display:'inline'}}><input type="hidden" name="event" value={eventId}/><input type="hidden" name="op" value="toggle"/><input type="hidden" name="id" value={t.id}/><input type="hidden" name="to" value={t.status==='active'?'inactive':'active'}/><button className="ap-secondary" disabled={pt}>{t.status==='active'?'Deactivate':'Activate'}</button></form></td></tr>)}</tbody></table>{!tickets.length&&<p className="ap-muted">No ticket types yet.</p>}</div><Msg r={rt}/></div>;
+}
+export function PromoteButton({row}:{row:number}){
+ const router=useRouter();const [p,start]=useTransition();const [m,setM]=useState('');
+ return <><button type="button" className="ap-secondary" disabled={p} onClick={()=>{if(!window.confirm('Promote this registration to a confirmed seat? Only do this when a seat has been freed.'))return;start(async()=>{const r=await promoteWaitlistAction(row);setM(r.ok?'':r.message);if(r.ok)router.refresh();});}}>Promote</button>{m&&<small role="alert">{m}</small>}</>;
+}
+
+export function GateScanner({eventId,issued,scanned:initial}:{eventId:string;issued:number;scanned:number}){
+ const [scanned,setScanned]=useState(initial);const [code,setCode]=useState('');const [log,setLog]=useState<{ok:boolean;message:string}[]>([]);const [cam,setCam]=useState('Starting camera…');const [p,start]=useTransition();
+ const check=(c:string)=>start(async()=>{const r=await gateCheckAction(eventId,c);setLog(l=>[{ok:r.ok,message:r.message},...l].slice(0,20));if(r.ok&&typeof r.scanned==='number')setScanned(r.scanned);});
+ useEffect(()=>{let stop=false;let stream:MediaStream|null=null;let last='';
+  (async()=>{try{const BD=(window as unknown as {BarcodeDetector?:new(o:{formats:string[]})=>{detect:(v:HTMLVideoElement)=>Promise<{rawValue:string}[]>}}).BarcodeDetector;
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=document.getElementById('gate-video') as HTMLVideoElement|null;if(!v)return;v.srcObject=stream;await v.play();
+   if(!BD){setCam('Camera on, but this browser cannot read QR codes. Enter the ticket code below.');return;}
+   setCam('Point camera at a ticket QR code');const det=new BD({formats:['qr_code']});
+   const tick=async()=>{if(stop)return;try{const r=await det.detect(v);if(r[0]&&r[0].rawValue!==last){last=r[0].rawValue;check(last);setTimeout(()=>{last='';},4000);}}catch{}setTimeout(tick,500);};tick();
+  }catch{setCam('Camera unavailable. Camera permission denied. Please allow camera access and refresh the page, or enter the ticket code below.');}})();
+  return()=>{stop=true;stream?.getTracks().forEach(t=>t.stop());};// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[eventId]);
+ return <div><div className="ppsk-facts"><span>{issued} ISSUED</span> <span>{scanned} SCANNED</span> <span>{Math.max(0,issued-scanned)} REMAINING</span></div><video id="gate-video" playsInline muted style={{width:'100%',maxWidth:420,background:'#111'}}/><p className="ap-muted">{cam}</p>
+  <form onSubmit={e=>{e.preventDefault();if(code.trim()){check(code);setCode('');}}} className="ppsk-form"><label>{lbl('Ticket code')}<input value={code} onChange={e=>setCode(e.target.value)}/></label><button className="ap-primary" disabled={p}>Check in</button></form>
+  <ul className="ppsk-rows">{log.map((l,i)=><li key={i} role="status" style={{color:l.ok?'#1a6b3a':'#a11'}}>{l.ok?'✓':'✗'} {l.message}</li>)}</ul></div>;
 }
