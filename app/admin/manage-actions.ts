@@ -260,7 +260,7 @@ export async function eventImageAction(_s:SaveResult|null,f:FormData):Promise<Sa
 export async function ticketAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  const op=text(f,'op',10),eventId=text(f,'event',40),id=text(f,'id',40);if(!uuid.test(eventId))return {ok:false,message:'Invalid event.'};
- if(op==='toggle'){if(!uuid.test(id))return {ok:false,message:'Invalid ticket type.'};const to=text(f,'to',10);if(!['active','inactive'].includes(to))return {ok:false,message:'Invalid status.'};return done(await adminWrite(session,'ppps_event_ticket_types','PATCH','id=eq.'+id,{status:to}),to==='active'?'Ticket type activated.':'Ticket type deactivated.');}
+ if(op==='toggle'){if(!uuid.test(id))return {ok:false,message:'Invalid ticket type.'};const to=text(f,'to',10);if(!['active','inactive'].includes(to))return {ok:false,message:'Invalid status.'};return done(await adminWrite(session,'ppps_event_ticket_types','PATCH','id=eq.'+id,{status:to.toUpperCase()}),to==='active'?'Ticket type activated.':'Ticket type deactivated.');}
  const name=text(f,'name',120),perks=text(f,'perks',600),cap=text(f,'capacity',7),kes=text(f,'price_kes',12),usd=text(f,'price_usd',12);
  if(!name)return {ok:false,message:'Enter a ticket name.'};
  if(!/^\d{1,7}$/.test(cap))return {ok:false,message:'Capacity must be a whole number.'};
@@ -270,7 +270,7 @@ export async function ticketAction(_s:SaveResult|null,f:FormData):Promise<SaveRe
  const row={name,price_label:label,price_kes:k,price_usd:u,capacity:Number(cap),perks:perks||null};
  if(op==='edit'){if(!uuid.test(id))return {ok:false,message:'Invalid ticket type.'};return done(await adminWrite(session,'ppps_event_ticket_types','PATCH','id=eq.'+id,row),'Ticket type saved.');}
  const ex=(await adminRead(session,'ppps_event_ticket_types','select=position&event_id=eq.'+eventId+'&order=position.desc&limit=1')) as unknown as {position:number}[]|null;
- return done(await adminWrite(session,'ppps_event_ticket_types','POST','',{id:randomUUID(),event_id:eventId,position:(ex?.[0]?.position??0)+1,status:'active',eligibility:'OPEN',...row}),'Ticket type added.');
+ return done(await adminWrite(session,'ppps_event_ticket_types','POST','',{id:randomUUID(),event_id:eventId,position:(ex?.[0]?.position??0)+1,status:'ACTIVE',eligibility:'OPEN',...row}),'Ticket type added.');
 }
 export async function promoteWaitlistAction(sourceRow:number):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
