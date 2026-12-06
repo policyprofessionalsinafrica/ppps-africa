@@ -4,13 +4,15 @@ import {AdminPortal} from '../admin-portal';
 import {adminPages} from '../admin-data';
 import {requireAdmin,getInvoices,getRestoredRows} from '../../server/session';
 import {invoiceScopes} from '../../server/invoice-types';
-import {memberPaths,programmePaths,type RestoredData,type MemberRecord,type ProgrammeRecord,type EventRecord,type TicketType,type CourseModule,type EventRegistration,type CertificateReview,type OfferingRecord,type IntakeRecord,type AcademyEnrolment,type MemberProfile,type Category,type TrainingResource,type CohortRow,type ReviewerRow,type RoundRow,type OrderRow,type BookingRow,type ConferenceConfig,type RefundRow,type NominationRow,type Agency,type PromoCode} from '../../server/restored-types';
+import {memberPaths,programmePaths,type RestoredData,type MemberRecord,type ProgrammeRecord,type EventRecord,type TicketType,type CourseModule,type EventRegistration,type CertificateReview,type OfferingRecord,type IntakeRecord,type AcademyEnrolment,type MemberProfile,type Category,type TrainingResource,type CohortRow,type CohortCategory,type CohortStage,type ReviewerRow,type RoundRow,type OrderRow,type BookingRow,type ConferenceConfig,type RefundRow,type NominationRow,type Agency,type PromoCode} from '../../server/restored-types';
 type Props={params:Promise<{section?:string[]}>};
 export const dynamic='force-dynamic';
 function identify(path:string){if(adminPages.some(p=>p.path===path))return {base:path,detail:undefined};
  const m=path.match(/^\/admin\/members\/([0-9a-f-]{36})$/i);if(m)return {base:'/admin/members',detail:m[1]};
  const p=path.match(/^\/admin\/academy\/programmes\/([a-z0-9-]+)$/);if(p)return {base:'/admin/academy/programmes',detail:p[1]};
  const o=path.match(/^\/admin\/academy\/offerings\/([0-9a-f-]{36})$/i);if(o)return {base:'/admin/academy/offerings',detail:o[1]};
+
+ const ch=path.match(/^\/admin\/innovation\/cohorts\/([0-9a-f-]{36})$/i);if(ch)return {base:'/admin/innovation/cohorts',detail:ch[1]};
  const c=path.match(/^\/admin\/conference\/submissions\/([a-z0-9-]+)$/);if(c)return {base:'/admin/conference/submissions',detail:c[1]};
  const e=path.match(/^\/admin\/events\/([0-9a-f-]{36})$/i);if(e)return {base:'/admin/events',detail:e[1]};return null;}
 export async function generateMetadata({params}:Props){const {section}=await params;const path='/admin'+(section?.length?'/'+section.join('/'):'');const base=identify(path)?.base;return {title:(adminPages.find(p=>p.path===base)?.title??'Admin')+' · Admin Portal',robots:{index:false,follow:false}};}
@@ -28,6 +30,7 @@ export default async function AdminPage({params}:Props){const {section}=await pa
  if(base==='/admin/refunds')tasks.push(getRestoredRows<RefundRow>(session,'ppps_refunds','select=*&order=created_at.desc').then(x=>{restored.refunds=x;}));
  if(base==='/admin/nominations')tasks.push(getRestoredRows<NominationRow>(session,'ppps_nominations','select=*&order=created_at.desc').then(x=>{restored.nominations=x;}));
  if(base==='/admin/innovation/cohorts')tasks.push(getRestoredRows<CohortRow>(session,'ppps_cohorts','select=*&order=created_at.desc').then(x=>{restored.cohorts=x;}));
+ if(base==='/admin/innovation/cohorts'&&detail){tasks.push(getRestoredRows<CohortCategory>(session,'ppps_cohort_categories','select=*&order=position&cohort_id=eq.'+encodeURIComponent(detail)).then(x=>{restored.cohortCats=x;}));tasks.push(getRestoredRows<CohortStage>(session,'ppps_cohort_stages','select=*&order=created_at&cohort_id=eq.'+encodeURIComponent(detail)).then(x=>{restored.cohortStages=x;}));}
  if(base==='/admin/academy/bookings')tasks.push(getRestoredRows<BookingRow>(session,'ppps_bookings','select=*&order=created_at.desc').then(x=>{restored.bookings=x;}));
  if(base==='/admin/academy/bookings')tasks.push(getRestoredRows<OfferingRecord>(session,'ppps_offerings','select=*&order=starts_on').then(x=>{restored.offeringTitles=[...new Set((x??[]).map(o=>o.programme_title))];}));
  if(base==='/admin/conference/config'){tasks.push(getRestoredRows<{data:ConferenceConfig}>(session,'ppps_conference_config','select=data&id=eq.1').then(x=>{restored.config=x?.[0]?.data??null;}));tasks.push(getRestoredRows<EventRecord>(session,'ppps_events','select=*&order=list_order.asc.nullslast,starts_on.desc').then(x=>{restored.eventTitles=x?.map(e=>e.title)??[];}));}
