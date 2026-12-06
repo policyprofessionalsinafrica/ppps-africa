@@ -31,6 +31,6 @@ export default async function ProgrammePage({params}:Props){
      :<p>No sessions are scheduled yet. <Link href="/academy/register">Register your interest</Link> or <Link href="/academy/training-calendar">see the training calendar</Link>.</p>}</section>
   </div>
   <div className="pd-side"><div className="pd-card"><h3>Category</h3><p>{p.category}</p>{d&&<><h3>Duration</h3><p>{d.duration}</p></>}<p className="pd-small">Participation in this programme contributes to your Continuing Professional Development (CPD) record.</p></div>
-   {first&&<CorporateBooking kes={first.fee_kes} usd={first.fee_usd} slug={slug}/>}</div>
+   {first&&<CorporateBooking kes={first.fee_kes} usd={first.fee_usd} slug={slug} title={p.title}/>}</div>
   </div></article></main>;
 }

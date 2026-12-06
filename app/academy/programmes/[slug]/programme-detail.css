@@ -15,3 +15,4 @@
 .pd-total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin:10px 0;font-size:14px}.pd-total strong{font-size:1.15rem;color:#1a3d28}.pd-book .pd-btn{width:100%;margin-top:6px}
 @media(max-width:960px){.pd-body{grid-template-columns:minmax(0,1fr)}.pd-side{position:static}}
 @media(max-width:640px){.pd-session{grid-template-columns:minmax(0,1fr)}.pd-fee{text-align:left}.pd-session .pd-btn{width:100%}}
+.pd-promo{display:grid;gap:6px;margin:12px 0 0;font-size:13px;color:#5c6b61}.pd-promo input{min-height:40px;padding:0 12px;border:1px solid #cfd8d2;border-radius:10px;font:inherit}
