@@ -342,3 +342,16 @@ body:has(.ap-shell)>main#main{margin:0!important;padding:0!important;max-width:n
 @media(max-width:1100px){.md-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.md-filters{grid-template-columns:1fr 1fr}.md-search{grid-column:1/-1}}
 @media(max-width:600px){.md-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.md-card{padding:12px}.md-card strong{font-size:1.5rem}.md-filters{grid-template-columns:1fr}.md-bulk-on{top:0}}
 .md-who{min-width:240px}.md-who small{overflow-wrap:normal;word-break:break-all}@media(max-width:900px){.md-who{min-width:0}}
+.md-page .ap-profile-card{margin:0;padding:0;border:1px solid var(--ap-line);border-radius:14px;background:#fff;box-shadow:0 1px 2px #14213114}
+.md-page .ap-profile-card>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 18px;font-weight:700;color:#10543e;cursor:pointer}
+.md-page .ap-profile-card>summary::-webkit-details-marker{display:none}
+.md-page .ap-profile-card>summary:before{content:"+";display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#e4f1eb;font-size:18px;line-height:1}
+.md-page .ap-profile-card[open]>summary:before{content:"–"}
+.md-page .ap-profile-card[open]>summary{border-bottom:1px solid var(--ap-line)}
+.md-page .ap-profile-card>p,.md-page .ap-profile-card>form,.md-page .ap-profile-card>[role=status]{margin:0;padding:14px 18px 0}
+.md-page .ap-profile-card>form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;padding-bottom:18px;align-items:end}
+.md-page .ap-profile-card label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.md-page .ap-profile-card input{min-height:44px;padding:10px 12px;border:1px solid #cdd6df;border-radius:10px;font-size:15px}
+.md-page{gap:20px}
+.md-tabs{margin-top:2px}
+.md-page .ap-profile-card>summary{margin:0!important;width:auto}
