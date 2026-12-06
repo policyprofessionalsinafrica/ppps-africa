@@ -3,8 +3,12 @@ export function planConfirmationPath(id:string){return individualPlanIds.some(x=
 export function loginDestination(next:unknown){
  if(next==='plans')return '/plans';
  if(typeof next==='string'&&next.startsWith('plan:'))return planConfirmationPath(next.slice(5));
+ if(typeof next==='string'&&returnPaths.test(next))return next;
  return '/account';
 }
+// Pages a visitor may be sent back to after signing in. Strict allow-list: no other path or host is ever accepted.
+const returnPaths=/^\/(?:account\/request\?type=(?:account_access|membership_interest|conference_interest)|conference-register\?role=(?:delegate|author|innovator|reviewer|judge)|plans|events|newsletter)$/;
+export function signInHref(path:string){return returnPaths.test(path)?'/login?next='+encodeURIComponent(path):'/login';}
 
 export function validPlanId(value:unknown):value is typeof individualPlanIds[number]{return typeof value==='string'&&individualPlanIds.some(x=>x===value);}
 export function registrationPath(value:unknown){return validPlanId(value)?'/register?plan='+value:'/register';}
