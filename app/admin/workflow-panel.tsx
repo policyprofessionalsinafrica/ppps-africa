@@ -36,7 +36,7 @@ export function WorkflowPanel({memberId,status,unpaid}:{memberId:string;status:s
    <label className="ap-field"><span>Transaction / payment reference</span><input value={ref} onChange={e=>setRef(e.target.value)} maxLength={160} disabled={busy}/></label>
    <button type="button" className="ap-primary" disabled={busy||ref.trim().length<3} onClick={()=>void run(()=>acknowledgePaymentAction(memberId,unpaid.invoice_number,method,ref.trim()),'I have verified this payment. Mark invoice '+unpaid.invoice_number+' as PAID and notify the applicant?')}>Acknowledge payment</button></div>}
   {inQueue&&<div className="ap-workflow">
-   {status!=='under_review'&&<button type="button" className="ap-primary" disabled={busy} onClick={()=>void run(()=>startReviewAction(memberId))}>Start review</button>}
+   {status!=='under_review'&&!unpaid&&<button type="button" className="ap-primary" disabled={busy} onClick={()=>void run(()=>startReviewAction(memberId))}>Start review</button>}
    <label className="ap-field"><span>Comment (required for Pend and Reject, shown to the applicant)</span><textarea rows={4} maxLength={4000} value={comment} onChange={e=>setComment(e.target.value)} disabled={busy}/></label>
    <div className="ap-workflow-buttons"><button type="button" className="ap-primary" disabled={busy} onClick={()=>void admit()}>Admit</button>
     <button type="button" className="ap-secondary" disabled={busy} onClick={()=>{if(needComment('pend'))void run(()=>pendAction(memberId,comment),'Send this application back to the applicant for action?');}}>Pend</button>
