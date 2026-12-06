@@ -191,9 +191,10 @@ export async function confirmOwnInvoice(session:Session,tier:string):Promise<{st
  }catch{return {state:'unavailable'};}
 }
 
-export async function markInvoicesPaid(session:Session,payload:{p_invoices:string[];p_method:string;p_reference:string;p_acknowledged:boolean}):Promise<string[]|null>{
+export type MarkPaidResult={receipts:string[];activated:{invoice:string;member:string;tier:string;active_from:string;expires_on:string}[];not_activated:{invoice:string;reason:string}[]};
+export async function markInvoicesPaid(session:Session,payload:{p_invoices:string[];p_method:string;p_reference:string;p_acknowledged:boolean}):Promise<MarkPaidResult|null>{
  if(!session.admin)return null;
- try{const r=await request('/rest/v1/rpc/ppps_admin_mark_invoices_paid',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;const d=await r.json();return Array.isArray(d)?d.map(String):null;}catch{return null;}
+ try{const r=await request('/rest/v1/rpc/ppps_admin_mark_invoices_paid',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;const d=await r.json();if(!d||!Array.isArray(d.receipts))return null;return {receipts:d.receipts.map(String),activated:Array.isArray(d.activated)?d.activated:[],not_activated:Array.isArray(d.not_activated)?d.not_activated:[]};}catch{return null;}
 }
 
 const writable=new Set(['ppps_cohort_categories','ppps_cohort_stages','ppps_reviewers','ppps_review_rounds','ppps_editorial_team','ppps_news','ppps_journal_issues','ppps_campaigns','ppps_gallery','ppps_institutional_orders','ppps_cohorts','ppps_bookings','ppps_conference_config','ppps_training_resources','ppps_refunds','ppps_nominations','ppps_events','ppps_event_ticket_types','ppps_event_images','ppps_gate_scans','ppps_course_modules','ppps_course_sections','ppps_course_blocks','ppps_course_quizzes','ppps_course_questions','ppps_course_assignments','ppps_conference_submissions','ppps_conference_submission_versions','ppps_event_registration_snapshot','ppps_programmes','ppps_offerings','ppps_conference_categories','ppps_agencies','ppps_promo_codes']);
