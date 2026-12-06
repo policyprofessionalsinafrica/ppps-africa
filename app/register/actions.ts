@@ -1,5 +1,6 @@
 'use server';
 import {redirect} from 'next/navigation';
+import {after} from 'next/server';
 import {headers} from 'next/headers';
 import {applicationAttachments,saveApplicationAttachments} from '../server/application-documents';
 import {currentSession,submitRegistration,selectMembershipPlan,getRestoredRows,memberSelfMutation,emailAlreadyRegistered,createGuestAccount} from '../server/session';
@@ -66,7 +67,7 @@ export async function submitApplicationAction(_state:RegistrationState,form:Form
   session=await currentSession();if(!session||session.admin)return {ok:false,message:'We could not start your application right now. Please try again shortly or contact the Secretariat.'};
  }
  const result=await submitRegistration(session,name,profile);
- if(result==='created'){const uploaded=await saveApplicationAttachments(session,attachments.files);if(!uploaded){if(plan){const invoice=await confirmMemberInvoice(session,plan.tier);if(!invoice.ok)await selectMembershipPlan(session,plan.tier);else if(invoice.invoice)await emailMemberInvoice(session,invoice.invoice,name,plan.title);}redirect('/account?document_upload=failed#documents');}if(plan){const invoice=await confirmMemberInvoice(session,plan.tier);if(!invoice.ok)await selectMembershipPlan(session,plan.tier);else if(invoice.invoice)await emailMemberInvoice(session,invoice.invoice,name,plan.title);redirect(planConfirmationPath(plan.id));}redirect('/plans');}
+ if(result==='created'){const uploaded=await saveApplicationAttachments(session,attachments.files);if(!uploaded){if(plan){const invoice=await confirmMemberInvoice(session,plan.tier);if(!invoice.ok)await selectMembershipPlan(session,plan.tier);else if(invoice.invoice)after(()=>{void emailMemberInvoice(session!,invoice.invoice!,name,plan.title);});}redirect('/account?document_upload=failed#documents');}if(plan){const invoice=await confirmMemberInvoice(session,plan.tier);if(!invoice.ok)await selectMembershipPlan(session,plan.tier);else if(invoice.invoice)after(()=>{void emailMemberInvoice(session!,invoice.invoice!,name,plan.title);});redirect(planConfirmationPath(plan.id));}redirect('/plans');}
  if(result==='already_linked')redirect('/account');
  if(result==='existing_record')return {ok:false,message:'An existing membership record requires administrator assignment. Please contact the Secretariat via your account request page. No duplicate application was created.'};
  return {ok:false,message:'Application could not be saved. Please check your details, sign in again if necessary, or contact support.'};

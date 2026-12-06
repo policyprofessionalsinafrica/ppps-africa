@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+export const maxDuration=60;
 import {asset} from '../home-assets';
 import {RegistrationPreview} from './registration-preview';
 import {currentSession,getRestoredRows} from '../server/session';
