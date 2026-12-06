@@ -243,3 +243,13 @@ export async function registerForEvent(session:Session,event:string,ticket:strin
 export async function myEventRegistration(session:Session,event:string):Promise<{id:string;invoice_number:string|null;amount_minor:number;currency:'KES'|'USD';status:string;event_title:string;ticket_name:string|null}|null>{
  try{const r=await request('/rest/v1/ppps_event_registrations?select=id,invoice_number,amount_minor,currency,status,event_title,ticket_name&status=neq.cancelled&event_id=eq.'+event+'&limit=1',session.token);if(!r.ok)return null;const d=await r.json();return Array.isArray(d)&&d.length===1?d[0]:null;}catch{return null;}
 }
+
+/** Emails of members with a paid membership invoice whose name or email contains `term` (admin only; term must be pre-sanitised). */
+export async function paidInvoiceEmails(session:Session,term:string):Promise<string[]|null>{
+ if(!session.admin)return null;
+ try{
+  const q='select=billed_to_email&status=eq.paid&subject=eq.membership&limit=500'+(term?'&or=('+encodeURIComponent('billed_to_name.ilike.*'+term+'*,billed_to_email.ilike.*'+term+'*')+')':'');
+  const r=await request('/rest/v1/ppps_invoices?'+q,session.token);if(!r.ok)return null;
+  const rows=await r.json() as {billed_to_email:string}[];return [...new Set(rows.map(x=>String(x.billed_to_email).toLowerCase()))];
+ }catch{return null;}
+}

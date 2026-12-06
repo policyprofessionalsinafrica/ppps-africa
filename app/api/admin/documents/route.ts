@@ -1,3 +1,4 @@
+import {compressPdf} from '../../../server/compress';
 import {sameSiteRequest} from '../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {currentSession,adminStorage,getRestoredRows,getInvoices} from '../../../server/session';
@@ -26,7 +27,7 @@ export async function POST(req:Request){const session=await currentSession();if(
  if(!sameSiteRequest(req))return response({error:'Invalid origin'},403);
  const size=Number(req.headers.get('content-length'));if(!Number.isFinite(size)||size<=0||size>21*1024*1024)return response({error:'File too large'},413);
  try{const data=await req.formData(),prefix=String(data.get('prefix')??''),file=data.get('file');if(prefix==='review'||!await checkPrefix(session,prefix)||!(file instanceof File)||file.size<5||file.size>20*1024*1024)return response({error:'Invalid file'},400);
- const bytes=await file.arrayBuffer();if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')return response({error:'PDF required'},400);
+ const rawBytes=await file.arrayBuffer();if(new TextDecoder().decode(rawBytes.slice(0,5))!=='%PDF-')return response({error:'PDF required'},400);const bytes=await compressPdf(rawBytes);
  // Supporting-document slots are immutable after the first successful upload.
  let id=crypto.randomUUID();
  if(prefix.startsWith('supporting/')){
