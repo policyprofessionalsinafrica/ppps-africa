@@ -1,3 +1,4 @@
+import {compressPdf} from '../../../server/compress';
 import {sameSiteRequest} from '../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
 import {createHash} from 'node:crypto';
@@ -46,8 +47,8 @@ export async function POST(req:Request){
  if(!sameSiteRequest(req))return reply({error:'Invalid origin'},403);
  const len=Number(req.headers.get('content-length'));if(!Number.isFinite(len)||len<=0||len>21*1024*1024)return reply({error:'Invalid file size'},413);
  try{const form=await req.formData(),id=await member(session,form.get('member')?.toString()??null);if(!id)return reply({error:'No authorized membership'},404);const file=form.get('file');if(!(file instanceof File)||file.size<5||file.size>20*1024*1024||!/\.pdf$/i.test(file.name))return reply({error:'Select a PDF up to 20 MB'},400);
- const data=await file.arrayBuffer();if(new TextDecoder().decode(data.slice(0,5))!=='%PDF-')return reply({error:'Invalid PDF'},400);
- const category=form.get('category')??'other';if(!validCategory(category))return reply({error:'Choose a valid document category'},400);const safe=documentFileName(file.name,category);const hash=createHash('sha256').update(Buffer.from(data)).digest('hex');
+ const raw=await file.arrayBuffer();if(new TextDecoder().decode(raw.slice(0,5))!=='%PDF-')return reply({error:'Invalid PDF'},400);const data=await compressPdf(raw);
+ const category=form.get('category')??'other';if(!validCategory(category))return reply({error:'Choose a valid document category'},400);const safe=documentFileName(file.name,category);const hash=createHash('sha256').update(data).digest('hex');
  const key='member-uploads/'+id+'/'+hash+'-'+safe;const r=await memberDocumentStorage(session,'object/'+bucket+'/'+path(key),{method:'POST',headers:{'Content-Type':'application/pdf','x-upsert':'false'},body:data});return r.ok?reply({ok:true},201):reply({error:r.status===409?'File already uploaded':'Upload unavailable'},r.status===409?409:502);
  }catch{return reply({error:'Upload failed'},502);}
 }

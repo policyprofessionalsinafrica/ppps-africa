@@ -1,3 +1,4 @@
+import {compressPdf} from './compress';
 import {createHash} from 'node:crypto';
 import {getRestoredRows,memberDocumentStorage,type Session} from './session';
 import type {MemberRecord} from './restored-types';
@@ -12,7 +13,7 @@ export async function saveApplicationAttachments(session:Session,files:Attachmen
  if(!files.length)return true;if(session.admin)return false;
  const rows=await getRestoredRows<MemberRecord>(session,'ppps_members','select=source_record_id&owner_user_id=eq.'+encodeURIComponent(session.user.id)+'&archived_at=is.null&limit=2');
  if(rows?.length!==1)return false;const id=rows[0].source_record_id;
- try{for(const [i,item] of files.entries()){const data=await item.file.arrayBuffer(),hash=createHash('sha256').update(Buffer.from(data)).digest('hex');const key='member-uploads/'+id+'/'+hash+'-'+documentFileName(item.category+'-application-'+(i+1)+'.pdf',item.category);
+ try{for(const [i,item] of files.entries()){const data=await compressPdf(await item.file.arrayBuffer()),hash=createHash('sha256').update(data).digest('hex');const key='member-uploads/'+id+'/'+hash+'-'+documentFileName(item.category+'-application-'+(i+1)+'.pdf',item.category);
  const r=await memberDocumentStorage(session,'object/ppps-private-documents/'+key,{method:'POST',headers:{'Content-Type':'application/pdf','x-upsert':'false'},body:data});if(!r.ok&&r.status!==409&&r.status!==400)return false;if(r.status===400){const existing=await memberDocumentStorage(session,'object/authenticated/ppps-private-documents/'+key,{method:'HEAD'});if(!existing.ok)return false;}}
  return true;}catch{return false;}
 }

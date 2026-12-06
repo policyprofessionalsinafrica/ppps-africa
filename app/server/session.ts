@@ -208,3 +208,13 @@ export async function adminWrite(session:Session,table:string,method:'POST'|'PAT
 }
 
 export async function reviewDonationRequest(session:Session,id:string,status:string):Promise<boolean>{if(!session.admin)return false;try{const r=await request('/rest/v1/rpc/ppps_review_donation_request',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_id:id,p_status:status,p_confirm:true})});return r.ok&&(await r.json())===true;}catch{return false;}}
+
+/** Emails of members with a paid membership invoice whose name or email contains `term` (admin only; term must be pre-sanitised). */
+export async function paidInvoiceEmails(session:Session,term:string):Promise<string[]|null>{
+ if(!session.admin)return null;
+ try{
+  const q='select=billed_to_email&status=eq.paid&subject=eq.membership&limit=500'+(term?'&or=('+encodeURIComponent('billed_to_name.ilike.*'+term+'*,billed_to_email.ilike.*'+term+'*')+')':'');
+  const r=await request('/rest/v1/ppps_invoices?'+q,session.token);if(!r.ok)return null;
+  const rows=await r.json() as {billed_to_email:string}[];return [...new Set(rows.map(x=>String(x.billed_to_email).toLowerCase()))];
+ }catch{return null;}
+}

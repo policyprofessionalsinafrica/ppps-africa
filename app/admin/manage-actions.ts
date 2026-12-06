@@ -1,6 +1,7 @@
 'use server';
 import {sanitizeRich} from '../server/rich-text';
 import {currentSession,adminWrite,adminRead,adminStorage,adminStorageOrigin} from '../server/session';
+import {compressPhoto} from '../server/compress';
 import {revalidatePath} from 'next/cache';
 import {randomUUID} from 'node:crypto';
 export type SaveResult={ok:boolean;message:string};
@@ -160,8 +161,9 @@ export async function galleryAction(_s:SaveResult|null,f:FormData):Promise<SaveR
  if(!(file instanceof File)||!file.size||!['events','partnerships','programs'].includes(category))return {ok:false,message:'Choose a photo and a category.'};
  if(file.size>8*1024*1024)return {ok:false,message:'Photo is larger than 8 MB.'};
  const ext=(file.name.split('.').pop()??'').toLowerCase();if(!['jpg','jpeg','png','webp'].includes(ext))return {ok:false,message:'Use a JPG, PNG or WEBP photo.'};
- const key=randomUUID()+'.'+ext;
- try{const up=await adminStorage(session,'object/ppps-gallery/'+key,{method:'POST',headers:{'Content-Type':file.type||'image/jpeg'},body:Buffer.from(await file.arrayBuffer())});if(!up.ok)return {ok:false,message:'Upload failed.'};}catch{return {ok:false,message:'Upload failed.'};}
+ const original=new Uint8Array(await file.arrayBuffer()),small=await compressPhoto(original),useSmall=!!small&&small.length<original.length;
+ const key=randomUUID()+'.'+(useSmall?'webp':ext);
+ try{const up=await adminStorage(session,'object/ppps-gallery/'+key,{method:'POST',headers:{'Content-Type':useSmall?'image/webp':file.type||'image/jpeg'},body:useSmall?small:original});if(!up.ok)return {ok:false,message:'Upload failed.'};}catch{return {ok:false,message:'Upload failed.'};}
  return done(await adminWrite(session,'ppps_gallery','POST','',{caption,category,image_url:adminStorageOrigin(session)+'/storage/v1/object/public/ppps-gallery/'+key}),'Photo uploaded.');
 }
 export async function orderAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
