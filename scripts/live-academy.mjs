@@ -4,8 +4,11 @@ import fs from 'node:fs';
 const themes=(()=>{try{const m=/export const themes=(\[[^\]]*\])/.exec(fs.readFileSync('app/conference-data.ts','utf8'));return m?Function('return '+m[1])():[];}catch{return [];}})();
 const balanced=(html,start)=>{let depth=0;for(const m of html.slice(start).matchAll(/<div\b|<\/div>/g)){depth+=m[0]==='<div'?1:-1;if(depth===0)return start+m.index+m[0].length;}return -1;};
 const card=(title,text,href,label)=>'<a class="block border border-gray-200 rounded-2xl p-6 hover:border-[#1a3d28] transition-colors" href="'+href+'"><h3 class="text-xl font-bold text-[#1a3d28] mb-2">'+title+'</h3><p class="text-gray-600 text-sm leading-relaxed mb-3">'+text+'</p><span class="text-sm text-pppsk-green font-semibold">'+label+'</span></a>';
+const footerForm=/<div class="flex items-center bg-\[#dcf6c9\] rounded-full overflow-hidden[^"]*"><p class="migration-disabled">[^<]*<\/p><input[^>]*disabled="disabled"[^>]*\/><button[^>]*disabled="disabled"[^>]*>[\s\S]*?<\/button><\/div>/g;
 export function liveAcademy(html,route){
- let out=html;
+ // Every recovered page: the footer newsletter box was a disabled copy with a yellow "Preview only" notice. Link to the working /newsletter page instead.
+ let out=html.replace(footerForm,'<a href="/newsletter" class="inline-flex items-center justify-center bg-[#1a3523] text-white px-8 rounded-full font-medium hover:bg-[#112418] transition-colors h-[48px] text-base">Subscribe to Newsletter</a>').replace(/<p class="migration-disabled">[^<]*<\/p>/g,'');
+ if(route==='/governance')out=out.replace(/<div class="flex justify-end mt-4"><button[^>]*disabled="disabled"[^>]*>View Profile<\/button><\/div>/g,'');
  if(route==='/academy/corporate-training'){
   const i=out.indexOf('<div class="space-y-5"><p class="migration-disabled">');
   const j=i<0?-1:balanced(out,i);
