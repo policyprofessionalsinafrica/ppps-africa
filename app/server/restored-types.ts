@@ -1,11 +1,12 @@
 export type MemberRecord={source_record_id:string;full_name:string;email:string;membership_tier:string|null;annual_fee_minor:number|null;legacy_status:string;membership_number:string|null;joined_on:string;owner_user_id?:string|null;archived_at?:string|null};
-export type ProgrammeRecord={slug:string;title:string;pillar:string;eligibility:string;mode:'physical_hybrid'|'e_learning'};
+export type ProgrammeDoc={name:string;url?:string};
+export type ProgrammeRecord={slug:string;title:string;pillar:string;eligibility:string;mode:'physical_hybrid'|'e_learning';certificate_title?:string|null;summary?:string|null;documents?:(string|ProgrammeDoc)[]|null};
 export type CourseModule={programme_slug:string;position:number;title:string};
 export type EventRecord={source_id:string;title:string;paid:boolean;status:string;starts_on:string;venue:string;slug?:string|null;starts_at?:string|null;ends_at?:string|null;description?:string|null;capacity?:number|null;list_order?:number|null};
 export type TicketType={id:string;event_id:string;position:number;name:string;price_label:string;capacity:number|null;perks:string|null;status:string;eligibility:string};
 export type EventRegistration={source_row:number;attendee:string;event_title:string;ticket:string;status:string;invoice_display:string|null;agency:string|null;registered_on:string};
 export type CertificateReview={invoice_number:string;candidate_member_id:string|null;status:string;reason:string;created_at:string};
-export type OfferingRecord={source_id:string;programme_title:string;starts_on:string;ends_on:string;mode:string;status:string};
+export type OfferingRecord={source_id:string;programme_title:string;starts_on:string;ends_on:string;mode:string;status:string;venue?:string|null};
 export type IntakeRecord={id:string;request_type:string;topic:string;message:string;status:string;created_at:string};
 export type AcademyEnrolment={source_id:string;attendee:string;programme_title:string;status:string;applied_on:string;invoice_display:string|null};
 export type MemberProfile={member_id:string;gender:string|null;date_of_birth:string|null;phone:string|null;id_type:string|null;id_number_hint?:string|null;conference_reference?:string|null;country:string|null;county_region:string|null;brief_profile:string|null;organisation:string|null;position:string|null;sector:string|null;years_experience:string|null;expertise:string[];motivation:string|null;applied_on:string|null;active_from:string|null;expires_on:string|null;supporting_documents:{slot:string;label:string;filename:string}[]};
