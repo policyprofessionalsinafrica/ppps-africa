@@ -60,6 +60,11 @@ export async function agencyAction(_s:SaveResult|null,f:FormData):Promise<SaveRe
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  const op=text(f,'op',10),id=text(f,'id',40);
  if(op==='toggle'){if(!uuid.test(id))return {ok:false,message:'Invalid agency.'};return done(await adminWrite(session,'ppps_agencies','PATCH','id=eq.'+id,{active:f.get('to')==='1'}),'Agency updated.');}
+ if(op==='delete'){if(!uuid.test(id))return {ok:false,message:'Invalid agency.'};
+  const used=await adminRead(session,'ppps_promo_codes','select=id&agency_id=eq.'+id+'&limit=1');if(used&&used.length)return {ok:false,message:'This agency still has promo codes. Delete or move them first, or deactivate the agency instead.'};
+  return done(await adminWrite(session,'ppps_agencies','DELETE','id=eq.'+id),'Agency deleted.');}
+ if(op==='edit'){const n=text(f,'name',120),e=text(f,'email',200),ph=text(f,'phone',40);if(!uuid.test(id)||!n||e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return {ok:false,message:'Enter a name and a valid email (optional).'};
+  return done(await adminWrite(session,'ppps_agencies','PATCH','id=eq.'+id,{name:n,contact_email:e||null,contact_phone:ph||null}),'Agency saved.');}
  const name=text(f,'name',120),email=text(f,'email',200),phone=text(f,'phone',40);
  if(!name||email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return {ok:false,message:'Enter a name and a valid email (optional).'};
  return done(await adminWrite(session,'ppps_agencies','POST','',{name,contact_email:email||null,contact_phone:phone||null,active:f.get('active')==='on'}),'Agency added.');
@@ -68,6 +73,8 @@ export async function promoAction(_s:SaveResult|null,f:FormData):Promise<SaveRes
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  const op=text(f,'op',10),id=text(f,'id',40);
  if(op==='toggle'){if(!uuid.test(id))return {ok:false,message:'Invalid code.'};return done(await adminWrite(session,'ppps_promo_codes','PATCH','id=eq.'+id,{active:f.get('to')==='1'}),'Code updated.');}
+ if(op==='delete'){if(!uuid.test(id))return {ok:false,message:'Invalid code.'};return done(await adminWrite(session,'ppps_promo_codes','DELETE','id=eq.'+id),'Code deleted.');}
+ if(op==='edit'){const c=text(f,'code',40).toUpperCase(),a=text(f,'from',12),b=text(f,'until',12);if(!uuid.test(id)||!/^[A-Z0-9_-]{2,40}$/.test(c)||!day.test(a)||!day.test(b)||b<a)return {ok:false,message:'Enter a code (letters, numbers, - or _) and valid dates.'};return done(await adminWrite(session,'ppps_promo_codes','PATCH','id=eq.'+id,{code:c,valid_from:a,valid_until:b}),'Code saved.');}
  const agency=text(f,'agency',40),code=text(f,'code',40).toUpperCase(),from=text(f,'from',12),until=text(f,'until',12);
  if(!uuid.test(agency)||!/^[A-Z0-9_-]{2,40}$/.test(code)||!day.test(from)||!day.test(until)||until<from)return {ok:false,message:'Choose an agency, a code (letters, numbers, - or _) and valid dates.'};
  return done(await adminWrite(session,'ppps_promo_codes','POST','',{agency_id:agency,code,valid_from:from,valid_until:until,active:f.get('active')==='on'}),'Code added.');
@@ -132,6 +139,9 @@ export async function cohortAction(_s:SaveResult|null,f:FormData):Promise<SaveRe
 }
 export async function bookingAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const bop=text(f,'op',10),bid=text(f,'id',40);
+ if(bop==='delete'){if(!uuid.test(bid))return {ok:false,message:'Invalid booking.'};return done(await adminWrite(session,'ppps_bookings','DELETE','id=eq.'+bid),'Booking deleted.');}
+ if(bop==='edit'){const o=text(f,'organisation',200),n=Number(text(f,'seats',5));if(!uuid.test(bid)||!o||!Number.isInteger(n)||n<1||n>10000)return {ok:false,message:'Enter the organisation and a seat count.'};return done(await adminWrite(session,'ppps_bookings','PATCH','id=eq.'+bid,{organisation:o,seats:n}),'Booking saved.');}
  const org=text(f,'organisation',200),offering=text(f,'offering',250),seats=Number(text(f,'seats',5));
  if(!org||!offering||!Number.isInteger(seats)||seats<1||seats>10000)return {ok:false,message:'Enter the organisation, choose an offering and a seat count.'};
  return done(await adminWrite(session,'ppps_bookings','POST','',{organisation:org,offering_title:offering,seats}),'Booking created.');
@@ -162,6 +172,7 @@ export async function contentAction(_s:SaveResult|null,f:FormData):Promise<SaveR
 export async function galleryAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  const op=text(f,'op',10),id=text(f,'id',40);
+ if(op==='edit'){const c=text(f,'caption',300),cat=text(f,'category',20);if(!uuid.test(id)||!['events','partnerships','programs'].includes(cat))return {ok:false,message:'Choose a category.'};return done(await adminWrite(session,'ppps_gallery','PATCH','id=eq.'+id,{caption:c,category:cat}),'Photo saved.');}
  if(op==='delete'){if(!uuid.test(id))return {ok:false,message:'Invalid photo.'};const m=/\/ppps-gallery\/([A-Za-z0-9._-]+)$/.exec(text(f,'url',500));if(m)try{await adminStorage(session,'object/ppps-gallery/'+m[1],{method:'DELETE'});}catch{}return done(await adminWrite(session,'ppps_gallery','DELETE','id=eq.'+id),'Photo deleted.');}
  const file=f.get('file'),caption=text(f,'caption',300),category=text(f,'category',20);
  if(!(file instanceof File)||!file.size||!['events','partnerships','programs'].includes(category))return {ok:false,message:'Choose a photo and a category.'};
@@ -184,6 +195,8 @@ export async function orderAction(_s:SaveResult|null,f:FormData):Promise<SaveRes
   if(!r.ok)return {ok:false,message:r.error??'The change was not saved.'};
   return {ok:true,message:'Order marked paid. Invoice '+String(r.data?.invoice)+', receipt '+String(r.data?.receipt)+'.'};
  }
+ if(op==='delete'){if(!uuid.test(id))return {ok:false,message:'Invalid order.'};return done(await adminWrite(session,'ppps_institutional_orders','DELETE','id=eq.'+id+'&status=eq.unpaid'),'Order deleted.');}
+ if(op==='edit'){const o=text(f,'organisation',200),n=Number(text(f,'seats',5));if(!uuid.test(id)||!o||!Number.isInteger(n)||n<1)return {ok:false,message:'Enter the organisation and a seat count.'};return done(await adminWrite(session,'ppps_institutional_orders','PATCH','id=eq.'+id+'&status=eq.unpaid',{organisation:o,seats:n}),'Order saved.');}
  const org=text(f,'organisation',200),ev=text(f,'event',250),seats=Number(text(f,'seats',5));
  if(!org||!ev||!Number.isInteger(seats)||seats<1)return {ok:false,message:'Enter the organisation, choose an event and a seat count.'};
  return done(await adminWrite(session,'ppps_institutional_orders','POST','',{organisation:org,event_title:ev,seats}),'Order created.');
@@ -213,6 +226,8 @@ export async function roundAction(_s:SaveResult|null,f:FormData):Promise<SaveRes
   const rr=(await adminRead(session,'ppps_review_rounds','select=submission_id&id=eq.'+id)) as unknown as {submission_id:string|null}[]|null;const sid=rr?.[0]?.submission_id;
   if(sid)await adminWrite(session,'ppps_conference_submissions','PATCH','id=eq.'+sid,{status:statusFor[to]});
   return done(w,'Outcome recorded.');}
+ if(op==='delete'){if(!uuid.test(id))return {ok:false,message:'Invalid round.'};return done(await adminWrite(session,'ppps_review_rounds','DELETE','id=eq.'+id+'&outcome=eq.open'),'Round deleted.');}
+ if(op==='edit'){if(!uuid.test(id))return {ok:false,message:'Invalid round.'};return done(await adminWrite(session,'ppps_review_rounds','PATCH','id=eq.'+id+'&outcome=eq.open',{stage_name:text(f,'stage',120)||null}),'Round saved.');}
  if(op==='assign'){const rev=text(f,'reviewer',40);if(!uuid.test(id)||(rev&&!uuid.test(rev)))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_review_rounds','PATCH','id=eq.'+id,{reviewer_id:rev||null}),rev?'Reviewer assigned.':'Reviewer removed.');}
  // open a round
  const sid=text(f,'submission',40),stage=text(f,'stage',120),rev=text(f,'reviewer',40);
@@ -227,6 +242,7 @@ export async function teamAction(_s:SaveResult|null,f:FormData):Promise<SaveResu
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  const op=text(f,'op',10),id=text(f,'id',40);
  if(op==='remove'){if(!uuid.test(id))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_editorial_team','DELETE','id=eq.'+id),'Removed.');}
+ if(op==='edit'){const e=text(f,'email',200).toLowerCase();if(!uuid.test(id)||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return {ok:false,message:'Enter a valid email.'};return done(await adminWrite(session,'ppps_editorial_team','PATCH','id=eq.'+id,{email:e}),'Saved.');}
  const email=text(f,'email',200).toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return {ok:false,message:'Enter a valid email.'};
  return done(await adminWrite(session,'ppps_editorial_team','POST','',{email}),'Added to the editorial team.');
 }
@@ -324,4 +340,28 @@ export async function gateCheckAction(eventId:string,code:string):Promise<{ok:bo
  if(!w.ok)return {ok:false,message:r.attendee+' — already scanned.'};
  const cnt=(await adminRead(session,'ppps_gate_scans','select=id&event_id=eq.'+eventId)) as unknown as unknown[]|null;
  return {ok:true,message:'Admitted: '+r.attendee+' ('+r.ticket+')',scanned:cnt?.length};
+}
+
+export async function submissionAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40);if(!uuid.test(id))return {ok:false,message:'Invalid submission.'};
+ if(op==='delete'){
+  const rows=(await adminRead(session,'ppps_conference_submissions','select=title&id=eq.'+id)) as unknown as {title:string}[]|null;
+  if(!rows?.[0])return {ok:false,message:'Submission not found.'};
+  if(text(f,'confirm',300)!==rows[0].title)return {ok:false,message:'Type the exact submission title to confirm deletion.'};
+  return done(await adminWrite(session,'ppps_conference_submissions','DELETE','id=eq.'+id),'Submission deleted along with its review rounds and versions.');}
+ const title=text(f,'title',300),category=text(f,'category',200),summary=text(f,'summary',5000),status=text(f,'status',20),fee=text(f,'fee_status',10);
+ const keywords=text(f,'keywords',500).split(',').map(x=>x.trim()).filter(Boolean).slice(0,15);
+ if(!title||!category||!['submitted','in_review','revision','advanced','finalist','rejected'].includes(status)||!['paid','unpaid'].includes(fee))return {ok:false,message:'Enter a title and category, and choose a status and fee status.'};
+ return done(await adminWrite(session,'ppps_conference_submissions','PATCH','id=eq.'+id,{title,category,summary,keywords,status,fee_status:fee}),'Submission saved.');
+}
+export async function reviewerEditAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40);if(!uuid.test(id))return {ok:false,message:'Invalid request.'};
+ if(op==='delete'){
+  const used=await adminRead(session,'ppps_review_rounds','select=id&reviewer_id=eq.'+id+'&limit=1');if(used&&used.length)return {ok:false,message:'This person is assigned to review rounds. Reject them instead, or unassign them first.'};
+  return done(await adminWrite(session,'ppps_reviewers','DELETE','id=eq.'+id),'Deleted.');}
+ const name=text(f,'name',200),email=text(f,'email',200).toLowerCase();
+ if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return {ok:false,message:'Enter a name and a valid email.'};
+ return done(await adminWrite(session,'ppps_reviewers','PATCH','id=eq.'+id,{name,email}),'Saved.');
 }
