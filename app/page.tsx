@@ -5,5 +5,5 @@ import './home-membership.css';
 // (header and footer come from the site layout).
 const html=fs.readFileSync(path.join(process.cwd(),'app','home-membership.html'),'utf8');
 export default function Home(){
- return <><link rel="preload" as="image" href="/home/pe-3d3da775a4.webp" fetchPriority="high"/><div className="pe-home" dangerouslySetInnerHTML={{__html:html}}/></>;
+ return <><link rel="preload" as="image" href="/home/hero-boardroom.webp" fetchPriority="high"/><div className="pe-home" dangerouslySetInnerHTML={{__html:html}}/></>;
 }
