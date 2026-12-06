@@ -68,15 +68,15 @@ function MemberDirectory({members,dates,path}:{members:MemberRecord[];dates:Memb
  const fmt=(d?:string|null)=>d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
  const daysTo=(e?:string|null)=>e?Math.round((Date.parse(e+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000):null;
  const initials=(n:string)=>n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
- const pill=(v:string)=>v==='active'?'ok':v==='expired'||v==='rejected'?'bad':v==='pending_review'||v==='pending_payment'||v==='plan_selected'?'warn':'idle';
+ const pill=(v:string)=>v==='active'?'ok':v==='expired'||v==='rejected'?'bad':v==='pending_review'||v==='pending_payment'||v==='plan_selected'||v==='pending_verification'||v==='under_review'||v==='resubmitted'||v==='action_required'?'warn':'idle';
  const router=useRouter();
  const [query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[tier,setTier]=useState('all'),[sort,setSort]=useState('newest'),[page,setPage]=useState(0),[archived,setArchived]=useState(false),[selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const allowManage=path==='/admin/members';
- const list=members.filter(x=>Boolean(x.archived_at)===archived&&(path!=='/admin/members/pending'||x.legacy_status==='pending_review'));
+ const list=members.filter(x=>Boolean(x.archived_at)===archived&&(path!=='/admin/members/pending'||['pending_verification','under_review','resubmitted','pending_review'].includes(x.legacy_status)));
  const q=query.trim().toLowerCase();
  const tiers=[...new Set(list.map(x=>x.membership_tier).filter((t):t is string=>Boolean(t)))].sort();
  const soon=(x:MemberRecord)=>{const d=daysTo(expiry.get(x.source_record_id));return stat(x)==='active'&&d!==null&&d>=0&&d<=30;};
- const awaiting=(x:MemberRecord)=>x.legacy_status==='pending_review'||x.legacy_status==='pending_payment';
+ const awaiting=(x:MemberRecord)=>['pending_review','pending_payment','pending_verification','under_review','resubmitted','action_required'].includes(x.legacy_status);
  const matches=(x:MemberRecord,f:string)=>f==='all'||(f==='awaiting'?awaiting(x):f==='expiring'?soon(x):stat(x)===f);
  const subset=list.filter(x=>matches(x,filter)&&(tier==='all'||x.membership_tier===tier)&&[x.full_name,x.email,x.membership_number,x.membership_tier].some(v=>String(v??'').toLowerCase().includes(q))).sort((l,r)=>sort==='name'?l.full_name.localeCompare(r.full_name):sort==='expiry'?String(expiry.get(l.source_record_id)??'9999').localeCompare(String(expiry.get(r.source_record_id)??'9999')):String(r.joined_on).localeCompare(String(l.joined_on)));
  const current=Math.min(page,Math.max(0,Math.ceil(subset.length/25)-1)),visible=subset.slice(current*25,current*25+25);
@@ -92,7 +92,7 @@ function MemberDirectory({members,dates,path}:{members:MemberRecord[];dates:Memb
  async function changeArchive(){if(!ids.length)return;const action=archived?'restore':'archive';if(!window.confirm((archived?'Restore ':'Archive (remove from active directory) ')+ids.length+' selected member(s)? Invoices, documents and accounts will be preserved.'))return;
  setBusy(true);setMessage('');try{const r=await fetch('/api/admin/members/manage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,ids,confirmation:archived?'RESTORE':'ARCHIVE'})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Action failed');setSelected([]);setMessage(d.count+' member(s) '+(archived?'restored':'archived')+'.');router.refresh();}catch(e){setMessage(e instanceof Error?e.message:'Action failed');}finally{setBusy(false);}
  }
- const statuses=['all','active','awaiting','expiring','pending_review','pending_payment','registered','plan_selected','rejected','expired'];
+ const statuses=['all','active','awaiting','expiring','pending_review','pending_payment','pending_verification','under_review','action_required','resubmitted','registered','plan_selected','rejected','expired'];
  return <section className="md-page">
   <div className="md-head"><div><h2>Member directory</h2><p className="ap-muted">{list.length} {archived?'archived':'current'} records · original identifiers retained</p></div>{allowManage&&<div className="md-tabs" role="group" aria-label="Directory view"><button type="button" aria-pressed={!archived} disabled={busy} onClick={()=>{setArchived(false);reset()}}>Current <b>{members.filter(x=>!x.archived_at).length}</b></button><button type="button" aria-pressed={archived} disabled={busy} onClick={()=>{setArchived(true);reset()}}>Archived <b>{members.filter(x=>x.archived_at).length}</b></button></div>}</div>
   <div className="md-cards">{cards.map(([t,k,sub])=><button type="button" key={k} className={'md-card'+(k===filter?' md-card-on':'')} onClick={()=>pick(k)} disabled={busy}><span>{t}</span><strong>{list.filter(x=>matches(x,k)).length}</strong><small>{sub}</small></button>)}</div>

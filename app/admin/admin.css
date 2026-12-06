@@ -355,3 +355,9 @@ body:has(.ap-shell)>main#main{margin:0!important;padding:0!important;max-width:n
 .md-page{gap:20px}
 .md-tabs{margin-top:2px}
 .md-page .ap-profile-card>summary{margin:0!important;width:auto}
+.ap-workflow{display:grid;gap:.6rem;margin-top:.9rem;padding-top:.9rem;border-top:1px solid #e3e8ee}
+.ap-workflow textarea{width:100%;padding:.55rem;border:1px solid #cfd8e3;border-radius:6px;font:inherit}
+.ap-workflow-buttons{display:flex;gap:.5rem;flex-wrap:wrap}
+.ap-workflow-history{margin:0;padding-left:1.1rem;display:grid;gap:.5rem;font-size:.88rem}
+.ap-danger{background:#b3261e;color:#fff;border:0;border-radius:6px;padding:.55rem 1rem;font-weight:600;cursor:pointer}
+.ap-danger:disabled{opacity:.6;cursor:default}

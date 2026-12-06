@@ -194,10 +194,10 @@ export async function confirmOwnInvoice(session:Session,tier:string):Promise<{st
  }catch{return {state:'unavailable'};}
 }
 
-export type MarkPaidResult={receipts:string[];activated:{invoice:string;member:string;tier:string;active_from:string;expires_on:string}[];not_activated:{invoice:string;reason:string}[]};
+export type MarkPaidResult={verification:{invoice:string;member:string;member_id:string;email:string}[];receipts:string[];activated:{invoice:string;member:string;tier:string;active_from:string;expires_on:string}[];not_activated:{invoice:string;reason:string}[]};
 export async function markInvoicesPaid(session:Session,payload:{p_invoices:string[];p_method:string;p_reference:string;p_acknowledged:boolean}):Promise<MarkPaidResult|null>{
  if(!session.admin)return null;
- try{const r=await request('/rest/v1/rpc/ppps_admin_mark_invoices_paid',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;const d=await r.json();if(!d||!Array.isArray(d.receipts))return null;return {receipts:d.receipts.map(String),activated:Array.isArray(d.activated)?d.activated:[],not_activated:Array.isArray(d.not_activated)?d.not_activated:[]};}catch{return null;}
+ try{const r=await request('/rest/v1/rpc/ppps_admin_mark_invoices_paid',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return null;const d=await r.json();if(!d||!Array.isArray(d.receipts))return null;return {verification:Array.isArray(d.verification)?d.verification:[],receipts:d.receipts.map(String),activated:Array.isArray(d.activated)?d.activated:[],not_activated:Array.isArray(d.not_activated)?d.not_activated:[]};}catch{return null;}
 }
 
 const writable=new Set(['ppps_contact_messages','ppps_enquiries','ppps_cohort_categories','ppps_cohort_stages','ppps_reviewers','ppps_review_rounds','ppps_editorial_team','ppps_news','ppps_journal_issues','ppps_campaigns','ppps_gallery','ppps_institutional_orders','ppps_cohorts','ppps_bookings','ppps_conference_config','ppps_training_resources','ppps_refunds','ppps_nominations','ppps_events','ppps_event_ticket_types','ppps_event_images','ppps_gate_scans','ppps_course_modules','ppps_course_sections','ppps_course_blocks','ppps_course_quizzes','ppps_course_questions','ppps_course_assignments','ppps_conference_submissions','ppps_conference_submission_versions','ppps_event_registration_snapshot','ppps_programmes','ppps_offerings','ppps_conference_categories','ppps_agencies','ppps_promo_codes']);
@@ -301,4 +301,23 @@ export async function submitConferenceOwned(session:Session,args:Record<string,u
 }
 export async function myConferenceSubmissions(session:Session):Promise<{id:string;reference:string|null;title:string;kind:string;status:string;fee_status:string;invoice_number:string|null;created_at:string}[]|null>{
  try{const r=await request('/rest/v1/ppps_conference_submissions?select=id,reference,title,kind,status,fee_status,invoice_number,created_at&owner_user_id=eq.'+encodeURIComponent(session.user.id)+'&order=created_at.desc&limit=20',session.token);if(!r.ok)return null;const d=await r.json();return Array.isArray(d)?d:null;}catch{return null;}
+}
+
+const workflowRpcs=['ppps_admin_start_review','ppps_admin_add_internal_note','ppps_admin_admit_member','ppps_admin_pend_member','ppps_admin_reject_member','ppps_member_resubmit','ppps_member_submit_payment'] as const;
+/** Membership workflow calls (admin decisions and applicant actions); the database checks who may do what. */
+export async function workflowRpc(session:Session,fn:typeof workflowRpcs[number],args:Record<string,unknown>):Promise<{ok:boolean;error?:string;[k:string]:unknown}>{
+ if(!workflowRpcs.includes(fn))return {ok:false,error:'invalid'};
+ try{const r=await request('/rest/v1/rpc/'+fn,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});if(!r.ok)return {ok:false,error:'unavailable'};const d=await r.json();return d&&typeof d==='object'?d:{ok:false,error:'unavailable'};}catch{return {ok:false,error:'unavailable'};}
+}
+export type StatusHistoryRow={id:string;status:string;comment:string;actor_label:string;created_at:string};
+export async function memberHistory(session:Session,member:string):Promise<StatusHistoryRow[]|null>{
+ try{const r=await request('/rest/v1/ppps_member_status_history?select=id,status,comment,actor_label,created_at&member_id=eq.'+encodeURIComponent(member)+'&order=created_at.desc&limit=200',session.token);if(!r.ok)return null;const d=await r.json();return Array.isArray(d)?d:null;}catch{return null;}
+}
+export type PaymentSubmission={id:string;member_id:string;invoice_number:string;method:string;reference:string;proof_path:string|null;status:string;created_at:string};
+export async function paymentSubmissions(session:Session,filter:string):Promise<PaymentSubmission[]|null>{
+ try{const r=await request('/rest/v1/ppps_payment_submissions?select=*&order=created_at.desc&limit=300'+filter,session.token);if(!r.ok)return null;const d=await r.json();return Array.isArray(d)?d:null;}catch{return null;}
+}
+export async function internalNotes(session:Session,member:string):Promise<{id:string;note:string;actor_label:string;created_at:string}[]|null>{
+ if(!session.admin)return null;
+ try{const r=await request('/rest/v1/ppps_member_internal_notes?select=id,note,actor_label,created_at&member_id=eq.'+encodeURIComponent(member)+'&order=created_at.desc&limit=100',session.token);if(!r.ok)return null;const d=await r.json();return Array.isArray(d)?d:null;}catch{return null;}
 }
