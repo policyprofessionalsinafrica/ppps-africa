@@ -1,4 +1,5 @@
 'use client';
+import {TurnstileWidget} from '../turnstile-widget';
 import {useActionState} from 'react';
 import {sendAcademyEnquiry,type EnquiryState} from './enquiry-actions';
 export function EnquiryForm({kind,programmes}:{kind:'corporate'|'application';programmes:string[]}){
@@ -13,6 +14,7 @@ export function EnquiryForm({kind,programmes}:{kind:'corporate'|'application';pr
   <label>Programme of Interest<select name="programme" defaultValue=""><option value="">{corp?'Customised programme / not sure yet':'Not sure yet'}</option>{programmes.map(p=><option key={p}>{p}</option>)}</select></label>
   <label>Message<textarea name="message" rows={5} maxLength={2000} placeholder={corp?'Tell us about your organisation, the training you need and the number of participants.':'Tell us about your role and what you would like to learn.'}/></label>
   <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="af-hp"/>
+  <TurnstileWidget resetKey={s}/>
   {s.message&&<p className="af-err" role="alert">{s.message}</p>}
   <button type="submit" disabled={pending}>{pending?'Sending…':corp?'Submit Request':'Send application'}</button></form>;
 }

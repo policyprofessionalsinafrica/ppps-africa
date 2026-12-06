@@ -1,3 +1,4 @@
+import {limitHit,requestIp} from '../../../server/rate-limit';
 import {NextResponse} from 'next/server';
 import {allowedSiteOrigin} from '../../../server/site-origin.mjs';
 import {registerEmail,resendRegistrationCode,verifyRegistrationCode,verifyRegistrationLink,currentSession} from '../../../server/session';
@@ -8,6 +9,7 @@ const response=(status:number,body:{ok:boolean;message:string;email?:string;next
 const emailValid=(s:string)=>s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 async function afterVerification(preferred?:unknown){const session=await currentSession();const saved=session?.user.user_metadata?.ppps_preferred_plan;const id=validPlanId(preferred)?preferred:validPlanId(saved)?saved:null;return id?registrationPath(id):'/account?welcome=1';}
 export async function POST(req:Request){
+ if(limitHit('registration:'+requestIp(req),30,600))return response(429,{ok:false,message:'Too many requests. Please wait a few minutes and try again.'});
  const origin=req.headers.get('origin');
  const ciOrigin=process.env.CI==='true'&&process.env.PPPS_TEST_PREVIEW==='1'&&origin==='http://127.0.0.1:3100';
  if(!origin||(!ciOrigin&&!allowedSiteOrigin(origin)))return response(403,{ok:false,message:'Registration request could not be verified. Reload the page and try again.'});

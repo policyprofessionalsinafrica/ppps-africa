@@ -1,3 +1,4 @@
+import {limitHit,requestIp} from '../../../server/rate-limit';
 import {NextResponse} from 'next/server';
 import {allowedSiteOrigin} from '../../../server/site-origin.mjs';
 import {currentSession} from '../../../server/session';
@@ -9,6 +10,7 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const reply=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 export async function POST(req:Request){
+ if(limitHit('checkout:'+requestIp(req),20,600000))return NextResponse.json({ok:false,error:'Too many requests. Please wait a few minutes and try again.',message:'Too many requests. Please wait a few minutes and try again.'},{status:429,headers:{'Cache-Control':'private, no-store','Retry-After':'600'}});
  const origin=req.headers.get('origin');
  const local=process.env.CI==='true'&&process.env.PPPS_TEST_PREVIEW==='1'&&origin==='http://127.0.0.1:3100';
  if(!origin||!local&&!allowedSiteOrigin(origin))return reply({ok:false,message:'Invalid request origin.'},403);
