@@ -1,6 +1,8 @@
 'use server';
 import {currentSession,workflowRpc,getRestoredRows,memberDocumentStorage} from '../server/session';
 import {createHash} from 'node:crypto';
+import {after} from 'next/server';
+import {emailAdminResubmitted} from '../server/membership-emails';
 import {revalidatePath} from 'next/cache';
 export type AppResult={ok:boolean;message:string};
 export async function submitPaymentAction(_s:AppResult,form:FormData):Promise<AppResult>{
@@ -29,5 +31,6 @@ export async function resubmitAction(_s:AppResult,form:FormData):Promise<AppResu
  const note=String(form.get('note')??'').trim();
  if(note.length<3||note.length>4000)return {ok:false,message:'Describe what you have corrected or added (at least a few words).'};
  const r=await workflowRpc(s,'ppps_member_resubmit',{p_note:note});revalidatePath('/account');
+ if(r.ok){const m=(await getRestoredRows<{full_name:string;application_reference:string|null}>(s,'ppps_members','select=full_name,application_reference&owner_user_id=eq.'+encodeURIComponent(s.user.id)+'&archived_at=is.null&limit=1'))?.[0];after(()=>{void emailAdminResubmitted(m?.full_name??s.user.email??'An applicant',m?.application_reference??'—',note);});}
  return r.ok?{ok:true,message:'Application resubmitted. It is back in the verification queue.'}:{ok:false,message:'This application cannot be resubmitted right now.'};
 }
