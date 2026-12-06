@@ -50,9 +50,9 @@ export async function releasedDocuments(session:Session,kind:'invoice'|'certific
 export async function releaseDocument(session:Session,key:string):Promise<boolean>{if(!session.admin)return false;try{const r=await request('/rest/v1/rpc/ppps_release_original_document',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_key:key,p_ack:true})});return r.ok;}catch{return false;}}
 export async function readReleasedPdf(session:Session,key:string):Promise<Response>{return request('/storage/v1/object/authenticated/ppps-private-documents/'+key.split('/').map(encodeURIComponent).join('/'),session.token,{signal:AbortSignal.timeout(40000)});}
 
-export async function adminMemberMutation(session:Session,rpc:'ppps_admin_edit_profile'|'ppps_admin_archive_members',payload:Record<string,unknown>):Promise<{ok:boolean;count?:number}>{
+export async function adminMemberMutation(session:Session,rpc:'ppps_admin_edit_profile'|'ppps_admin_archive_members'|'ppps_admin_delete_members',payload:Record<string,unknown>):Promise<{ok:boolean;count?:number;ids?:string[]}>{
  if(!session.admin)return {ok:false};
- try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return {ok:false};const result=await r.json();return rpc==='ppps_admin_edit_profile'?{ok:result===true}:{ok:Number.isInteger(result),count:result};}catch{return {ok:false};}
+ try{const r=await request('/rest/v1/rpc/'+rpc,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)return {ok:false};const result=await r.json();if(rpc==='ppps_admin_delete_members')return result?.ok===true?{ok:true,count:Number(result.count),ids:Array.isArray(result.ids)?result.ids.map(String):[]}:{ok:false};return rpc==='ppps_admin_edit_profile'?{ok:result===true}:{ok:Number.isInteger(result),count:result};}catch{return {ok:false};}
 }
 
 export async function memberSelfMutation(session:Session,rpc:'ppps_member_self_edit'|'ppps_member_self_archive',payload:Record<string,unknown>){

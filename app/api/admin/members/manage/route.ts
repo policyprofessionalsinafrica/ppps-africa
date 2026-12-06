@@ -1,6 +1,6 @@
 import {sameSiteRequest} from '../../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
-import {currentSession,adminMemberMutation,createAdminMember,createAdminLogin,linkVerifiedMember,getRestoredRows} from '../../../../server/session';
+import {currentSession,adminStorage,adminMemberMutation,createAdminMember,createAdminLogin,linkVerifiedMember,getRestoredRows} from '../../../../server/session';
 export const dynamic='force-dynamic';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fields=['gender','date_of_birth','phone','id_type','country','county_region','brief_profile','organisation','position','sector','years_experience','expertise','motivation','applied_on','active_from','expires_on'] as const;
@@ -43,6 +43,14 @@ export async function POST(req:Request){
  if(b.action==='archive'||b.action==='restore'){
   if(!Array.isArray(b.ids)||!b.ids.length||b.ids.length>1000||b.ids.some((x:unknown)=>typeof x!=='string'||!uuid.test(x))||b.confirmation!==(b.action==='archive'?'ARCHIVE':'RESTORE'))return reply({error:'Invalid selection or confirmation'},400);
   const result=await adminMemberMutation(session,'ppps_admin_archive_members',{p_ids:[...new Set(b.ids)],p_archive:b.action==='archive'});return result.ok?reply({ok:true,count:result.count}):reply({error:'Unable to update selected members'},409);
+ }
+ if(b.action==='delete'){
+  if(!Array.isArray(b.ids)||!b.ids.length||b.ids.length>200||b.ids.some((x:unknown)=>typeof x!=='string'||!uuid.test(x))||b.confirmation!=='DELETE')return reply({error:'Invalid selection or confirmation. Type DELETE to confirm; at most 200 members at a time.'},400);
+  const result=await adminMemberMutation(session,'ppps_admin_delete_members',{p_ids:[...new Set(b.ids)]});
+  if(!result.ok)return reply({error:'Unable to delete the selected members. Nothing was changed.'},409);
+  // Best effort: remove the members' private files. Invoices and receipts are kept for accounting.
+  for(const id of result.ids??[])for(const prefix of ['member-uploads/'+id,'certificates/'+id]){try{const l=await adminStorage(session,'object/list/ppps-private-documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix,limit:200,offset:0})});const files=l.ok?await l.json():[];const paths=(Array.isArray(files)?files:[]).filter((f:{name?:string;id?:string|null})=>typeof f.name==='string'&&f.id).map((f:{name:string})=>prefix+'/'+f.name);if(paths.length)await adminStorage(session,'object/ppps-private-documents',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:paths})});}catch{}}
+  return reply({ok:true,count:result.count});
  }
  return reply({error:'Unknown action'},400);
  }catch{return reply({error:'Invalid request'},400);}
