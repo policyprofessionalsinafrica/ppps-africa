@@ -25,6 +25,6 @@ export type ConferenceConfig={name:string;theme:string;venue:string;start:string
 export type ContentRow={id:string;title:string;body:string;status:string;published_at:string|null;created_at:string};
 export type GalleryRow={id:string;caption:string;category:string;image_url:string};
 export type OrderRow={id:string;organisation:string;event_title:string;seats:number;status:string;created_at:string};
-export type ReviewerRow={id:string;kind:string;name:string;email:string;status:string};
+export type ReviewerRow={id:string;kind:string;name:string;email:string;status:string;profile?:{affiliation?:string;focus?:string;categories?:string[];role?:string;cv_url?:string;years?:number;max_per_round?:number}};
 export type RoundRow={id:string;submission_slug:string;submission_title:string;round_no:number;reviewer_id:string|null;outcome:string;notes:string|null;created_at:string};
 export type TeamRow={id:string;email:string};
