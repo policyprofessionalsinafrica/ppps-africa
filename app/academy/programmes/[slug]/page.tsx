@@ -27,7 +27,7 @@ export default async function ProgrammePage({params}:Props){
    {d&&d.assess.length>0&&<section><h2>Assessment</h2><ul className="pd-assess">{d.assess.map(a=>{const m=/^(.*?)\s+(\d+%)$/.exec(a);return <li key={a}><span>{m?m[1]:a}</span>{m&&<b>{m[2]}</b>}</li>;})}</ul></section>}
    <section id="sessions"><h2>Upcoming sessions</h2>
     {sessions===null?<p className="ppps-page-note" role="status">Sessions are unavailable right now. Please try again shortly.</p>
-     :sessions.length?<div className="pd-sessions">{sessions.map(s=><div key={s.starts_on} className="pd-session"><div><strong>{dateRange(s.starts_on,s.ends_on)}</strong><span>{s.venue}</span><span>{s.mode}</span></div><div className="pd-fee"><b>{feeText(s.fee_kes,s.fee_usd)}</b></div><Link className="pd-btn" href={'/academy/register?programme='+encodeURIComponent(slug)}>Enrol →</Link></div>)}</div>
+     :sessions.length?<div className="pd-sessions">{sessions.map(s=><div key={s.starts_on} className="pd-session"><div><strong>{dateRange(s.starts_on,s.ends_on)}</strong><span>{s.venue}</span><span>{s.mode}</span></div><div className="pd-fee"><b>{feeText(s.fee_kes,s.fee_usd)}</b></div><Link className="pd-btn" href={'/academy/enrol?offering='+s.source_id}>Enrol →</Link></div>)}</div>
      :<p>No sessions are scheduled yet. <Link href="/academy/register">Register your interest</Link> or <Link href="/academy/training-calendar">see the training calendar</Link>.</p>}</section>
   </div>
   <div className="pd-side"><div className="pd-card"><h3>Category</h3><p>{p.category}</p>{d&&<><h3>Duration</h3><p>{d.duration}</p></>}<p className="pd-small">Participation in this programme contributes to your Continuing Professional Development (CPD) record.</p></div>

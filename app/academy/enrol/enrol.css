@@ -1,0 +1,11 @@
+.en-wrap{display:grid;place-items:start center;padding:48px 16px;background:#f3f5f3}
+.en-card{width:100%;max-width:690px;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 12px 32px #0002}
+.en-card header{padding:36px 44px;background:#1a3d28;color:#fff}.en-card header p{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a9d8bb}.en-card h1{margin:0;font-size:2rem;color:#fff}
+.en-body{display:grid;gap:20px;padding:36px 44px}.en-step,.en-label{margin:0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#4b5a50}
+.en-sum{padding:24px;border-radius:20px;background:#f1f5f2;border:1px solid #cfe5d8;display:grid;gap:6px}.en-sum h2{margin:4px 0;font-size:1.5rem;color:#1a3d28}.en-sum p{margin:0;color:#4b5a50}
+.en-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px!important}.en-fee{padding:10px 20px;border-radius:999px;background:#1a3d28;color:#d6f5e0;font-size:1.3rem}
+.en-seg{display:grid;grid-template-columns:1fr 1fr;gap:14px}.en-seg a{display:grid;place-items:center;min-height:60px;border:1px solid #e2e6e3;border-radius:20px;color:#1a3d28;text-decoration:none;font-weight:600}.en-seg a.on{background:#1a3d28;color:#fff;border-color:#1a3d28}
+.en-btn{display:grid;place-items:center;width:100%;min-height:68px;border:0;border-radius:999px;background:#1a3d28;color:#fff!important;font:inherit;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;text-decoration:none}.en-btn:disabled{opacity:.5}
+.en-link{text-align:center;color:#6b786f;text-decoration:none}.en-ok{margin:0;padding:16px;border-radius:12px;background:#e8f4ed;color:#1a3d28}.en-err{margin:0;padding:14px;border-radius:12px;background:#fdecec;color:#a32020}.en-note{margin:0;color:#4b5a50}
+.en-pay{margin:0;display:grid;gap:10px;padding:18px;border:1px solid #dbe3dd;border-radius:16px}.en-pay div{display:grid;gap:2px}.en-pay dt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5c6b61}.en-pay dd{margin:0;font-weight:600}
+@media(max-width:640px){.en-card header,.en-body{padding:26px 20px}}
