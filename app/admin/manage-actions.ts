@@ -133,3 +133,34 @@ export async function conferenceConfigAction(_s:SaveResult|null,f:FormData):Prom
  const data={...(cur?.[0]?.data??{}),...patch};
  return done(await adminWrite(session,'ppps_conference_config','POST','on_conflict=id',{id:1,data,updated_at:new Date().toISOString()},'resolution=merge-duplicates'),'Saved.');
 }
+
+const kinds:Record<string,string>={news:'ppps_news',journal:'ppps_journal_issues',campaigns:'ppps_campaigns'};
+export async function contentAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const table=kinds[text(f,'kind',12)];const op=text(f,'op',10),id=text(f,'id',40);if(!table)return {ok:false,message:'Invalid request.'};
+ if(op==='delete'){if(!uuid.test(id))return {ok:false,message:'Invalid item.'};return done(await adminWrite(session,table,'DELETE','id=eq.'+id),'Deleted.');}
+ if(op==='publish'||op==='unpublish'){if(!uuid.test(id))return {ok:false,message:'Invalid item.'};return done(await adminWrite(session,table,'PATCH','id=eq.'+id,op==='publish'?{status:'published',published_at:new Date().toISOString()}:{status:'draft',published_at:null}),op==='publish'?'Published.':'Moved back to draft.');}
+ const title=text(f,'title',250),body=text(f,'body',50000);if(!title)return {ok:false,message:'Enter a title.'};
+ if(op==='edit'){if(!uuid.test(id))return {ok:false,message:'Invalid item.'};return done(await adminWrite(session,table,'PATCH','id=eq.'+id,{title,body}),'Saved.');}
+ return done(await adminWrite(session,table,'POST','',{title,body}),'Saved as draft.');
+}
+export async function galleryAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40);
+ if(op==='delete'){if(!uuid.test(id))return {ok:false,message:'Invalid photo.'};const m=/\/ppps-gallery\/([A-Za-z0-9._-]+)$/.exec(text(f,'url',500));if(m)try{await adminStorage(session,'object/ppps-gallery/'+m[1],{method:'DELETE'});}catch{}return done(await adminWrite(session,'ppps_gallery','DELETE','id=eq.'+id),'Photo deleted.');}
+ const file=f.get('file'),caption=text(f,'caption',300),category=text(f,'category',20);
+ if(!(file instanceof File)||!file.size||!['events','partnerships','programs'].includes(category))return {ok:false,message:'Choose a photo and a category.'};
+ if(file.size>8*1024*1024)return {ok:false,message:'Photo is larger than 8 MB.'};
+ const ext=(file.name.split('.').pop()??'').toLowerCase();if(!['jpg','jpeg','png','webp'].includes(ext))return {ok:false,message:'Use a JPG, PNG or WEBP photo.'};
+ const key=randomUUID()+'.'+ext;
+ try{const up=await adminStorage(session,'object/ppps-gallery/'+key,{method:'POST',headers:{'Content-Type':file.type||'image/jpeg'},body:Buffer.from(await file.arrayBuffer())});if(!up.ok)return {ok:false,message:'Upload failed.'};}catch{return {ok:false,message:'Upload failed.'};}
+ return done(await adminWrite(session,'ppps_gallery','POST','',{caption,category,image_url:adminStorageOrigin(session)+'/storage/v1/object/public/ppps-gallery/'+key}),'Photo uploaded.');
+}
+export async function orderAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40);
+ if(op==='pay'){if(!uuid.test(id))return {ok:false,message:'Invalid order.'};return done(await adminWrite(session,'ppps_institutional_orders','PATCH','id=eq.'+id+'&status=eq.unpaid',{status:'paid'}),'Order marked paid.');}
+ const org=text(f,'organisation',200),ev=text(f,'event',250),seats=Number(text(f,'seats',5));
+ if(!org||!ev||!Number.isInteger(seats)||seats<1)return {ok:false,message:'Enter the organisation, choose an event and a seat count.'};
+ return done(await adminWrite(session,'ppps_institutional_orders','POST','',{organisation:org,event_title:ev,seats}),'Order created.');
+}
