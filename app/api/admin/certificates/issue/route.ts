@@ -1,6 +1,6 @@
 import {sameSiteRequest} from '../../../../server/site-origin.mjs';
 import {NextResponse} from 'next/server';
-import {currentSession,getRestoredRows,adminStorage,certificateAdminRequest} from '../../../../server/session';
+import {currentSession,getRestoredRows,adminStorage,certificateAdminRequest,adminRpc} from '../../../../server/session';
 import {validateLayout,type PreviewField} from '../../../../server/certificate-preview-layout';
 import {cleanCertificateText} from '../../../../server/certificate-issue';
 import type {MemberRecord} from '../../../../server/restored-types';
@@ -38,7 +38,8 @@ export async function POST(req:Request){
   const raw=await req.text();if(!raw||raw.length>32768)return reply({error:'Invalid request size'},413);
   const b=JSON.parse(raw);const mode=b.mode;
   if(mode!=='preview'&&mode!=='issue')return reply({error:'Invalid mode'},400);
-  const text=cleanCertificateText(b);if(typeof text==='string')return reply({error:text},400);
+  const autoNumber=mode==='issue'&&typeof b.member==='string'&&(typeof b.certificate!=='string'||!b.certificate.trim());
+  const text=cleanCertificateText(autoNumber?{...b,certificate:'CERT-000-0000'}:b);if(typeof text==='string')return reply({error:text},400);
   // Optional issue date (YYYY-MM-DD) fills the issue year / issue date / expiry fields when a template enables them.
   const issuedOn=b.issued===undefined||b.issued===''?new Date().toISOString().slice(0,10):b.issued;
   const dates=dateValues(issuedOn);if(!dates)return reply({error:'Enter a valid issue date.'},400);
@@ -69,6 +70,12 @@ export async function POST(req:Request){
   const t=await loadTemplate(session,'active=eq.true&assignment=eq.'+encodeURIComponent(m.membership_tier));if(typeof t==='string')return reply({error:t},409);
   const v3=isLayoutV3(t.preview_layout)?t.preview_layout:null;
   const art=v3&&v3.background==='builtin'?null:await artwork(session,t.artwork_key);if(!art&&!(v3&&v3.background==='builtin'))return reply({error:'Artwork unavailable'},404);
+  // Certificate numbers come from a register that rejects repeats, including every legacy CERT-NNN-YYYY serial.
+  if(mode==='issue'){
+   const n=await adminRpc(session,'ppps_admin_assign_certificate_number',{p_member:m.source_record_id,p_serial:autoNumber?null:text.certificate});
+   if(!n.ok||typeof n.data?.value!=='string')return reply({error:n.error??'Could not assign a certificate number.'},409);
+   text.certificate=n.data.value;values.certificate=n.data.value;
+  }
   const title='Membership certificate — '+text.certificate;
   // Templates saved in the click-to-edit design draw all wording; older templates stamp fields onto printed artwork.
   const {pdf,warnings}=v3?await renderLayoutCertificate(art,v3,{...values,tier:tierWording(m.membership_tier)},{preview:mode==='preview',title}):isDesign(t.preview_layout)
@@ -78,6 +85,6 @@ export async function POST(req:Request){
   // Same private path the existing release workflow accepts; nothing is visible to the member until released.
   const key='certificates/'+m.source_record_id+'/'+crypto.randomUUID()+'.pdf';
   const stored=await adminStorage(session,'object/ppps-private-documents/'+key,{method:'POST',headers:{'Content-Type':'application/pdf','x-upsert':'false'},body:new Uint8Array(pdf)});
-  return stored.ok?reply({ok:true,key,warnings},201):reply({error:'Certificate generated but could not be stored. Try again.'},502);
+  return stored.ok?reply({ok:true,key,warnings,certificate:text.certificate},201):reply({error:'Certificate generated but could not be stored. Try again.'},502);
  }catch{return reply({error:'Certificate generation failed'},502);}
 }

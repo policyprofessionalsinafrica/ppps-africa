@@ -14,7 +14,7 @@ export function CertificateIssueForm({member}:{member:SelectedMember}){
  const timer=useRef<number|undefined>(undefined);
  useEffect(()=>()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);},[previewUrl]);
  function set(k:keyof Fields,v:string){setFields(f=>({...f,[k]:v}));setIssuedKey('');setReleased(false);window.clearTimeout(timer.current);timer.current=window.setTimeout(()=>void preview({...fields,[k]:v}),700);}
- async function call(mode:'preview'|'issue',values:Fields){if(mode==='preview')values={recipient:values.recipient||'Member name',membership:values.membership||'MEMBERSHIP-ID',certificate:values.certificate||'CERT-000/'+year,issued:values.issued};return fetch('/api/admin/certificates/issue',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({mode,member:member.source_record_id,...values})});}
+ async function call(mode:'preview'|'issue',values:Fields){if(mode==='preview')values={recipient:values.recipient||'Member name',membership:values.membership||'MEMBERSHIP-ID',certificate:values.certificate||'CERT-000-'+year,issued:values.issued};return fetch('/api/admin/certificates/issue',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({mode,member:member.source_record_id,...values})});}
  async function preview(values=fields){
   setBusy('preview');setMessage('');
   try{const r=await call('preview',values);if(!r.ok)throw Error(await errorText(r));const blob=await r.blob();setPreviewUrl(URL.createObjectURL(blob));setMessage(warningText(r.headers.get('X-Certificate-Warnings')));}
@@ -22,9 +22,9 @@ export function CertificateIssueForm({member}:{member:SelectedMember}){
  }
  useEffect(()=>{void preview();},[]);// eslint-disable-line react-hooks/exhaustive-deps
  async function issue(){
-  if(!window.confirm('Issue this certificate?\n\nName: '+fields.recipient+'\nMembership ID: '+fields.membership+'\nCert No.: '+fields.certificate+'\nIssue date: '+fields.issued+'\n\nA final PDF without the preview watermark will be saved privately. The member will only see it after you release it.'))return;
+  if(!window.confirm('Issue this certificate?\n\nName: '+fields.recipient+'\nMembership ID: '+fields.membership+'\nCert No.: '+(fields.certificate||'assigned automatically')+'\nIssue date: '+fields.issued+'\n\nA final PDF without the preview watermark will be saved privately. The member will only see it after you release it.'))return;
   setBusy('issue');setMessage('');
-  try{const r=await call('issue',fields);if(!r.ok)throw Error(await errorText(r));const d=await r.json();setIssuedKey(d.key);setMessage('Certificate issued and saved privately. Release it to make it available in the member’s account.');}
+  try{const r=await call('issue',fields);if(!r.ok)throw Error(await errorText(r));const d=await r.json();setIssuedKey(d.key);setMessage('Certificate '+(d.certificate??'')+' issued and saved privately. Release it to make it available in the member’s account.');}
   catch(e){setMessage(e instanceof Error?e.message:'Issuing failed');}finally{setBusy(null);}
  }
  async function release(){
@@ -33,12 +33,12 @@ export function CertificateIssueForm({member}:{member:SelectedMember}){
   try{const r=await fetch('/api/admin/document-release',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:issuedKey,ack:true})});if(!r.ok)throw Error(r.status===409?'Release was refused. Check the member has a membership number.':await errorText(r));setReleased(true);setMessage('Released. The member can now download the certificate from My Account.');}
   catch(e){setMessage(e instanceof Error?e.message:'Release failed');}finally{setBusy(null);}
  }
- const field=(k:keyof Fields,label:string,max:number,hint:string,placeholder='')=><label>{label}<input value={fields[k]} maxLength={max} placeholder={placeholder} onChange={e=>set(k,e.target.value)} required/><small>{hint}</small></label>;
+ const field=(k:keyof Fields,label:string,max:number,hint:string,placeholder='')=><label>{label}<input value={fields[k]} maxLength={max} placeholder={placeholder} onChange={e=>set(k,e.target.value)} required={k!=='certificate'}/><small>{hint}</small></label>;
  return <section className="ap-cert-editor ap-cert-issue"><h3>Certificate details — {member.full_name}</h3><p className="ap-muted">{member.membership_tier} · uses the active {member.membership_tier} template. Edit the text below; the preview updates automatically.</p>
   <div className="ap-cert-issue-grid"><div className="ap-cert-issue-fields">
    {field('recipient','Name on certificate',120,'Include titles such as Dr. or Prof. if wanted. Lowercase letters print as small capitals.')}
    {field('membership','Membership ID',60,'Defaults to the member’s membership number.')}
-   {field('certificate','Cert No.',60,'Make sure this number has not been used before.','CERT-001/'+year)}
+   {field('certificate','Cert No.',60,'Leave blank to assign the next number automatically. Numbers already used, including old certificates, are refused.','Automatic, e.g. CERT-037-'+year)}
    <label>Issue date<input type="date" value={fields.issued} onChange={e=>set('issued',e.target.value)} required/><small>Used for the issue year, issue date and expiry (one year later) when the template shows them.</small></label>
    <div className="ap-cert-actions"><button type="button" className="ap-secondary" disabled={busy!==null} onClick={()=>void preview()}>{busy==='preview'?'Updating…':'Refresh preview'}</button><button type="button" className="ap-primary" disabled={busy!==null||Boolean(issuedKey)||!fields.recipient.trim()||!fields.membership.trim()||!fields.certificate.trim()} onClick={()=>void issue()}>{busy==='issue'?'Issuing…':'Issue certificate'}</button></div>
    {issuedKey&&<div className="ap-cert-actions"><a className="ap-secondary" target="_blank" rel="noopener noreferrer" href={'/api/admin/documents?key='+encodeURIComponent(issuedKey)}>View issued PDF</a><a className="ap-secondary" href={'/api/admin/documents?download=1&key='+encodeURIComponent(issuedKey)}>Download</a><button type="button" className="ap-primary" disabled={busy!==null||released} onClick={()=>void release()}>{released?'Released':busy==='release'?'Releasing…':'Release to member'}</button></div>}
