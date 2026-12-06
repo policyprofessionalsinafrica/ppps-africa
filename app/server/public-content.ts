@@ -41,9 +41,16 @@ export async function academyProgrammes(){
 // Fallback when the database cannot be reached: the programme list recovered from the original site (no session dates).
 function catalogueProgrammes():AcademyProgramme[]{return catalogue.programmes.map(p=>({slug:p.slug,title:p.title,pillar:p.category,mode:'',next:null}));}
 
-export type ProgrammeSession={starts_on:string;ends_on:string;mode:string;venue:string;fee_kes:number|null;fee_usd:number|null};
+export type ProgrammeSession={source_id:string;starts_on:string;ends_on:string;mode:string;venue:string;fee_kes:number|null;fee_usd:number|null};
 /** Upcoming published sessions of one programme (null if the database cannot be reached). */
 export async function programmeSessions(title:string){
  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
- return rest<ProgrammeSession>('ppps_offerings','select=starts_on,ends_on,mode,venue,fee_kes,fee_usd&status=eq.published&ends_on=gte.'+today+'&programme_title=eq.'+encodeURIComponent(title)+'&order=starts_on.asc&limit=50');
+ return rest<ProgrammeSession>('ppps_offerings','select=source_id,starts_on,ends_on,mode,venue,fee_kes,fee_usd&status=eq.published&ends_on=gte.'+today+'&programme_title=eq.'+encodeURIComponent(title)+'&order=starts_on.asc&limit=50');
+}
+
+/** One published, upcoming session by id (used by the corporate booking page). */
+export async function offeringById(id:string){
+ if(!/^[0-9a-f-]{36}$/i.test(id))return null;
+ const rows=await rest<ProgrammeSession&{programme_title:string}>('ppps_offerings','select=source_id,programme_title,starts_on,ends_on,mode,venue,fee_kes,fee_usd&status=eq.published&source_id=eq.'+id+'&limit=1');
+ return rows?.[0]??null;
 }

@@ -208,3 +208,18 @@ export async function adminWrite(session:Session,table:string,method:'POST'|'PAT
 }
 
 export async function reviewDonationRequest(session:Session,id:string,status:string):Promise<boolean>{if(!session.admin)return false;try{const r=await request('/rest/v1/rpc/ppps_review_donation_request',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_id:id,p_status:status,p_confirm:true})});return r.ok&&(await r.json())===true;}catch{return false;}}
+
+/** Confirms payment for a public corporate booking: issues the paid invoice and receipt (admin only). */
+export async function payInstitutionalOrder(session:Session,id:string,method:string,reference:string,kesReceived?:number):Promise<{ok:boolean;message:string}>{
+ if(!session.admin)return {ok:false,message:'You are not authorized.'};
+ try{
+  const g=await request('/rest/v1/ppps_institutional_orders?select=amount_minor,billing_email,currency&id=eq.'+id+'&status=eq.unpaid&limit=1',session.token,{method:'GET'});
+  const rows=g.ok?await g.json() as {amount_minor:number|null;billing_email:string|null;currency:string}[]:[];const o=rows[0];
+  if(!o)return {ok:false,message:'Order not found or already paid.'};
+  if(!o.amount_minor||!o.billing_email)return {ok:false,message:'This order has no amount or billing email, so no invoice can be issued. Mark it paid from its details instead.'};
+  let minor=o.amount_minor;if(o.currency==='USD'){if(!kesReceived||!(kesReceived>0))return {ok:false,message:'This order was quoted in US dollars. Enter the amount received in Kenya shillings; invoices are issued in KES.'};minor=Math.round(kesReceived*100);}
+  const r=await request('/rest/v1/rpc/ppps_admin_pay_institutional_order',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_order:id,p_amount_minor:minor,p_email:o.billing_email,p_method:method,p_reference:reference})});
+  if(!r.ok)return {ok:false,message:'The payment could not be recorded. Check the method and reference (3–160 characters).'};
+  const j=await r.json() as {invoice:string;receipt:string};return {ok:true,message:'Paid. Invoice '+j.invoice+' and receipt '+j.receipt+' issued.'};
+ }catch{return {ok:false,message:'The server did not respond, so nothing was changed.'};}
+}

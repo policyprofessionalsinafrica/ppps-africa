@@ -6,3 +6,4 @@
 .cb-body button{min-height:64px;border:0;border-radius:999px;background:#1a5c3c;color:#fff;font:inherit;font-size:1.1rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.cb-body button:disabled{opacity:.6;cursor:wait}
 .cb-link{text-align:center;color:#6b786f;text-decoration:none}.cb-ok{padding:18px;border-radius:12px;background:#e8f4ed;color:#1a3d28}.cb-err{color:#a32020;margin:0}.cb-hp{position:absolute;left:-9999px}
 @media(max-width:640px){.cb-card header,.cb-body{padding:28px 22px}}
+.cb-sum{margin:0;padding:18px;border-radius:16px;background:#f3f7f4;display:grid;gap:10px}.cb-sum div{display:flex;justify-content:space-between;gap:16px}.cb-sum dt{color:#5c6b61;font-size:13px;text-transform:uppercase;letter-spacing:.06em}.cb-sum dd{margin:0;text-align:right}.cb-sum small{display:block;color:#5c6b61}

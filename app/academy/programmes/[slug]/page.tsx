@@ -16,7 +16,7 @@ function Para({text}:{text:string}){const m=/^(Aim|Key outcomes|Topics this seri
 export default async function ProgrammePage({params}:Props){
  const {slug}=await params;const p=catalogue.programmes.find(x=>x.slug===slug);if(!p)notFound();
  const d=details[slug],mods=modules[slug]??[],sessions=await programmeSessions(p.title);
- const first=sessions?.find(s=>s.fee_kes!=null||s.fee_usd!=null);
+ const bookable=(sessions??[]).filter(s=>s.fee_kes!=null||s.fee_usd!=null).map(s=>({id:s.source_id,label:dateRange(s.starts_on,s.ends_on)+' · '+s.venue,kes:s.fee_kes,usd:s.fee_usd}));
  return <main className="flex-grow"><article className="ppps-complete-page pd">
   <div className="ppps-page-hero"><div><p className="pd-crumb"><Link href="/academy">PPPSK Academy</Link> › {p.category}</p><h1>{p.title}</h1>{d&&<><p>Award: {d.award}</p><p className="pd-dur">{d.duration}</p></>}</div></div>
   <div className="ppps-page-body pd-body"><div className="pd-main">
@@ -31,6 +31,6 @@ export default async function ProgrammePage({params}:Props){
      :<p>No sessions are scheduled yet. <Link href="/academy/register">Register your interest</Link> or <Link href="/academy/training-calendar">see the training calendar</Link>.</p>}</section>
   </div>
   <div className="pd-side"><div className="pd-card"><h3>Category</h3><p>{p.category}</p>{d&&<><h3>Duration</h3><p>{d.duration}</p></>}<p className="pd-small">Participation in this programme contributes to your Continuing Professional Development (CPD) record.</p></div>
-   {first&&<CorporateBooking kes={first.fee_kes} usd={first.fee_usd} slug={slug} title={p.title}/>}</div>
+   {bookable.length>0&&<CorporateBooking sessions={bookable}/>}</div>
   </div></article></main>;
 }
