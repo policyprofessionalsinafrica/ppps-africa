@@ -80,9 +80,9 @@ export function PromoCodesLive({rows,agencies}:{rows:PromoCode[];agencies:Agency
   {!active.length&&<p className="ap-muted">No active agencies found — create an agency first before adding promo codes.</p>}</div>;
 }
 
-export function NewProgramme(){
+export function NewProgramme({elearning=false}:{elearning?:boolean}){
  const [r,act,pending]=useActionState(createProgrammeAction,null);
- return <details><summary className="ap-primary ppsk-action">+ New Programme</summary><form action={act} className="ppsk-form"><label>{lbl('Programme',true)}<input name="title" required/></label><label>{lbl('Pillar',true)}<input name="pillar" required/></label><label>{lbl('Eligibility')}<input name="eligibility" defaultValue="Open"/></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Create Programme</button></div><Msg r={r}/></form></details>;
+ return <details><summary className="ap-primary ppsk-action">+ New Programme</summary><form action={act} className="ppsk-form">{elearning&&<input type="hidden" name="mode" value="e_learning"/>}<label>{lbl('Programme',true)}<input name="title" required/></label><label>{lbl('Pillar',true)}<input name="pillar" required/></label><label>{lbl('Eligibility')}<input name="eligibility" defaultValue="Open"/></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Create Programme</button></div><Msg r={r}/></form></details>;
 }
 export function NewOffering({titles}:{titles:string[]}){
  const [r,act,pending]=useActionState(createOfferingAction,null);
