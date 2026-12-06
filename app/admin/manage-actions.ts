@@ -1,0 +1,78 @@
+'use server';
+import {currentSession,adminWrite} from '../server/session';
+import {revalidatePath} from 'next/cache';
+import {randomUUID} from 'node:crypto';
+export type SaveResult={ok:boolean;message:string};
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const text=(f:FormData,k:string,max=500)=>String(f.get(k)??'').trim().slice(0,max);
+const slugify=(v:string)=>v.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
+const dt=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const day=/^\d{4}-\d{2}-\d{2}$/;
+async function guard(){const s=await currentSession();return s?.admin?s:null;}
+function done(r:{ok:boolean;error?:string},ok:string):SaveResult{if(r.ok){revalidatePath('/admin','layout');return {ok:true,message:ok};}return {ok:false,message:r.error??'Not saved.'};}
+
+export async function saveEventAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const id=text(f,'id',40),title=text(f,'title',200),a=text(f,'starts_at',20),b=text(f,'ends_at',20),venue=text(f,'venue',200),description=text(f,'description',5000),paid=text(f,'pricing',20)==='Paid Event',cap=text(f,'capacity',9);
+ if(title.length<3||!dt.test(a)||!dt.test(b)||b<a)return {ok:false,message:'Enter a title and valid start and end date and time (end after start).'};
+ if(cap&&!/^\d{1,6}$/.test(cap))return {ok:false,message:'Capacity must be a whole number.'};
+ if(!id&&!['Free Event','Paid Event'].includes(text(f,'pricing',20)))return {ok:false,message:'Choose Free Event or Paid Event.'};
+ const row:Record<string,unknown>={title,starts_at:a,ends_at:b,starts_on:a.slice(0,10),venue,description:description||null,capacity:cap?Number(cap):null};
+ if(id){if(!uuid.test(id))return {ok:false,message:'Invalid event.'};return done(await adminWrite(session,'ppps_events','PATCH','source_id=eq.'+id,row),'Event saved.');}
+ const r=await adminWrite(session,'ppps_events','POST','',{...row,source_id:randomUUID(),paid,status:'draft',slug:'/'+slugify(title),list_order:0});
+ return done(r,'Event created as Draft. Open it from All Events to manage it.');
+}
+export async function setEventStatusAction(id:string,status:string):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ if(!uuid.test(id)||!['draft','published','closed','cancelled'].includes(status))return {ok:false,message:'Invalid request.'};
+ return done(await adminWrite(session,'ppps_events','PATCH','source_id=eq.'+id,{status}),'Event '+status+'.');
+}
+export async function updateProgrammeAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const slug=text(f,'slug',200),title=text(f,'title',250),pillar=text(f,'pillar',200),eligibility=text(f,'eligibility',100);
+ if(!/^[a-z0-9-]+$/.test(slug)||!title||!pillar||!eligibility)return {ok:false,message:'Title, pillar and eligibility are required.'};
+ return done(await adminWrite(session,'ppps_programmes','PATCH','slug=eq.'+encodeURIComponent(slug),{title,pillar,eligibility}),'Programme saved.');
+}
+export async function updateOfferingAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const id=text(f,'id',40),a=text(f,'starts_on',12),b=text(f,'ends_on',12),mode=text(f,'mode',80),status=text(f,'status',20);
+ if(!uuid.test(id)||!day.test(a)||!day.test(b)||b<a||!mode||!['published','draft','closed','completed','cancelled'].includes(status))return {ok:false,message:'Check the dates, mode and status.'};
+ return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{starts_on:a,ends_on:b,mode,status}),'Offering saved.');
+}
+export async function categoryAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40),name=text(f,'name',50),active=f.get('active')==='on';
+ if(op==='delete'){if(!uuid.test(id))return {ok:false,message:'Invalid category.'};return done(await adminWrite(session,'ppps_conference_categories','DELETE','id=eq.'+id),'Category deleted.');}
+ if(op==='toggle'){if(!uuid.test(id))return {ok:false,message:'Invalid category.'};return done(await adminWrite(session,'ppps_conference_categories','PATCH','id=eq.'+id,{active:f.get('to')==='1'}),'Category updated.');}
+ if(!name)return {ok:false,message:'Enter a category name.'};
+ if(op==='edit'){if(!uuid.test(id))return {ok:false,message:'Invalid category.'};return done(await adminWrite(session,'ppps_conference_categories','PATCH','id=eq.'+id,{name:text(f,'name',200)}),'Category saved.');}
+ return done(await adminWrite(session,'ppps_conference_categories','POST','',{name,slug:slugify(name)||randomUUID().slice(0,8),active,position:99}),'Category added.');
+}
+export async function agencyAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40);
+ if(op==='toggle'){if(!uuid.test(id))return {ok:false,message:'Invalid agency.'};return done(await adminWrite(session,'ppps_agencies','PATCH','id=eq.'+id,{active:f.get('to')==='1'}),'Agency updated.');}
+ const name=text(f,'name',120),email=text(f,'email',200),phone=text(f,'phone',40);
+ if(!name||email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return {ok:false,message:'Enter a name and a valid email (optional).'};
+ return done(await adminWrite(session,'ppps_agencies','POST','',{name,contact_email:email||null,contact_phone:phone||null,active:f.get('active')==='on'}),'Agency added.');
+}
+export async function promoAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40);
+ if(op==='toggle'){if(!uuid.test(id))return {ok:false,message:'Invalid code.'};return done(await adminWrite(session,'ppps_promo_codes','PATCH','id=eq.'+id,{active:f.get('to')==='1'}),'Code updated.');}
+ const agency=text(f,'agency',40),code=text(f,'code',40).toUpperCase(),from=text(f,'from',12),until=text(f,'until',12);
+ if(!uuid.test(agency)||!/^[A-Z0-9_-]{2,40}$/.test(code)||!day.test(from)||!day.test(until)||until<from)return {ok:false,message:'Choose an agency, a code (letters, numbers, - or _) and valid dates.'};
+ return done(await adminWrite(session,'ppps_promo_codes','POST','',{agency_id:agency,code,valid_from:from,valid_until:until,active:f.get('active')==='on'}),'Code added.');
+}
+export async function createProgrammeAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const title=text(f,'title',250),pillar=text(f,'pillar',200),eligibility=text(f,'eligibility',100)||'Open';
+ if(!title||!pillar)return {ok:false,message:'Title and pillar are required.'};
+ return done(await adminWrite(session,'ppps_programmes','POST','',{slug:slugify(title),title,pillar,eligibility,mode:'physical_hybrid'}),'Programme created.');
+}
+export async function createOfferingAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const t=text(f,'programme',250),a=text(f,'starts_on',12),b=text(f,'ends_on',12),mode=text(f,'mode',80)||'Physical Training';
+ if(!t||!day.test(a)||!day.test(b)||b<a)return {ok:false,message:'Choose a programme and valid dates.'};
+ return done(await adminWrite(session,'ppps_offerings','POST','',{source_id:randomUUID(),programme_title:t,starts_on:a,ends_on:b,mode,status:'draft'}),'Offering created as Draft.');
+}
