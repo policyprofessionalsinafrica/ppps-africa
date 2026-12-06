@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type {ReactNode} from 'react';
 import {redirect} from 'next/navigation';
+import {ClearDrafts} from './clear-drafts';
 import {currentSession,getInvoices,getRestoredRows,releasedDocuments,myConferenceSubmissions} from '../server/session';
 import {money} from '../server/invoice-types';
 import {MemberProfileEditor} from '../admin/member-profile-editor';
@@ -28,6 +29,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{welc
  const choosePlan=needsPlanSelection(member);const status=member?.archived_at?'archived':member?.legacy_status;
  return <section className="mp-page"><div className="mp-shell">
  <header className="mp-top"><div><p className="mp-eyebrow">MEMBER PORTAL</p><h1>My account</h1><p>Manage your profile, membership and documents in one place.</p></div><a className="mp-btn mp-outline" href="/plans"><Icon name="grid"/> Membership plans</a></header>
+ {(submitted||registered==='1')&&<ClearDrafts/>}
  {submitted&&(()=>{const sub=confSubs?.find(x=>x.reference===submitted);const inv=sub?.invoice_number?rows?.find(r=>r.invoice_number===sub.invoice_number):null;return <div className="mp-banner" role="status"><strong>Your ICPPI 2027 submission was received{sub?.reference?' (ref '+sub.reference+')':''}.</strong><p>{inv?<>Your submission fee invoice <b>{inv.invoice_number}</b> for <b>{money(inv.amount_minor)}</b> is <b>pending payment</b>. See it under <a href="#invoices">Invoices &amp; receipts</a> below, where you can view and download it.</>:'We will contact you about the next steps.'}{file==='failed'?' Your file could not be attached automatically; please email it to info@pppsk.org quoting your reference.':''} To sign in again later, use Reset password with your email address.</p></div>;})()}
  {profile_saved==='1'&&<div className="mp-banner" role="status">Your profile changes have been saved.</div>}
  {welcome==='1'&&<div className="mp-banner" role="status"><Icon name="check-circle-fill"/> Email verified. You are securely signed in.</div>}
