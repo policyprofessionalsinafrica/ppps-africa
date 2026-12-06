@@ -1,6 +1,6 @@
 'use server';
 import {sanitizeRich} from '../server/rich-text';
-import {currentSession,adminWrite,adminRead,adminStorage,adminStorageOrigin} from '../server/session';
+import {currentSession,payInstitutionalOrder,adminWrite,adminRead,adminStorage,adminStorageOrigin} from '../server/session';
 import {compressPhoto} from '../server/compress';
 import {revalidatePath} from 'next/cache';
 import {randomUUID} from 'node:crypto';
@@ -169,6 +169,7 @@ export async function galleryAction(_s:SaveResult|null,f:FormData):Promise<SaveR
 export async function orderAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  const op=text(f,'op',10),id=text(f,'id',40);
+ if(op==='invoice'){if(!uuid.test(id))return {ok:false,message:'Invalid order.'};const method=text(f,'method',10),ref=text(f,'reference',160);if(!['bank','mpesa','card','other'].includes(method)||ref.length<3)return {ok:false,message:'Choose how it was paid and enter the payment reference (at least 3 characters).'};const kes=Number(text(f,'kes',14)||'0');const x=await payInstitutionalOrder(session,id,method,ref,kes);if(x.ok)revalidatePath('/admin','layout');return x;}
  if(op==='pay'){if(!uuid.test(id))return {ok:false,message:'Invalid order.'};return done(await adminWrite(session,'ppps_institutional_orders','PATCH','id=eq.'+id+'&status=eq.unpaid',{status:'paid'}),'Order marked paid.');}
  const org=text(f,'organisation',200),ev=text(f,'event',250),seats=Number(text(f,'seats',5));
  if(!org||!ev||!Number.isInteger(seats)||seats<1)return {ok:false,message:'Enter the organisation, choose an event and a seat count.'};

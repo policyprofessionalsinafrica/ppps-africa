@@ -8,7 +8,7 @@ export function loginDestination(next:unknown){
  return '/account';
 }
 // Pages a visitor may be sent back to after signing in. Strict allow-list: no other path or host is ever accepted.
-const returnPaths=/^\/(?:account\/request\?type=(?:account_access|membership_interest|conference_interest)|conference-register\?role=(?:delegate|author|innovator|reviewer|judge)|plans|events|newsletter)$/;
+const returnPaths=/^\/(?:account\/request\?type=(?:account_access|membership_interest|conference_interest)|conference-register\?role=(?:delegate|author|innovator|reviewer|judge)|plans|events|events\/[a-z0-9-]{3,120}|newsletter|academy\/enrol\?offering=[0-9a-f-]{36}(?:&currency=(?:KES|USD))?)$/;
 export function signInHref(path:string){return returnPaths.test(path)?'/login?next='+encodeURIComponent(path):'/login';}
 
 export function validPlanId(value:unknown):value is typeof individualPlanIds[number]{return typeof value==='string'&&individualPlanIds.some(x=>x===value);}
