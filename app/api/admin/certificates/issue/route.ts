@@ -8,7 +8,7 @@ import {stampCertificate} from '../../../../server/certificate-issue-pdf.mjs';
 import {validateDesign,isDesign} from '../../../../server/certificate-design.mjs';
 import {validateFieldLayout,fieldsFor,dateValues} from '../../../../server/certificate-fields.mjs';
 import {renderDesignCertificate} from '../../../../server/certificate-design-pdf.mjs';
-import {validateLayoutV3,isLayoutV3,tierWording} from '../../../../server/certificate-layout.mjs';
+import {validateLayoutV3,isLayoutV3,tierWording,defaultLayout} from '../../../../server/certificate-layout.mjs';
 import {renderLayoutCertificate} from '../../../../server/certificate-layout-pdf.mjs';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
@@ -66,14 +66,17 @@ export async function POST(req:Request){
   const rows=await getRestoredRows<MemberRecord>(session,'ppps_members','select=source_record_id,full_name,membership_tier,membership_number,legacy_status,archived_at&source_record_id=eq.'+encodeURIComponent(b.member)+'&limit=1');
   const m=rows?.[0];
   if(!m||m.archived_at||m.legacy_status!=='active'||!m.membership_tier||!m.membership_number)return reply({error:'Only active members with an assigned tier and membership number can receive a certificate.'},409);
-  const t=await loadTemplate(session,'active=eq.true&assignment=eq.'+encodeURIComponent(m.membership_tier));if(typeof t==='string')return reply({error:t},409);
-  const v3=isLayoutV3(t.preview_layout)?t.preview_layout:null;
-  const art=v3&&v3.background==='builtin'?null:await artwork(session,t.artwork_key);if(!art&&!(v3&&v3.background==='builtin'))return reply({error:'Artwork unavailable'},404);
+  // With no active template for the tier, the approved built-in PPPSK certificate design is used, so issuing always works.
+  const found=await loadTemplate(session,'active=eq.true&assignment=eq.'+encodeURIComponent(m.membership_tier));
+  if(typeof found==='string'&&!found.startsWith('No active certificate template'))return reply({error:found},409);
+  const t=typeof found==='string'?null:found;
+  const v3=t?(isLayoutV3(t.preview_layout)?t.preview_layout:null):defaultLayout();
+  const art=v3&&v3.background==='builtin'?null:await artwork(session,t!.artwork_key);if(!art&&!(v3&&v3.background==='builtin'))return reply({error:'Artwork unavailable'},404);
   const title='Membership certificate — '+text.certificate;
   // Templates saved in the click-to-edit design draw all wording; older templates stamp fields onto printed artwork.
-  const {pdf,warnings}=v3?await renderLayoutCertificate(art,v3,{...values,tier:tierWording(m.membership_tier)},{preview:mode==='preview',title}):isDesign(t.preview_layout)
-   ?await renderDesignCertificate(art!,t.preview_layout,values,{preview:mode==='preview',title,tier:t.assignment})
-   :await stampCertificate(art!,fieldsFor(t.preview_layout,t.assignment),values,{preview:mode==='preview',title});
+  const {pdf,warnings}=v3?await renderLayoutCertificate(art,v3,{...values,tier:tierWording(m.membership_tier)},{preview:mode==='preview',title}):isDesign(t!.preview_layout)
+   ?await renderDesignCertificate(art!,t!.preview_layout,values,{preview:mode==='preview',title,tier:t!.assignment})
+   :await stampCertificate(art!,fieldsFor(t!.preview_layout,t!.assignment),values,{preview:mode==='preview',title});
   if(mode==='preview')return pdfResponse(pdf,warnings);
   // Same private path the existing release workflow accepts; nothing is visible to the member until released.
   const key='certificates/'+m.source_record_id+'/'+crypto.randomUUID()+'.pdf';
