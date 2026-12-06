@@ -35,9 +35,16 @@ export async function updateProgrammeAction(_s:SaveResult|null,f:FormData):Promi
 }
 export async function updateOfferingAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
- const id=text(f,'id',40),a=text(f,'starts_on',12),b=text(f,'ends_on',12),mode=text(f,'mode',80),status=text(f,'status',20);
+ const id=text(f,'id',40),a=text(f,'starts_on',12),b=text(f,'ends_on',12),mode=text(f,'mode',80),status=text(f,'status',20),venue=text(f,'venue',200),days=text(f,'session_days',300);
+ const num=(k:string)=>{const v=text(f,k,12);return v===''?null:Number(v)};const usd=num('fee_usd'),kes=num('fee_kes'),cap=num('capacity');
  if(!uuid.test(id)||!day.test(a)||!day.test(b)||b<a||!mode||!['published','draft','closed','completed','cancelled'].includes(status))return {ok:false,message:'Check the dates, mode and status.'};
- return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{starts_on:a,ends_on:b,mode,status}),'Offering saved.');
+ for(const v of [usd,kes,cap])if(v!==null&&(!Number.isInteger(v)||v<0))return {ok:false,message:'Fees and capacity must be whole numbers.'};
+ return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{starts_on:a,ends_on:b,mode,status,venue:venue||null,session_days:days||null,fee_usd:usd,fee_kes:kes,capacity:cap}),'Offering saved.');
+}
+export async function setOfferingStatusAction(id:string,status:string):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ if(!uuid.test(id)||!['published','draft','closed','completed','cancelled'].includes(status))return {ok:false,message:'Invalid status.'};
+ return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{status}),'Status updated.');
 }
 export async function categoryAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
