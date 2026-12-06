@@ -8,10 +8,10 @@ assert.equal(loginDestination('https://evil.invalid'),'/account');
 assert.equal(removeMigrationNotice('<main>Keep me</main><div class="fixed">Migration preview · Transactions disabled</div>'),'<main>Keep me</main>');
 assert.equal(removeMigrationNotice('<aside><span>Migration preview</span> &middot; <strong>Transactions disabled</strong></aside>'),'');
 const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3100';
-const plans=await fetch(base+'/plans');assert.equal(plans.status,200);assert.match(await plans.text(),/href="\/plans\/confirm\?plan=professional"/);
-const confirm=await fetch(base+'/plans/confirm?plan=professional');assert.equal(confirm.status,200);const body=await confirm.text();for(const phrase of ['Complete your membership','CONFIRM SELECTION','Professional Member','7,500','CONFIRM &amp; CONTINUE'])assert.ok(body.includes(phrase),phrase);
+const plans=await fetch(base+'/plans');assert.equal(plans.status,200);assert.match(await plans.text(),/href="\/register\?plan=professional"/);
+const confirm=await fetch(base+'/plans/confirm?plan=professional',{redirect:'manual'});assert.ok([302,307,308].includes(confirm.status));assert.equal(new URL(confirm.headers.get('location'),base).pathname+new URL(confirm.headers.get('location'),base).search,'/register?plan=professional');
 assert.equal(registrationPath('professional'),'/register?plan=professional');assert.equal(registrationPath('https://evil.invalid'),'/register');assert.equal(safeRegistrationNext('/register?plan=professional'),true);assert.equal(safeRegistrationNext('/register?plan=professional&redirect=evil'),false);
-assert.match(body,/href="\/register\?plan=professional"/);assert.ok(body.includes('M-Pesa Paybill'));assert.ok(body.includes('Bank transfer'));assert.ok(!body.includes('Available payment methods depend on Paystack'));
+
 const signup=await fetch(base+'/register?plan=professional');assert.equal(signup.status,200);const signupHtml=await signup.text();assert.match(signupHtml,/YOUR SELECTED MEMBERSHIP/);assert.match(signupHtml,/Professional Member/);assert.match(signupHtml,/Personal Information/);assert.match(signupHtml,/Change plan/);
 const graduate=await fetch(base+'/register?plan=graduate');assert.equal(graduate.status,200);const graduateHtml=await graduate.text();assert.match(graduateHtml,/YOUR SELECTED MEMBERSHIP/);assert.match(graduateHtml,/Graduate Member/);assert.match(graduateHtml,/KSh 3,500/);
 const direct=await fetch(base+'/register',{redirect:'manual'});assert.ok([303,307,308].includes(direct.status),'New applicants choose a plan first');assert.match(direct.headers.get('location')??'',/\/plans$/);
