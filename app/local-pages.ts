@@ -110,7 +110,7 @@ export const localPages = [
     "slug": "appcc/partners",
     "title": "Our Partners",
     "headings": [
-      "Secure Chain Systems",
+      "Ministry of Public Service",
       "Obreal",
       "Become a Partner"
     ]

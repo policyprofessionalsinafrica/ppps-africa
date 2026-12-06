@@ -3,7 +3,7 @@ import path from 'node:path';
 import Link from 'next/link';
 const partners=[
  {name:'Obreal',role:'International Partner',file:'obreal.webp',href:'https://obreal.org/'},
- {name:'Secure Chain Systems',role:'Official Technical Partner',file:'secure-chain-systems.webp',href:'/appcc/partners'},
+ {name:'Ministry of Public Service',role:'Government Partner',file:'mps.webp',href:'https://mps.go.ke/'},
 ] as const;
 export function PartnerLogos(){
  return <div className="partner-logo-grid">{partners.map(p=>{
