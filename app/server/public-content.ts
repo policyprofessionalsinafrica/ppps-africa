@@ -24,3 +24,19 @@ export async function trainingCalendar(){
  const byTitle=new Map(programmes.map(p=>[p.title,p]));
  return offerings.map(o=>({title:o.programme_title,slug:byTitle.get(o.programme_title)?.slug??null,pillar:byTitle.get(o.programme_title)?.pillar??'',mode:o.mode,starts_on:o.starts_on,ends_on:o.ends_on,venue:o.venue,fee_kes:o.fee_kes,fee_usd:o.fee_usd}));
 }
+
+import catalogue from '../public-catalogue.json';
+export type AcademyProgramme={slug:string;title:string;pillar:string;mode:string;next:{starts_on:string;ends_on:string;venue:string}|null};
+/** Every programme with its next upcoming published session (if any). */
+export async function academyProgrammes(){
+ const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
+ const [programmes,offerings]=await Promise.all([
+  rest<ProgrammeRow&{mode:string}>('ppps_programmes','select=slug,title,pillar,mode&order=title.asc&limit=200'),
+  rest<OfferingRow>('ppps_offerings','select=programme_title,starts_on,ends_on,mode,venue,fee_kes,fee_usd&status=eq.published&ends_on=gte.'+today+'&order=starts_on.asc&limit=500')]);
+ if(programmes===null)return catalogueProgrammes();
+ const next=new Map<string,{starts_on:string;ends_on:string;venue:string}>();
+ for(const o of offerings??[])if(!next.has(o.programme_title))next.set(o.programme_title,{starts_on:o.starts_on,ends_on:o.ends_on,venue:o.venue});
+ return programmes.map(p=>({...p,next:next.get(p.title)??null})) as AcademyProgramme[];
+}
+// Fallback when the database cannot be reached: the programme list recovered from the original site (no session dates).
+function catalogueProgrammes():AcademyProgramme[]{return catalogue.programmes.map(p=>({slug:p.slug,title:p.title,pillar:p.category,mode:'',next:null}));}
