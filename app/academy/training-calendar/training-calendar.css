@@ -1,0 +1,28 @@
+.tc{display:grid;gap:18px;min-width:0}
+.tc-filters{display:flex;flex-wrap:wrap;gap:8px}
+.tc-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 16px;border:1px solid #cfd8d2;border-radius:999px;background:#fff;color:#1a3d28;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+.tc-chip:hover{border-color:#1a5c3c;background:#f1f8f4}
+.tc-chip-on{background:#1a5c3c;border-color:#1a5c3c;color:#fff}
+.tc-chip b{font-size:12px;padding:1px 8px;border-radius:999px;background:#ffffff33}
+.tc-count{margin:0;color:#5c6b61;font-size:14px}
+.tc-group h2{margin:10px 0 12px;font-size:1.25rem;color:#1a3d28}
+.tc-table-wrap{overflow-x:auto;border:1px solid #dbe3dd;border-radius:14px;background:#fff;box-shadow:0 1px 3px #14213112}
+.tc-table{width:100%;border-collapse:collapse;font-size:15px;min-width:760px}
+.tc-table th{padding:12px 16px;background:#f4f8f5;color:#4b5b50;font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-align:left;white-space:nowrap}
+.tc-table td{padding:14px 16px;border-top:1px solid #edf1ee;vertical-align:top}
+.tc-table td:nth-child(2){white-space:nowrap}
+.tc-table td:last-child{white-space:nowrap}
+.tc-table a{color:#1a5c3c;font-weight:700}
+.tc-table tbody tr:hover{background:#f8fbf9}
+.tc-empty{padding:40px 20px;text-align:center;border:1px dashed #cfd8d2;border-radius:14px;background:#fafcfb}
+.tc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:760px){
+ .tc-filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.tc-chip{flex:none}
+ .tc-table-wrap{border:0;background:transparent;box-shadow:none;overflow:visible}
+ .tc-table{min-width:0;display:block}.tc-table thead{display:none}.tc-table tbody{display:grid;gap:12px}
+ .tc-table tr{display:grid;border:1px solid #dbe3dd;border-radius:14px;background:#fff;padding:6px 14px;box-shadow:0 1px 3px #14213112}
+ .tc-table td{display:flex;justify-content:space-between;gap:14px;border:0;border-bottom:1px dashed #e3e9e5;padding:9px 0;text-align:right;white-space:normal!important}
+ .tc-table td:last-child{border-bottom:0;justify-content:flex-end}
+ .tc-table td:before{content:attr(data-label);flex:none;color:#5c6b61;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;text-align:left}
+ .tc-table td:first-child{display:block;text-align:left;font-size:16px}.tc-table td:first-child:before{content:none}
+}
