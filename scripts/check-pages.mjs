@@ -30,7 +30,7 @@ console.log('Verified '+detailRoutes.length+' additional public catalogue detail
 const homeResponse=await fetch(base+'/');
 const home=await homeResponse.text();
 if(!home.includes('mailto:info@pppsk.org'))bad.push('Homepage contact email missing Cloudflare opt-out');
-const urls=[...new Set([...home.matchAll(/\/home\/pe-[a-f0-9]+\.webp/g)].map(m=>m[0]))];
+const urls=[...new Set([...home.matchAll(/\/home\/(?:pe-[a-f0-9]+|hero-boardroom)\.webp/g)].map(m=>m[0]))];
 if(!urls.length||!home.includes('rel="preload" as="image"'))bad.push('Homepage missing optimized image or hero preload');
 for(const url of urls){const r=await fetch(base+url);if(!r.ok||!r.headers.get('content-type')?.includes('image/webp'))bad.push('Image '+url+' unavailable');await r.arrayBuffer()}
 if(bad.length)throw new Error(bad.join('\n'));
