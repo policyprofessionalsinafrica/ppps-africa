@@ -108,7 +108,7 @@ function MemberDirectory({members,dates,path}:{members:MemberRecord[];dates:Memb
    x.membership_tier==='Honorary'?<span className="md-date"><strong>Lifetime</strong></span>:e?<span className="md-date"><strong>{fmt(e)}</strong>{d!==null&&d<0&&<small className="md-late">Expired {-d} day{d===-1?'':'s'} ago</small>}{d!==null&&d>=0&&d<=30&&<small className="md-soon">{d===0?'Expires today':'In '+d+' day'+(d===1?'':'s')}</small>}</span>:<span className="ap-muted">—</span>,
    x.membership_number?<code className="md-no">{x.membership_number}</code>:<span className="ap-muted">Not assigned</span>,
    fmt(x.joined_on),
-   <Link className="ap-secondary" href={'/admin/members/'+x.source_record_id}>{archived?'View':'View / Edit'}</Link>];})}/>
+   <Link className="ap-secondary" href={'/admin/members/'+x.source_record_id}>{path==='/admin/members/pending'?'Review':archived?'View':'View / Edit'}</Link>];})}/>
   <Pager page={current} setPage={setPage} total={subset.length}/>
  </section>
 }
