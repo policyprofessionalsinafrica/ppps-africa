@@ -16,7 +16,11 @@ export async function markInvoicesPaidAction(invoices:string[],method:string,ref
  const session=await currentSession();if(!session?.admin)return {ok:false,message:'You are not authorized to mark invoices paid.'};
  const list=[...new Set(invoices)].filter(x=>/^PPPSK-INV-[0-9]{4}-[0-9]+$/.test(x));const ref=reference.trim();
  if(!list.length||list.length>100||!['bank','mpesa','card','other'].includes(method)||ref.length<3||ref.length>160||acknowledged!==true)return {ok:false,message:'Select invoices, choose a payment method, enter the payment reference and tick the acknowledgement.'};
- const receipts=await markInvoicesPaid(session,{p_invoices:list,p_method:method,p_reference:ref,p_acknowledged:true});
- if(!receipts)return {ok:false,message:'Not marked paid. Only draft or issued invoices can be marked paid; nothing was changed.'};
- revalidatePath('/admin','layout');return {ok:true,message:receipts.length+' invoice(s) marked paid. Receipts: '+receipts.join(', ')+'.'};
+ const res=await markInvoicesPaid(session,{p_invoices:list,p_method:method,p_reference:ref,p_acknowledged:true});
+ if(!res)return {ok:false,message:'Not marked paid. Only draft or issued invoices can be marked paid; nothing was changed.'};
+ const day=(d:string)=>new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+ let message=res.receipts.length+' invoice(s) marked paid. Receipts: '+res.receipts.join(', ')+'.';
+ if(res.activated.length)message+=' Membership activated: '+res.activated.map(a=>a.member+' — '+a.tier+', active until '+day(a.expires_on)).join('; ')+'.';
+ if(res.not_activated.length)message+=' Paid but not activated: '+res.not_activated.map(a=>a.invoice+' ('+a.reason+')').join('; ')+'.';
+ revalidatePath('/admin','layout');return {ok:true,message};
 }
