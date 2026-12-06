@@ -45,3 +45,9 @@
  .mp-details{grid-template-columns:minmax(0,1fr)}
  .mp-payment-row{flex-wrap:wrap;gap:10px}
 }
+.mp-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px}
+.mp-next p{margin:4px 0 0}
+.mp-next-action{border-left:5px solid #17644c;background:#eef7f2}
+.mp-next-wait{border-left:5px solid #b7791f;background:#fff8e8}
+.mp-next-done{border-left:5px solid #17644c;background:#f4f8f5}
+@media(max-width:560px){.mp-next{align-items:stretch}.mp-next .mp-btn{width:100%;text-align:center}}
