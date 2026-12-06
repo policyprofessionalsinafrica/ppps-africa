@@ -164,3 +164,27 @@ export async function orderAction(_s:SaveResult|null,f:FormData):Promise<SaveRes
  if(!org||!ev||!Number.isInteger(seats)||seats<1)return {ok:false,message:'Enter the organisation, choose an event and a seat count.'};
  return done(await adminWrite(session,'ppps_institutional_orders','POST','',{organisation:org,event_title:ev,seats}),'Order created.');
 }
+
+export async function reviewerAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40),kind=text(f,'kind',10);
+ if(op==='set'){const to=text(f,'to',10);if(!uuid.test(id)||!['approved','rejected','pending'].includes(to))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_reviewers','PATCH','id=eq.'+id,{status:to}),'Updated.');}
+ const name=text(f,'name',200),email=text(f,'email',200).toLowerCase();
+ if(!['reviewer','judge'].includes(kind)||!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return {ok:false,message:'Enter a name and a valid email.'};
+ return done(await adminWrite(session,'ppps_reviewers','POST','',{kind,name,email,status:f.get('approved')==='on'?'approved':'pending'}),'Added.');
+}
+export async function roundAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40);
+ if(op==='outcome'){const to=text(f,'to',10);if(!uuid.test(id)||!['advance','revise','reject'].includes(to))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_review_rounds','PATCH','id=eq.'+id,{outcome:to,notes:text(f,'notes',2000)||null}),'Outcome recorded.');}
+ const slug=text(f,'slug',80),title=text(f,'title',250),rev=text(f,'reviewer',40);
+ if(!/^[a-z0-9-]+$/.test(slug)||!title||rev&&!uuid.test(rev))return {ok:false,message:'Choose a submission.'};
+ return done(await adminWrite(session,'ppps_review_rounds','POST','',{submission_slug:slug,submission_title:title,reviewer_id:rev||null}),'Review round opened.');
+}
+export async function teamAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',10),id=text(f,'id',40);
+ if(op==='remove'){if(!uuid.test(id))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_editorial_team','DELETE','id=eq.'+id),'Removed.');}
+ const email=text(f,'email',200).toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return {ok:false,message:'Enter a valid email.'};
+ return done(await adminWrite(session,'ppps_editorial_team','POST','',{email}),'Added to the editorial team.');
+}
