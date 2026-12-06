@@ -42,6 +42,7 @@ try{
   await pane.locator('textarea[name="brief_profile"]').fill('Synthetic profile for testing.');
   await pane.getByRole('button',{name:'Continue to Professional'}).click();
   await pane.locator('.auth-selected-plan').getByText('Professional Member',{exact:true}).waitFor();
+  await pane.locator('input[name="organisation"]').fill('Synthetic organisation');
   await pane.locator('input[name="position"]').fill('Synthetic analyst');
   await pane.locator('select[name="sector"]').selectOption('Public Sector');
   await pane.locator('select[name="years_experience"]').selectOption({index:1});
