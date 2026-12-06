@@ -361,3 +361,4 @@ body:has(.ap-shell)>main#main{margin:0!important;padding:0!important;max-width:n
 .ap-workflow-history{margin:0;padding-left:1.1rem;display:grid;gap:.5rem;font-size:.88rem}
 .ap-danger{background:#b3261e;color:#fff;border:0;border-radius:6px;padding:.55rem 1rem;font-weight:600;cursor:pointer}
 .ap-danger:disabled{opacity:.6;cursor:default}
+.ap-shell .ap-brand-mark{background:transparent;border-radius:50%;overflow:hidden}.ap-shell .ap-brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
