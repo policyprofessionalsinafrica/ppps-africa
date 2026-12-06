@@ -161,3 +161,28 @@
 /* Inputs that live inside their own styled container keep that container's look */
 .ap-shell .ap-global-search input:not([type=checkbox]):not([type=radio]):not([type=file]){border:0;box-shadow:none;background:transparent;min-height:0;padding:0;border-radius:0}
 .ap-shell .ap-global-search input:focus{box-shadow:none}
+
+/* ---- Wide list tables (Members, Registrations…) become cards whenever the content column is narrower than the table needs.
+   Container query on .ap-content, so it accounts for the sidebar, not just the screen width. ---- */
+@container (max-width:1260px){
+ .ap-shell .ap-invoice-table-wrap:has(.ap-stack-table){border:0;overflow:visible;background:none}
+ .ap-shell .ap-stack-table{min-width:0!important;width:100%;display:block}
+ .ap-shell .ap-stack-table thead{display:none}
+ .ap-shell .ap-stack-table tbody{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+ .ap-shell .ap-stack-table tr{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;border:1px solid var(--ap-line);border-radius:14px;background:#fff;box-shadow:var(--ap-shadow);padding:6px 14px;min-width:0}
+ .ap-shell .ap-stack-table td{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 0;border:0;border-bottom:1px dashed var(--ap-line);text-align:right;min-width:0;white-space:normal!important;overflow-wrap:anywhere}
+ .ap-shell .ap-stack-table td:last-child{border-bottom:0}
+ .ap-shell .ap-stack-table td:before{content:attr(data-label);flex:none;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ap-muted);text-align:left}
+ .ap-shell .ap-stack-table td[data-label="Select" i],.ap-shell .ap-stack-table td[data-label=""]{justify-content:flex-start}
+ .ap-shell .ap-stack-table td[data-label="Select"]:before{content:""}
+ .ap-shell .ap-stack-table .ap-cell{max-width:72%;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+ .ap-shell .ap-stack-table td[data-label="Select"] .ap-cell{max-width:none;align-items:flex-start}
+ .ap-shell .ap-stack-table tbody tr:hover td{background:none}
+ .ap-shell .ap-stack-table tr{position:relative}
+ .ap-shell .ap-stack-table td[data-label="Select"]{position:absolute;top:14px;right:14px;padding:0;border:0;z-index:1;width:auto}
+ .ap-shell .ap-stack-table td[data-label="Member"]{justify-content:flex-start;text-align:left;padding-right:44px}
+ .ap-shell .ap-stack-table td[data-label="Member"]:before{content:none}
+ .ap-shell .ap-stack-table td[data-label="Member"] .ap-cell{max-width:none;align-items:flex-start}
+}
+
+.ap-shell .ap-flash{margin:12px 0;padding:12px 16px;border-radius:10px;background:#eef7f2;border:1px solid #bfe0cf;color:#10543e;font-weight:600;position:sticky;top:8px;z-index:4}
