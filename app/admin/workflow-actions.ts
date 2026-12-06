@@ -3,6 +3,7 @@ import {currentSession,adminStorage,workflowRpc,memberHistory,paymentSubmissions
 import type {MemberRecord} from '../server/restored-types';
 import {emailAdmitted,emailActionRequired,emailRejected} from '../server/membership-emails';
 import {revalidatePath} from 'next/cache';
+import {markInvoicesPaidAction} from './payment-actions';
 export type WorkflowResult={ok:boolean;message:string;membershipNumber?:string;name?:string};
 export type WorkflowData={history:StatusHistoryRow[];notes:{id:string;note:string;actor_label:string;created_at:string}[];submissions:PaymentSubmission[]};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,4 +58,11 @@ export async function rejectAction(member:string,reason:string):Promise<Workflow
  if(!r.ok)return {ok:false,message:errors[String(r.error)]??'Could not reject the application.'};
  const sent=await emailRejected(String(r.email),String(r.name),reason.trim());
  return {ok:true,message:'Application rejected.'+(sent?' Email sent.':' The email could not be sent.')};
+}
+
+/** The ACKNOWLEDGE PAYMENT step from the member page: marks the membership invoice paid and notifies the applicant. */
+export async function acknowledgePaymentAction(member:string,invoice:string,method:string,reference:string):Promise<WorkflowResult>{
+ const s=await currentSession();if(!s?.admin||!uuid.test(member))return {ok:false,message:'Not authorized.'};
+ const r=await markInvoicesPaidAction([invoice],method,reference,true);refresh(member);
+ return {ok:r.ok,message:r.ok?'Payment acknowledged. You can now admit this applicant.':r.message};
 }
