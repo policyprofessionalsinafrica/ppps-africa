@@ -1,0 +1,3 @@
+import Link from 'next/link';
+export const metadata={title:'Article not found'};
+export default function NewsNotFound(){return <article className="conf-page"><section className="conf-hero"><div className="conf-width"><nav className="events-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link> / <Link href="/news">News</Link></nav><h1>Article not found</h1><p className="conf-theme">This article doesn&apos;t exist or is no longer published.</p></div></section><div className="conf-width events-body"><section className="conf-panel"><Link className="conf-button" href="/news">← Back to all news</Link></section></div></article>;}
