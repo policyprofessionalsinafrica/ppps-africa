@@ -1,6 +1,6 @@
 'use server';
 import {sanitizeRich} from '../server/rich-text';
-import {currentSession,adminWrite,adminRead,adminStorage,adminStorageOrigin} from '../server/session';
+import {currentSession,adminWrite,adminRead,adminStorage,adminStorageOrigin,adminRpc} from '../server/session';
 import {revalidatePath} from 'next/cache';
 import {randomUUID} from 'node:crypto';
 export type SaveResult={ok:boolean;message:string};
@@ -111,7 +111,14 @@ export async function refundAction(id:string,to:string):Promise<SaveResult>{
 export async function nominationAction(id:string,to:string):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  if(!uuid.test(id)||!['under_review','awarded','declined'].includes(to))return {ok:false,message:'Invalid request.'};
- const from=to==='under_review'?'submitted':to==='awarded'?'under_review':'submitted,under_review';
+ if(to==='awarded'){
+  const r=await adminRpc(session,'ppps_admin_award_nomination',{p_id:id});
+  if(!r.ok)return {ok:false,message:r.error??'The change was not saved.'};
+  if(!r.data)return {ok:false,message:'Nothing was changed. Only nominations under review can be awarded.'};
+  const m=r.data.member?String(r.data.member):null;
+  return {ok:true,message:m?'Nomination awarded. '+m+' is now an Honorary member (lifetime), number '+String(r.data.membership_number)+'.':'Nomination awarded. No member record matches the nominee, so no tier was set. Add the nominee as a member to grant Honorary status.'};
+ }
+ const from=to==='under_review'?'submitted':'submitted,under_review';
  return done(await adminWrite(session,'ppps_nominations','PATCH','id=eq.'+id+'&status=in.('+from+')',{status:to,decided_at:new Date().toISOString()}),'Nomination '+to.replace('_',' ')+'.');
 }
 
@@ -167,10 +174,26 @@ export async function galleryAction(_s:SaveResult|null,f:FormData):Promise<SaveR
 export async function orderAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  const op=text(f,'op',10),id=text(f,'id',40);
- if(op==='pay'){if(!uuid.test(id))return {ok:false,message:'Invalid order.'};return done(await adminWrite(session,'ppps_institutional_orders','PATCH','id=eq.'+id+'&status=eq.unpaid',{status:'paid'}),'Order marked paid.');}
+ if(op==='pay'){
+  if(!uuid.test(id))return {ok:false,message:'Invalid order.'};
+  const kes=Number(text(f,'amount',14).replace(/,/g,'')),email=text(f,'email',200).toLowerCase(),method=text(f,'method',10),reference=text(f,'reference',160);
+  if(!Number.isFinite(kes)||kes<=0||kes>100000000)return {ok:false,message:'Enter the amount paid in KES.'};
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return {ok:false,message:'Enter a valid billing email.'};
+  if(!['bank','mpesa','card','other'].includes(method)||reference.length<3)return {ok:false,message:'Choose a payment method and enter the payment reference.'};
+  const r=await adminRpc(session,'ppps_admin_pay_institutional_order',{p_order:id,p_amount_minor:Math.round(kes*100),p_email:email,p_method:method,p_reference:reference});
+  if(!r.ok)return {ok:false,message:r.error??'The change was not saved.'};
+  return {ok:true,message:'Order marked paid. Invoice '+String(r.data?.invoice)+', receipt '+String(r.data?.receipt)+'.'};
+ }
  const org=text(f,'organisation',200),ev=text(f,'event',250),seats=Number(text(f,'seats',5));
  if(!org||!ev||!Number.isInteger(seats)||seats<1)return {ok:false,message:'Enter the organisation, choose an event and a seat count.'};
  return done(await adminWrite(session,'ppps_institutional_orders','POST','',{organisation:org,event_title:ev,seats}),'Order created.');
+}
+export async function finaliseAttendanceAction(eventId:string):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ if(!uuid.test(eventId))return {ok:false,message:'Invalid event.'};
+ const r=await adminRpc(session,'ppps_admin_finalise_attendance',{p_event:eventId});
+ if(!r.ok)return {ok:false,message:r.error??'The change was not saved.'};
+ return {ok:true,message:'Attendance finalised: '+String(r.data?.attended)+' attended, '+String(r.data?.no_show)+' no-show.'};
 }
 
 export async function reviewerAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
