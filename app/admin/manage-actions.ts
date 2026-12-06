@@ -1,4 +1,5 @@
 'use server';
+import {sanitizeRich} from '../server/rich-text';
 import {currentSession,adminWrite,adminRead,adminStorage,adminStorageOrigin} from '../server/session';
 import {revalidatePath} from 'next/cache';
 import {randomUUID} from 'node:crypto';
@@ -13,7 +14,7 @@ function done(r:{ok:boolean;error?:string},ok:string):SaveResult{if(r.ok){revali
 
 export async function saveEventAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
- const id=text(f,'id',40),title=text(f,'title',200),a=text(f,'starts_at',20),b=text(f,'ends_at',20),venue=text(f,'venue',200),description=text(f,'description',5000),paid=text(f,'pricing',20)==='Paid Event',cap=text(f,'capacity',9);
+ const id=text(f,'id',40),title=text(f,'title',200),a=text(f,'starts_at',20),b=text(f,'ends_at',20),venue=text(f,'venue',200),description=sanitizeRich(String(f.get('description')??'').slice(0,40000)),paid=text(f,'pricing',20)==='Paid Event',cap=text(f,'capacity',9);
  if(title.length<3||!dt.test(a)||!dt.test(b)||b<a)return {ok:false,message:'Enter a title and valid start and end date and time (end after start).'};
  if(cap&&!/^\d{1,6}$/.test(cap))return {ok:false,message:'Capacity must be a whole number.'};
  if(!id&&!['Free Event','Paid Event'].includes(text(f,'pricing',20)))return {ok:false,message:'Choose Free Event or Paid Event.'};
