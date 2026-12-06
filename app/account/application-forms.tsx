@@ -7,6 +7,7 @@ export function PaymentReferenceForm({invoice}:{invoice:string}){
  return <form action={action} className="mp-form-inline"><input type="hidden" name="invoice" value={invoice}/>
   <label>Payment method<select name="method" defaultValue="mpesa" required><option value="mpesa">M-Pesa</option><option value="bank">Bank transfer</option><option value="card">Card</option><option value="other">Other</option></select></label>
   <label>Transaction / payment reference<input name="reference" required minLength={3} maxLength={160} placeholder="e.g. QGH7XXXXXX"/></label>
+  <label>Proof of payment (optional: PDF, PNG or JPG, up to 5 MB)<input type="file" name="proof" accept="application/pdf,image/png,image/jpeg"/></label>
   <button className="mp-btn mp-primary" disabled={pending}>{pending?'Submitting…':'Submit payment reference'}</button>
   {state.message&&<p role="status" className={state.ok?'mp-ok':'mp-err'}>{state.message}</p>}</form>;
 }
