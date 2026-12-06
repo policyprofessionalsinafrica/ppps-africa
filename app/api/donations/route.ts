@@ -1,3 +1,5 @@
+import {NextResponse} from 'next/server';
+import {limitHit,requestIp} from '../../server/rate-limit';
 import {authConfig} from '../../server/auth-config';
 import {sameSiteRequest} from '../../server/site-origin.mjs';
 import {validPaymentDetails} from '../../server/invoice-payment-details';
@@ -6,6 +8,7 @@ export const runtime='nodejs';export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const error=(message:string,status=400)=>Response.json({error:message},{status,headers});
 export async function POST(req:Request){
+ if(limitHit('donations:'+requestIp(req),10,600000))return NextResponse.json({ok:false,error:'Too many requests. Please wait a few minutes and try again.',message:'Too many requests. Please wait a few minutes and try again.'},{status:429,headers:{'Cache-Control':'private, no-store','Retry-After':'600'}});
  if(!sameSiteRequest(req))return error('Invalid origin',403);
  try{
   const len=Number(req.headers.get('content-length')??0);if(len<1||len>1024)return error('Invalid request');

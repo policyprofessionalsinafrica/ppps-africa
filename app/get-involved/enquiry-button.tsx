@@ -1,4 +1,5 @@
 'use client';
+import {TurnstileWidget} from '../turnstile-widget';
 import {useActionState,useRef,useState} from 'react';
 import {submitEnquiry,type EnquiryState} from './actions';
 import {useFormDraft} from '../form-draft';
@@ -17,6 +18,7 @@ export function EnquiryButton({kind,tier='',label,title,cv=false,org=false,alt=f
     <h4>{title??label}</h4>
     <input type="hidden" name="kind" value={kind}/><input type="hidden" name="tier" value={tier}/>
     <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:'absolute',left:'-9999px',height:0,width:0,opacity:0}}/>
+    <TurnstileWidget resetKey={s}/>
     <label>Full name<input name="name" required maxLength={200} autoComplete="name"/></label>
     <label>Email address<input name="email" type="email" required maxLength={254} autoComplete="email"/></label>
     <label>Phone (optional)<input name="phone" type="tel" maxLength={40} autoComplete="tel"/></label>

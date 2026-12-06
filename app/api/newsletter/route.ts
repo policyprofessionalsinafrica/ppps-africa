@@ -1,3 +1,4 @@
+import {limitHit,requestIp} from '../../server/rate-limit';
 import {NextResponse} from 'next/server';
 import {allowedSiteOrigin,siteOrigin,validSiteSender} from '../../server/site-origin.mjs';
 import {normalizedEmail,issueToken,readToken,emailDigest} from '../../server/newsletter-token.mjs';
@@ -19,6 +20,7 @@ async function call(key:string,path:string,method='GET',body?:unknown,idempotenc
  return fetch('https://api.resend.com/'+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
 }
 export async function POST(req:Request){
+ if(limitHit('newsletter:'+requestIp(req),5,600000))return NextResponse.json({ok:false,error:'Too many requests. Please wait a few minutes and try again.',message:'Too many requests. Please wait a few minutes and try again.'},{status:429,headers:{'Cache-Control':'private, no-store','Retry-After':'600'}});
  const origin=req.headers.get('origin'),local=process.env.CI==='true'&&process.env.PPPS_TEST_PREVIEW==='1'&&origin==='http://127.0.0.1:3100';
  if(!local&&!allowedSiteOrigin(origin))return reply(403,'Invalid subscription request.');
  if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length')??0)>4096)return reply(400,'Invalid subscription request.');
