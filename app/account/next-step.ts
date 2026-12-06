@@ -7,6 +7,8 @@ export function nextStep(member:Member,expiresOn:string|null|undefined,hasOpenIn
  if(member.archived_at)return {tone:'wait',title:'Your membership is archived',text:'Contact the Secretariat to restore it.',href:'/contact',label:'Contact the Secretariat'};
  const s=member.legacy_status;
  if(s==='rejected')return {tone:'wait',title:'Your application was not approved',text:'Contact the Secretariat if you would like to discuss it.',href:'/contact',label:'Contact the Secretariat'};
+ if(s==='pending_verification'||s==='under_review'||s==='resubmitted')return {tone:'wait',title:s==='under_review'?'Your application is under review':'Your payment was acknowledged',text:'The Secretariat is verifying your application and documents. You will be emailed once a decision is made. No action is needed.'};
+ if(s==='action_required')return {tone:'action',title:'Action required on your application',text:'The Secretariat has asked for more information. Read the comments below and resubmit your application.',href:'#application-status',label:'View comments'};
  if(s==='pending_review')return {tone:'wait',title:'Your application is being reviewed',text:'The Secretariat will email you once it has been reviewed. No action is needed.'};
  if(s==='pending_payment')return {tone:'action',title:'Pay your membership invoice',text:hasOpenInvoice?'Your invoice is ready. Pay it to activate your membership.':'Confirm your plan to generate your invoice, then pay to activate your membership.',href:paths.confirm,label:hasOpenInvoice?'View invoice and pay':'Confirm plan'};
  if(s==='active'||s==='expired'){

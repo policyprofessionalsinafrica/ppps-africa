@@ -1,5 +1,5 @@
 import 'server-only';
-import {getInvoice,getInvoiceDispatch,issueMembershipInvoice,confirmOwnInvoice,type Session} from './session';
+import {getInvoice,getInvoiceDispatch,issueMembershipInvoice,confirmOwnInvoice,getRestoredRows,type Session} from './session';
 import {paymentDetailsConfigured} from './invoice-payment-details';
 import {renderInvoice} from './invoice-pdf.mjs';
 
@@ -34,10 +34,11 @@ export async function emailMemberInvoice(session:Session,invoice:string,name:str
   if(!row||!dispatch||row.owner_user_id!==session.user.id)return false;
   const pdf=Buffer.from(await renderInvoice(row,dispatch.payment_details)).toString('base64');
   const esc=(v:string)=>v.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c] as string));
+  const refRows=await getRestoredRows<{application_reference:string|null}>(session,'ppps_members','select=application_reference&owner_user_id=eq.'+encodeURIComponent(session.user.id)+'&limit=1');const reference=refRows?.[0]?.application_reference??'—';
   const amount='KSh '+new Intl.NumberFormat('en-KE',{maximumFractionDigits:0}).format(row.amount_minor/100);
   const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({
-   from:sender,to:[row.billed_to_email],reply_to:'info@pppsk.org',subject:'Your PPPSK membership invoice '+invoice,
-   html:'<p>Dear '+esc(name)+',</p><p>Thank you for applying for <strong>'+esc(planTitle)+'</strong> with the Public Policy Professionals Society of Kenya.</p><p>Your invoice <strong>'+esc(invoice)+'</strong> for <strong>'+amount+'</strong> is attached. The payment instructions are on the invoice. Your membership is activated once payment is received and reconciled.</p><p>To sign in to your account later, open <a href="https://www.pppsafrica.org/login/recover">Reset password</a> and enter this email address.</p><p>PPPSK Secretariat<br/>info@pppsk.org</p>',
+   from:sender,to:[row.billed_to_email],reply_to:'info@pppsk.org',subject:'PPPSK Membership Application Received – Invoice Generated',
+   html:'<p>Dear '+esc(name)+',</p><p>Thank you for submitting your application for membership of the Public Policy Professionals Society of Kenya (PPPSK).</p><p>Your application has been successfully received and an invoice has been generated for the selected membership category.</p><p><strong>Application Reference:</strong> '+esc(reference)+'<br/><strong>Membership Category:</strong> '+esc(planTitle)+'<br/><strong>Invoice Number:</strong> '+esc(invoice)+'<br/><strong>Amount Payable:</strong> '+amount+'</p><p>Please make payment using the payment instructions indicated on the attached invoice. Once your payment has been received and acknowledged, your application will proceed to the verification stage.</p><p>You can track your application and download your invoice through your <a href="https://www.pppsafrica.org/account">Applicant Dashboard</a>.</p><p><strong>Current Status: PENDING PAYMENT</strong></p><p>Kind regards,<br/>PPPSK Secretariat<br/>info@pppsk.org | www.pppsk.org</p>',
    attachments:[{filename:invoice+'.pdf',content:pdf}]}),signal:AbortSignal.timeout(20000)});
   return r.ok;
  }catch{return false;}

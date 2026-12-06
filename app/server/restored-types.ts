@@ -1,4 +1,4 @@
-export type MemberRecord={source_record_id:string;full_name:string;email:string;membership_tier:string|null;annual_fee_minor:number|null;legacy_status:string;membership_number:string|null;joined_on:string;owner_user_id?:string|null;archived_at?:string|null};
+export type MemberRecord={source_record_id:string;full_name:string;email:string;membership_tier:string|null;annual_fee_minor:number|null;legacy_status:string;membership_number:string|null;joined_on:string;owner_user_id?:string|null;archived_at?:string|null;application_reference?:string|null};
 export type ProgrammeDoc={name:string;url?:string};
 export type ProgrammeRecord={slug:string;title:string;pillar:string;eligibility:string;mode:'physical_hybrid'|'e_learning';certificate_title?:string|null;summary?:string|null;documents?:(string|ProgrammeDoc)[]|null};
 export type CourseModule={programme_slug:string;position:number;title:string};
