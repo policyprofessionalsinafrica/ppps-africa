@@ -8,7 +8,7 @@ export default async function Page(){
  return <main className="flex-grow"><section className="ppps-complete-page"><div className="ppps-page-hero"><div><h1>CPD Courses</h1><p>Participation in PPPSK Academy programmes contributes to Continuing Professional Development (CPD), supporting lifelong learning and the continuous enhancement of professional competence.</p></div></div>
  <div className="ppps-page-body">
   <p>Every programme offered by PPPSK Academy qualifies as Continuing Professional Development. Whether you are completing a certificate programme, attending a short course, or participating in an expert masterclass, your learning contributes to your professional growth and CPD record.</p>
-  {rows===null?<p className="ppps-page-note" role="status">Programmes are unavailable right now. Please try again shortly.</p>:<ProgrammeGrid rows={rows} group/>}
+  {rows&&<ProgrammeGrid rows={rows} group/>}
   <div className="pg-cta"><Link href="/academy/training-calendar">View training calendar</Link><Link className="alt" href="/academy/register">Apply now</Link></div>
  </div></section></main>;
 }
