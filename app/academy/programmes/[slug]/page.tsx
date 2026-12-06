@@ -4,6 +4,7 @@ import catalogue from '../../../public-catalogue.json';
 import content from '../programme-content.json';
 import {programmeSessions} from '../../../server/public-content';
 import {dateRange,feeText} from '../../training-calendar/calendar-format';
+import {AcademyCta} from '../../academy-cta';
 import {CorporateBooking} from './booking';
 import './programme-detail.css';
 export const dynamic='force-dynamic';
@@ -32,5 +33,5 @@ export default async function ProgrammePage({params}:Props){
   </div>
   <div className="pd-side"><div className="pd-card"><h3>Category</h3><p>{p.category}</p>{d&&<><h3>Duration</h3><p>{d.duration}</p></>}<p className="pd-small">Participation in this programme contributes to your Continuing Professional Development (CPD) record.</p></div>
    {bookable.length>0&&<CorporateBooking sessions={bookable}/>}</div>
-  </div></article></main>;
+  </div></article><AcademyCta/></main>;
 }

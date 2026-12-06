@@ -54,3 +54,27 @@ export async function offeringById(id:string){
  const rows=await rest<ProgrammeSession&{programme_title:string}>('ppps_offerings','select=source_id,programme_title,starts_on,ends_on,mode,venue,fee_kes,fee_usd&status=eq.published&source_id=eq.'+id+'&limit=1');
  return rows?.[0]??null;
 }
+
+/** All upcoming published sessions (Apply Now page). */
+export async function upcomingSessions(){
+ const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
+ return rest<ProgrammeSession&{programme_title:string}>('ppps_offerings','select=source_id,programme_title,starts_on,ends_on,mode,venue,fee_kes,fee_usd&status=eq.published&ends_on=gte.'+today+'&order=starts_on.asc&limit=100');
+}
+
+export type EventTicket={id:string;name:string;price_label:string|null;capacity:number|null;perks:string|null;price_kes:number|string|null;price_usd:number|string|null;position:number};
+export type PublicEvent={source_id:string;title:string;status:string;starts_at:string|null;ends_at:string|null;venue:string|null;description:string|null;capacity:number|null;paid:boolean|null};
+/** A published or closed event with its active ticket types, matched by catalogue slug (null when the database cannot be reached). */
+export async function eventBySlug(slug:string){
+ if(!/^[a-z0-9-]{3,120}$/.test(slug))return null;
+ const ev=await rest<PublicEvent>('ppps_events','select=source_id,title,status,starts_at,ends_at,venue,description,capacity,paid&slug=eq.'+encodeURIComponent('/'+slug)+'&limit=1');
+ if(!ev?.[0])return null;
+ const tickets=await rest<EventTicket>('ppps_event_ticket_types','select=id,name,price_label,capacity,perks,price_kes,price_usd,position&event_id=eq.'+ev[0].source_id+'&order=position.asc');
+ return {event:ev[0],tickets:tickets??[]};
+}
+export async function ticketById(id:string){
+ if(!/^[0-9a-f-]{36}$/i.test(id))return null;
+ const t=await rest<EventTicket&{event_id:string}>('ppps_event_ticket_types','select=id,name,price_label,capacity,perks,price_kes,price_usd,position,event_id&id=eq.'+id+'&limit=1');
+ if(!t?.[0])return null;
+ const ev=await rest<{title:string;starts_at:string|null;venue:string|null}>('ppps_events','select=title,starts_at,venue&source_id=eq.'+t[0].event_id+'&limit=1');
+ return ev?.[0]?{ticket:t[0],event:ev[0]}:null;
+}

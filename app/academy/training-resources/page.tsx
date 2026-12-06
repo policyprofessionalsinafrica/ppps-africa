@@ -1,3 +1,4 @@
+import {AcademyCta} from '../academy-cta';
 import Link from 'next/link';
 import {currentSession} from '../../server/session';
 import {authConfig} from '../../server/auth-config';
@@ -17,4 +18,4 @@ export default async function Page(){
    :rows===null?<p className="ppps-page-note" role="status">Resources are unavailable right now. Please try again shortly.</p>
    :rows.length?<div className="pg-grid">{rows.map(r=><article key={r.id} className="pg-card">{r.category&&<p className="pg-pillar">{r.category}</p>}<h3>{r.name}</h3><p className="pg-meta">Added {new Date(r.added_on+'T00:00:00Z').toLocaleDateString('en-KE',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}</p>{hosted(r.file_url)?<a href={r.file_url} target="_blank" rel="noopener noreferrer">Download →</a>:<p className="pg-next">This file is being restored. Email <a href="mailto:info@pppsk.org">info@pppsk.org</a> to request a copy.</p>}</article>)}</div>
    :<p className="ppps-page-note">No resources have been published yet.</p>}
- </div></section></main>;}
+ </div></section><AcademyCta/></main>;}

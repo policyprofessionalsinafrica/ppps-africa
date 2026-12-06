@@ -1,3 +1,4 @@
+import {AcademyCta} from '../academy-cta';
 import Link from 'next/link';
 import {academyProgrammes} from '../../server/public-content';
 import {ProgrammeGrid} from '../programme-grid';
@@ -10,5 +11,5 @@ export default async function Page(){
   <p>Every programme offered by PPPSK Academy qualifies as Continuing Professional Development. Whether you are completing a certificate programme, attending a short course, or participating in an expert masterclass, your learning contributes to your professional growth and CPD record.</p>
   {rows&&<ProgrammeGrid rows={rows} group/>}
   <div className="pg-cta"><Link href="/academy/training-calendar">View training calendar</Link><Link className="alt" href="/academy/register">Apply now</Link></div>
- </div></section></main>;
+ </div></section><AcademyCta/></main>;
 }
