@@ -1,7 +1,9 @@
 'use server';
 import {randomUUID} from 'node:crypto';
+import {redirect} from 'next/navigation';
 import {authConfig} from '../server/auth-config';
-export type ConferenceState={ok:boolean;message:string;reference?:string;emailed?:boolean};
+import {currentSession,freshSession,createGuestAccount,emailAlreadyRegistered,submitConferenceOwned} from '../server/session';
+export type ConferenceState={ok:boolean;message:string;reference?:string;emailed?:boolean;existing?:string};
 const emailRe=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const roles=['author','innovator','reviewer','judge'] as const;
 const maxBytes=10*1024*1024;
@@ -44,6 +46,29 @@ export async function submitConference(_s:ConferenceState,form:FormData):Promise
   }else uploadFailed=true;
   if(uploadFailed)fileName=null; // never record a file that was not stored
   else if(ext==='pdf'&&bytes.length<4*1024*1024)pdfB64=bytes.toString('base64');
+ }
+ if(role==='author'||role==='innovator'){
+  let session=await currentSession();
+  if(session?.admin)return {ok:false,message:'Admin accounts cannot submit papers. Please use an applicant email address.'};
+  if(!session){
+   if(await emailAlreadyRegistered(email)===true)return {ok:false,existing:email,message:'An account already exists for '+email+'. Reset your password to sign in, then submit again.'};
+   const made=await createGuestAccount(email,null);
+   if(made==='exists')return {ok:false,existing:email,message:'An account already exists for '+email+'. Reset your password to sign in, then submit again.'};
+   if(made==='signed_in')session=await freshSession();
+  }
+  if(session&&!session.admin){
+   const res=await submitConferenceOwned(session,{p_role:role,p_name:name,p_phone:phone,p_org:org,p_country:country,p_title:title,p_category:category,p_text:text,p_keywords:keywords,p_co_authors:coAuthors,p_file_name:fileName??'',p_file_path:filePath??''});
+   if(res.ok&&res.id){
+    const kind=role==='author'?'paper':'innovation';
+    const amount=res.amount_minor?'KSh '+new Intl.NumberFormat('en-KE',{maximumFractionDigits:0}).format(res.amount_minor/100):'';
+    await sendMail([email],'ICPPI 2027 – we received your '+kind+(res.invoice?' (invoice '+res.invoice+')':''),'<p>Dear '+esc(first)+',</p><p>Thank you. We have received your '+kind+' for the International Conference on Public Policy &amp; Innovation 2027.</p><p><strong>'+esc(title)+'</strong><br/>Reference: <strong>'+esc(res.reference||'')+'</strong></p>'+(res.invoice?'<p>Your submission fee invoice <strong>'+esc(res.invoice)+'</strong>'+(amount?' for <strong>'+esc(amount)+'</strong>':'')+' is <strong>pending payment</strong>. Sign in to your PPPSK account to view and download it with the payment details (use Reset password with this email address to set your password).</p>':'')+'<p>Questions? Reply to this email or write to info@pppsk.org.</p><p>Public Policy Professionals Society of Kenya</p>','info@pppsk.org');
+    await sendMail(['info@pppsk.org'],'New ICPPI 2027 '+kind+': '+title.replace(/[\r\n]+/g,' ').slice(0,120),'<p><strong>'+esc(name)+'</strong> ('+esc(email)+', '+esc(phone||'no phone')+')<br/>'+esc(org)+', '+esc(country)+'</p><p>Reference: '+esc(res.reference||'')+(res.invoice?' · Invoice '+esc(res.invoice)+' (pending payment)':'')+'</p>'+(category?'<p>Track: '+esc(category)+'</p>':'')+'<p><strong>'+esc(title)+'</strong></p><p style="white-space:pre-wrap">'+esc(text)+'</p>'+(coAuthors?'<p>Co-authors: '+esc(coAuthors)+'</p>':'')+(fileName?'<p>File: '+esc(fileName)+' (download it in Admin → Conference → Submissions)</p>':uploadFailed?'<p>The author selected a file but it could not be stored.</p>':''),email,pdfB64&&fileName?[{filename:fileName,content:pdfB64}]:undefined);
+    redirect('/account?submitted='+encodeURIComponent(res.reference||'')+(uploadFailed?'&file=failed':''));
+   }
+   if(res.error==='limit')return {ok:false,message:'You have reached the daily submission limit. Please try again tomorrow or email info@pppsk.org.'};
+   if(res.error==='invalid')return {ok:false,message:'Please check the details you entered and try again.'};
+  }
+  // No account could be created (service key missing) or the owned save failed: fall back to the basic save below.
  }
  let result:{id?:string;reference?:string}|null=null;
  try{const {url,key}=authConfig();

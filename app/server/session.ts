@@ -13,7 +13,10 @@ export type Session={token:string;user:AuthUser;admin:boolean};
 async function userForToken(token:string):Promise<AuthUser|null>{if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))return null;try{const r=await request('/auth/v1/user',token);if(!r.ok)return null;const u=await r.json() as AuthUser;return u.id&&u.email_confirmed_at&&!u.is_anonymous?u:null;}catch{return null;}}
 async function isAdmin(token:string,user:AuthUser){if(user.app_metadata?.ppps_role!=='super_admin')return false;try{const r=await request('/rest/v1/ppps_admin_access?select=enabled&user_id=eq.'+encodeURIComponent(user.id),token);if(!r.ok)return false;const rows=await r.json();return Array.isArray(rows)&&rows.length===1&&rows[0].enabled===true;}catch{return false;}}
 // React cache is scoped to the server render. Never cache sessions across users or requests.
-export const currentSession=cache(async function currentSession():Promise<Session|null>{const token=(await cookies()).get(SESSION)?.value;if(!token)return null;const user=await userForToken(token);if(!user)return null;return {token,user,admin:await isAdmin(token,user)};});
+async function loadSession():Promise<Session|null>{const token=(await cookies()).get(SESSION)?.value;if(!token)return null;const user=await userForToken(token);if(!user)return null;return {token,user,admin:await isAdmin(token,user)};}
+export const currentSession=cache(loadSession);
+/** Uncached: use right after signing a guest in within the same request. */
+export const freshSession=loadSession;
 export async function signIn(email:string,password:string,remember=false):Promise<Session|null>{
  try{const r=await request('/auth/v1/token?grant_type=password',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});if(!r.ok)return null;const data=await r.json();if(typeof data.access_token!=='string')return null;const returned=data.user as AuthUser|undefined;const user=returned?.id&&returned.email_confirmed_at&&!returned.is_anonymous&&returned.email?.toLowerCase()===email.toLowerCase()?returned:await userForToken(data.access_token);if(!user)return null;const seconds=Math.min(900,Number(data.expires_in)||900);if(seconds<=0)return null;const admin=await isAdmin(data.access_token,user);
  const jar=await cookies();jar.set(SESSION,data.access_token,{...sessionCookie,maxAge:seconds});if(remember&&!admin&&user.app_metadata?.ppps_role!=='super_admin'&&typeof data.refresh_token==='string')jar.set(REFRESH_COOKIE,data.refresh_token,{...sessionCookie,maxAge:REMEMBER_SECONDS});else jar.delete(REFRESH_COOKIE);if(admin&&typeof data.refresh_token==='string'){jar.set(ADMIN_REFRESH_COOKIE,data.refresh_token,{...sessionCookie,maxAge:ADMIN_IDLE_SECONDS});jar.set(ADMIN_SINCE_COOKIE,String(Math.floor(Date.now()/1000)),{...sessionCookie,maxAge:ADMIN_MAX_SECONDS});}else{jar.delete(ADMIN_REFRESH_COOKIE);jar.delete(ADMIN_SINCE_COOKIE);}return {token:data.access_token,user,admin};
@@ -288,4 +291,14 @@ export async function ensureAccountForMember(email:string):Promise<void>{
  if(!await emailAlreadyRegistered(email))return;
  const {randomBytes}=await import('node:crypto');
  try{await fetch(config().url+'/auth/v1/admin/users',{method:'POST',headers:{apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({email,password:randomBytes(24).toString('base64url')+'aA1!',email_confirm:true}),cache:'no-store',signal:AbortSignal.timeout(15000)});}catch{}
+}
+
+export type ConferenceOwnedResult={ok:boolean;error?:string;id?:string;reference?:string;invoice?:string|null;amount_minor?:number};
+/** Saves a paper/innovation for the signed-in applicant and issues the KES submission-fee invoice (pending payment). */
+export async function submitConferenceOwned(session:Session,args:Record<string,unknown>):Promise<ConferenceOwnedResult>{
+ if(session.admin)return {ok:false,error:'signin'};
+ try{const r=await request('/rest/v1/rpc/ppps_submit_conference_owned',session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});if(!r.ok)return {ok:false,error:'unavailable'};return await r.json() as ConferenceOwnedResult;}catch{return {ok:false,error:'unavailable'};}
+}
+export async function myConferenceSubmissions(session:Session):Promise<{id:string;reference:string|null;title:string;kind:string;status:string;fee_status:string;invoice_number:string|null;created_at:string}[]|null>{
+ try{const r=await request('/rest/v1/ppps_conference_submissions?select=id,reference,title,kind,status,fee_status,invoice_number,created_at&owner_user_id=eq.'+encodeURIComponent(session.user.id)+'&order=created_at.desc&limit=20',session.token);if(!r.ok)return null;const d=await r.json();return Array.isArray(d)?d:null;}catch{return null;}
 }
