@@ -4,7 +4,7 @@ import {AdminPortal} from '../admin-portal';
 import {adminPages} from '../admin-data';
 import {requireAdmin,getInvoices,getRestoredRows} from '../../server/session';
 import {invoiceScopes} from '../../server/invoice-types';
-import {memberPaths,programmePaths,type RestoredData,type MemberRecord,type ProgrammeRecord,type EventRecord,type TicketType,type CourseModule,type EventRegistration,type CertificateReview,type OfferingRecord,type IntakeRecord,type AcademyEnrolment,type MemberProfile,type Category,type TrainingResource,type CohortRow,type BookingRow,type ConferenceConfig,type RefundRow,type NominationRow,type Agency,type PromoCode} from '../../server/restored-types';
+import {memberPaths,programmePaths,type RestoredData,type MemberRecord,type ProgrammeRecord,type EventRecord,type TicketType,type CourseModule,type EventRegistration,type CertificateReview,type OfferingRecord,type IntakeRecord,type AcademyEnrolment,type MemberProfile,type Category,type TrainingResource,type CohortRow,type OrderRow,type BookingRow,type ConferenceConfig,type RefundRow,type NominationRow,type Agency,type PromoCode} from '../../server/restored-types';
 type Props={params:Promise<{section?:string[]}>};
 export const dynamic='force-dynamic';
 function identify(path:string){if(adminPages.some(p=>p.path===path))return {base:path,detail:undefined};
@@ -31,6 +31,7 @@ export default async function AdminPage({params}:Props){const {section}=await pa
  if(base==='/admin/academy/bookings')tasks.push(getRestoredRows<BookingRow>(session,'ppps_bookings','select=*&order=created_at.desc').then(x=>{restored.bookings=x;}));
  if(base==='/admin/academy/bookings')tasks.push(getRestoredRows<OfferingRecord>(session,'ppps_offerings','select=*&order=starts_on').then(x=>{restored.offeringTitles=[...new Set((x??[]).map(o=>o.programme_title))];}));
  if(base==='/admin/conference/config'){tasks.push(getRestoredRows<{data:ConferenceConfig}>(session,'ppps_conference_config','select=data&id=eq.1').then(x=>{restored.config=x?.[0]?.data??null;}));tasks.push(getRestoredRows<EventRecord>(session,'ppps_events','select=*&order=list_order.asc.nullslast,starts_on.desc').then(x=>{restored.eventTitles=x?.map(e=>e.title)??[];}));}
+ if(base==='/admin/events/institutional-orders'){tasks.push(getRestoredRows<OrderRow>(session,'ppps_institutional_orders','select=*&order=created_at.desc').then(x=>{restored.orders=x;}));tasks.push(getRestoredRows<EventRecord>(session,'ppps_events','select=*&order=list_order.asc.nullslast,starts_on.desc').then(x=>{restored.eventTitles=x?.map(e=>e.title)??[];}));}
  if(base==='/admin/events/registrations')tasks.push(getRestoredRows<EventRegistration>(session,'ppps_event_registration_snapshot','select=source_row,attendee,event_title,ticket,status,invoice_display,agency,registered_on&order=source_row&limit=1000').then(x=>{restored.registrations=x;}));
  if(base==='/admin/certificates')tasks.push(getRestoredRows<CertificateReview>(session,'ppps_certificate_reviews','select=invoice_number,candidate_member_id,status,reason,created_at&order=created_at.desc&limit=1000').then(x=>{restored.certificateReviews=x;}));
  if(base==='/admin/academy/offerings')tasks.push(getRestoredRows<OfferingRecord>(session,'ppps_offerings','select=*&order=starts_on,source_id&limit=1000'+(detail?'&source_id=eq.'+encodeURIComponent(detail):'')).then(x=>{restored.offerings=x;}));
