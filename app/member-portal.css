@@ -103,3 +103,13 @@
 .mp-form-inline input,.mp-form-inline select,.mp-form-inline textarea{padding:.55rem;border:1px solid #cfd8e3;border-radius:6px;font:inherit}
 .mp-ok{color:#1d6b4f}.mp-err{color:#b3261e}
 .mp-history{display:grid;gap:.6rem;padding-left:1.1rem}.mp-history small{color:#667}
+.mp-lock{position:relative;margin-top:1rem;min-height:26rem}
+.mp-lock-skeleton{filter:blur(7px);opacity:.75;pointer-events:none;user-select:none;display:grid;gap:1rem}
+.mp-sk-row,.mp-sk-panel{display:grid;gap:.7rem;padding:1.2rem;background:#fff;border:1px solid #e3e8ee;border-radius:12px}
+.mp-sk-row{grid-template-columns:repeat(4,1fr)}
+.mp-sk-row i,.mp-sk-panel i{display:block;height:14px;border-radius:6px;background:#d9e0e8}
+.mp-sk-panel i:first-child{width:35%;height:18px}
+.mp-lock-cta{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:4.5rem;text-align:center;gap:.4rem}
+.mp-lock-cta .bi{font-size:3rem;color:#1b3a5c}
+.mp-lock-cta p{max-width:32rem;margin:0 1rem}
+.mp-rejected{border-left:4px solid #b3261e}

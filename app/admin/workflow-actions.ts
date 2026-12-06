@@ -1,8 +1,9 @@
 'use server';
-import {currentSession,workflowRpc,memberHistory,paymentSubmissions,internalNotes,getRestoredRows,type StatusHistoryRow,type PaymentSubmission} from '../server/session';
+import {currentSession,adminStorage,workflowRpc,memberHistory,paymentSubmissions,internalNotes,getRestoredRows,type StatusHistoryRow,type PaymentSubmission} from '../server/session';
 import type {MemberRecord} from '../server/restored-types';
 import {emailAdmitted,emailActionRequired,emailRejected} from '../server/membership-emails';
 import {revalidatePath} from 'next/cache';
+import {markInvoicesPaidAction} from './payment-actions';
 export type WorkflowResult={ok:boolean;message:string;membershipNumber?:string;name?:string};
 export type WorkflowData={history:StatusHistoryRow[];notes:{id:string;note:string;actor_label:string;created_at:string}[];submissions:PaymentSubmission[]};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,8 +34,16 @@ export async function sendAdmittedEmailAction(member:string):Promise<WorkflowRes
  const s=await currentSession();if(!s?.admin||!uuid.test(member))return {ok:false,message:'Not authorized.'};
  const rows=await getRestoredRows<MemberRecord>(s,'ppps_members','select=source_record_id,full_name,email,membership_tier,annual_fee_minor,legacy_status,membership_number,joined_on&source_record_id=eq.'+member+'&limit=1');
  const m=rows?.[0];if(!m||m.legacy_status!=='active'||!m.membership_number)return {ok:false,message:'Member is not admitted.'};
- const sent=await emailAdmitted(m.email,m.full_name,m.membership_tier??'Member',m.membership_number);
- return {ok:sent,message:sent?'Admission email sent to '+m.email+'.':'Admission email could not be sent. Check the email service configuration.'};
+ let certificate:{filename:string;content:string}|undefined;
+ try{
+  const prefix='certificates/'+member;
+  const list=await adminStorage(s,'object/list/ppps-private-documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefix,limit:20,offset:0,sortBy:{column:'created_at',order:'desc'}})});
+  const files=list.ok?await list.json():[];const newest=Array.isArray(files)?files.find((f:{name?:string})=>typeof f.name==='string'&&f.name.endsWith('.pdf')):null;
+  if(newest){const file=await adminStorage(s,'object/authenticated/ppps-private-documents/'+prefix+'/'+newest.name);
+   if(file.ok){const buf=Buffer.from(await file.arrayBuffer());if(buf.length<4*1024*1024)certificate={filename:'PPPSK-Membership-Certificate-'+m.membership_number.replace(/[^A-Za-z0-9._-]/g,'-')+'.pdf',content:buf.toString('base64')};}}
+ }catch{}
+ const sent=await emailAdmitted(m.email,m.full_name,m.membership_tier??'Member',m.membership_number,certificate);
+ return {ok:sent,message:sent?'Admission email sent to '+m.email+(certificate?' with the certificate attached.':' (certificate not attached; it is available on the member dashboard).'):'Admission email could not be sent. Check the email service configuration.'};
 }
 export async function pendAction(member:string,comment:string):Promise<WorkflowResult>{
  const s=await currentSession();if(!s?.admin||!uuid.test(member))return {ok:false,message:'Not authorized.'};
@@ -49,4 +58,11 @@ export async function rejectAction(member:string,reason:string):Promise<Workflow
  if(!r.ok)return {ok:false,message:errors[String(r.error)]??'Could not reject the application.'};
  const sent=await emailRejected(String(r.email),String(r.name),reason.trim());
  return {ok:true,message:'Application rejected.'+(sent?' Email sent.':' The email could not be sent.')};
+}
+
+/** The ACKNOWLEDGE PAYMENT step from the member page: marks the membership invoice paid and notifies the applicant. */
+export async function acknowledgePaymentAction(member:string,invoice:string,method:string,reference:string):Promise<WorkflowResult>{
+ const s=await currentSession();if(!s?.admin||!uuid.test(member))return {ok:false,message:'Not authorized.'};
+ const r=await markInvoicesPaidAction([invoice],method,reference,true);refresh(member);
+ return {ok:r.ok,message:r.ok?'Payment acknowledged. You can now admit this applicant.':r.message};
 }

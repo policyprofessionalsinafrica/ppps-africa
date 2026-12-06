@@ -9,6 +9,7 @@ import {validateDesign,isDesign} from '../../../../server/certificate-design.mjs
 import {validateFieldLayout,fieldsFor,dateValues} from '../../../../server/certificate-fields.mjs';
 import {renderDesignCertificate} from '../../../../server/certificate-design-pdf.mjs';
 import {validateLayoutV3,isLayoutV3,tierWording,defaultLayout} from '../../../../server/certificate-layout.mjs';
+import QRCode from 'qrcode';
 import {renderLayoutCertificate} from '../../../../server/certificate-layout-pdf.mjs';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
@@ -73,8 +74,12 @@ export async function POST(req:Request){
   const v3=t?(isLayoutV3(t.preview_layout)?t.preview_layout:null):defaultLayout();
   const art=v3&&v3.background==='builtin'?null:await artwork(session,t!.artwork_key);if(!art&&!(v3&&v3.background==='builtin'))return reply({error:'Artwork unavailable'},404);
   const title='Membership certificate — '+text.certificate;
+  // Verification QR for members on the official register (serial + unguessable code → public /verify page).
+  let qr:{png:Buffer;serial:string}|null=null;
+  const reg=await getRestoredRows<{verify_code:string;certificate_serial:string}>(session,'ppps_membership_register','select=verify_code,certificate_serial&member_id=eq.'+encodeURIComponent(m.source_record_id)+'&limit=1');
+  if(reg?.[0]){const origin=(process.env.NEXT_PUBLIC_SITE_URL?.trim()||'https://www.pppsafrica.org').replace(/\/$/,'');qr={png:await QRCode.toBuffer(origin+'/verify/'+reg[0].verify_code,{margin:1,width:240,errorCorrectionLevel:'M'}),serial:reg[0].certificate_serial};}
   // Templates saved in the click-to-edit design draw all wording; older templates stamp fields onto printed artwork.
-  const {pdf,warnings}=v3?await renderLayoutCertificate(art,v3,{...values,tier:tierWording(m.membership_tier)},{preview:mode==='preview',title}):isDesign(t!.preview_layout)
+  const {pdf,warnings}=v3?await renderLayoutCertificate(art,v3,{...values,tier:tierWording(m.membership_tier)},{preview:mode==='preview',title,qr:qr as never}):isDesign(t!.preview_layout)
    ?await renderDesignCertificate(art!,t!.preview_layout,values,{preview:mode==='preview',title,tier:t!.assignment})
    :await stampCertificate(art!,fieldsFor(t!.preview_layout,t!.assignment),values,{preview:mode==='preview',title});
   if(mode==='preview')return pdfResponse(pdf,warnings);

@@ -23,7 +23,7 @@ function goldAt(t){t=Math.max(0,Math.min(1,t));for(let i=1;i<GOLD.length;i++){co
  * @param {{elements:object[],background:string}} layout v3 layout
  * @param {Record<string,string>} values recipient, membership, certificate, tier, year, issued, expiry
  */
-export async function renderLayoutCertificate(artwork,layout,values,{preview=false,title='Membership certificate'}={}){
+export async function renderLayoutCertificate(artwork,layout,values,{preview=false,title='Membership certificate',qr=null}={}){
  const doc=artwork&&layout.background==='template'?await PDFDocument.load(artwork,{updateMetadata:false}):await PDFDocument.create();
  doc.registerFontkit(fontkit);
  let page;
@@ -98,6 +98,14 @@ export async function renderLayoutCertificate(artwork,layout,values,{preview=fal
     x+=sh.width;
    });
   });
+ }
+ if(qr&&qr.png){
+  // Verification QR: bottom-right on a white tile so it scans on any artwork.
+  const img=await doc.embedPng(qr.png),size=48,x=W-size-30,y=26;
+  page.drawRectangle({x:x-5,y:y-13,width:size+10,height:size+17,color:rgb(1,1,1),opacity:0.92});
+  page.drawImage(img,{x,y,width:size,height:size});
+  const cf=fonts.cinzel700.pdf,label=String(qr.serial||''),cs=5.5,cw=cf.widthOfTextAtSize(label,cs);
+  page.drawText(label,{x:x+size/2-cw/2,y:y-8,size:cs,font:cf,color:rgb(0.2,0.2,0.2)});
  }
  if(preview){
   const mf=fonts.cinzel700.pdf;const mark='PREVIEW — NOT ISSUED';const size=W*0.075,w=mf.widthOfTextAtSize(mark,size),a=-30*Math.PI/180;
