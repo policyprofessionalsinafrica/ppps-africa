@@ -5,6 +5,7 @@ import {submitApplicationAction,type RegistrationState} from './actions';
 import {sectors,experience,expertiseOptions,counties} from './options';
 import {withSavedOption,withSavedExpertise,type SavedDetails} from './saved-details';
 import {IdNumberField} from '../auth/id-number-field';
+import {useFormDraft} from '../form-draft';
 
 const empty:RegistrationState={ok:false,message:''};
 const registrationStages=['Personal Information','Location & profile','Professional details','Documents & Declaration'];
@@ -23,6 +24,7 @@ export function RegistrationPreview({signedIn,email,plan,logo,savedDetails}:{sig
  const [profile,setProfile]=useState(existing?.brief_profile??'');
  const [selected,setSelected]=useState<string[]>(existing?.expertise??[]);
  const [stepError,setStepError]=useState('');
+ useFormDraft(formRef,'register',!editing,step,setStep);
  useEffect(()=>{const pane=document.querySelector('.auth-register-scroll');if(pane)pane.scrollTop=0;},[step]);
  const stages=registrationStages;
  const descriptions=['Let’s start with your basic details and how we can reach you.','Tell us where you are based and give us a brief overview of who you are.','Help us understand your professional background so we can connect you with the right people and opportunities.','Review your application and confirm your declarations.'];

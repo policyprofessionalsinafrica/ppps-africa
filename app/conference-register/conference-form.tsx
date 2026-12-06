@@ -1,13 +1,15 @@
 'use client';
-import {useActionState} from 'react';
+import {useActionState,useRef} from 'react';
+import {useFormDraft} from '../form-draft';
 import Link from 'next/link';
 import {submitConference,type ConferenceState} from './actions';
 type Role={id:string;title:string};
 export function ConferenceForm({role,tracks}:{role:Role;tracks:string[]}){
  const [s,action,pending]=useActionState<ConferenceState,FormData>(submitConference,{ok:false,message:''});
+ const ref=useRef<HTMLFormElement>(null);useFormDraft(ref,'conference-'+role.id,true);
  const author=role.id==='author',innovator=role.id==='innovator',review=role.id==='reviewer'||role.id==='judge';
  if(s.ok)return <div className="conf-notice" role="status"><h3>Submission received</h3><p>{s.message}</p><p><Link href="/conference">Back to the conference page</Link></p></div>;
- return <form action={action} key={role.id}>
+ return <form ref={ref} action={action} key={role.id}>
   <input type="hidden" name="role" value={role.id}/>
   <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{position:'absolute',left:'-9999px',height:0,width:0,opacity:0}}/>
   <fieldset><legend>Contact details</legend><div className="conf-form-grid">
