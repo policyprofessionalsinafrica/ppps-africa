@@ -1,0 +1,3 @@
+import Link from 'next/link';
+export const metadata={title:'Donate to PPPSK'};
+export default function Donate(){return <section className="ppps-service-shell"><article className="ppps-service-card"><p className="auth-kicker">SUPPORT PPPSK</p><h1>Support our mission</h1><p>Your voluntary contribution supports the Society's work in public policy, learning and professional development.</p><p>Choose an amount and receive a donation invoice with payment instructions where verified details are available. No payment is processed on this website.</p><Link className="conf-button" href="/get-involved/donate/invoice">Get in touch</Link></article></section>}

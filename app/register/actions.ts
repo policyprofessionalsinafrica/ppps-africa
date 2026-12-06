@@ -1,5 +1,6 @@
 'use server';
 import {redirect} from 'next/navigation';
+import {applicationAttachments,saveApplicationAttachments} from '../server/application-documents';
 import {currentSession,submitRegistration,selectMembershipPlan,getRestoredRows,memberSelfMutation} from '../server/session';
 import {sectors,experience,expertiseOptions,counties} from './options';
 import {validConferenceReference} from '../server/conference-reference';
@@ -42,10 +43,11 @@ export async function submitApplicationAction(_state:RegistrationState,form:Form
   const key=idHashKey();if(!key)return {ok:false,message:'Identity verification is temporarily unavailable. Please try again later or contact the Secretariat.'};
   Object.assign(profile,protectIdNumber(profile.id_type as typeof idTypes[number],idNumber,key));
  }
- if(editing){const ok=await memberSelfMutation(session,'ppps_member_self_edit',{p_name:name,p_profile:profile});if(ok)redirect('/account?profile_saved=1');return {ok:false,message:'Could not save your profile. Your existing membership is unchanged.'};}
+ const attachments=await applicationAttachments(form);if(attachments.error)return {ok:false,message:attachments.error};
+ if(editing){const ok=await memberSelfMutation(session,'ppps_member_self_edit',{p_name:name,p_profile:profile});if(ok){const uploaded=await saveApplicationAttachments(session,attachments.files);redirect(uploaded?'/account?profile_saved=1':'/account?document_upload=failed#documents');}return {ok:false,message:'Could not save your profile. Your existing membership is unchanged.'};}
  const preferred=read('preferred_plan');const savedPlan=session.user.user_metadata?.ppps_preferred_plan;const planId=validPlanId(preferred)?preferred:validPlanId(savedPlan)?savedPlan:null;const plan=planId?planById(planId):undefined;
  const result=await submitRegistration(session,name,profile);
- if(result==='created'){if(plan){const invoice=await confirmMemberInvoice(session,plan.tier);if(!invoice.ok)await selectMembershipPlan(session,plan.tier);redirect(planConfirmationPath(plan.id));}redirect('/plans');}
+ if(result==='created'){const uploaded=await saveApplicationAttachments(session,attachments.files);if(!uploaded){if(plan){const invoice=await confirmMemberInvoice(session,plan.tier);if(!invoice.ok)await selectMembershipPlan(session,plan.tier);}redirect('/account?document_upload=failed#documents');}if(plan){const invoice=await confirmMemberInvoice(session,plan.tier);if(!invoice.ok)await selectMembershipPlan(session,plan.tier);redirect(planConfirmationPath(plan.id));}redirect('/plans');}
  if(result==='already_linked')redirect('/account');
  if(result==='existing_record')return {ok:false,message:'An existing membership record requires administrator assignment. Please contact the Secretariat via your account request page. No duplicate application was created.'};
  return {ok:false,message:'Application could not be saved. Please check your details, sign in again if necessary, or contact support.'};

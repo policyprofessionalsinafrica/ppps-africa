@@ -2,6 +2,7 @@ export const individualPlanIds=['student','graduate','associate','professional',
 export function planConfirmationPath(id:string){return individualPlanIds.some(x=>x===id)?'/plans/confirm?plan='+id:'/plans';}
 export function loginDestination(next:unknown){
  if(next==='plans')return '/plans';
+ if(next==='corporate-training')return '/academy/corporate-training-proposal';
  if(typeof next==='string'&&next.startsWith('plan:'))return planConfirmationPath(next.slice(5));
  return '/account';
 }

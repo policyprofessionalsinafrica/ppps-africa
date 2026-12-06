@@ -13,3 +13,5 @@ const noInstructions=await renderInvoice(issued,{});assert.equal(noInstructions.
 const payment={paybill:'123456',paybillAccount:'1234567',bank:'Example Bank',branch:'Example Branch',bankName:'Example Organisation',bankAccount:'1234567890'};
 const invoice=await renderInvoice(issued,payment);assert.equal(invoice.subarray(0,5).toString(),'%PDF-');assert.ok(invoice.length>2000);
 console.log('Issued invoice renders with or without verified payment instructions; draft and historical guards remain intact.');
+
+const donation=await renderInvoice({...issued,invoice_number:'PPPSK-DON-2099-ABCDEF0123456789ABCDEF0123456789',subject:'donation',billed_to_name:'Voluntary donor',billed_to_email:'',description:'Voluntary contribution'},payment);assert.equal(donation.subarray(0,5).toString(),'%PDF-');console.log('Voluntary donation invoice PDF rendered.');
