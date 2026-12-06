@@ -40,3 +40,15 @@ export async function courseAction(_s:CourseResult|null,f:FormData):Promise<Cour
  }
  return {ok:false,message:'Invalid request.'};
 }
+
+export async function assignmentAction(_s:CourseResult|null,f:FormData):Promise<CourseResult>{
+ const s=await guard();if(!s)return {ok:false,message:'You are not authorized.'};
+ const slug=text(f,'slug',200);if(!/^[a-z0-9-]+$/.test(slug))return {ok:false,message:'Invalid programme.'};
+ const task=String(f.get('task')??'').trim().slice(0,20000),instructions=String(f.get('instructions')??'').trim().slice(0,50000);
+ if(!task)return {ok:false,message:'Describe the task.'};
+ const wl=text(f,'word_limit',6);if(wl&&!/^\d{1,5}$/.test(wl))return {ok:false,message:'Word limit must be a number.'};
+ const descs=f.getAll('rdesc').map(x=>String(x).trim().slice(0,1000)),marks=f.getAll('rmarks').map(x=>Number(x));
+ if(marks.some(m=>!Number.isFinite(m)||m<0||m>1000))return {ok:false,message:'Marks must be between 0 and 1000.'};
+ const rubric=descs.map((d,i)=>({description:d,marks:marks[i]??0}));
+ const r=await adminWrite(s,'ppps_course_assignments','POST','on_conflict=programme_slug',{programme_slug:slug,task,instructions,word_limit:wl?Number(wl):null,rubric,updated_at:new Date().toISOString()},'resolution=merge-duplicates');
+ return done(r,'Final assignment saved.');}
