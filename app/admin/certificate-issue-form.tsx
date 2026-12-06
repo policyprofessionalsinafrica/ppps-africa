@@ -22,9 +22,9 @@ export function CertificateIssueForm({member}:{member:SelectedMember}){
  }
  useEffect(()=>{void preview();},[]);// eslint-disable-line react-hooks/exhaustive-deps
  async function issue(){
-  if(!window.confirm('Issue this certificate?\n\nName: '+fields.recipient+'\nMembership ID: '+fields.membership+'\nCert No.: '+fields.certificate+'\nIssue date: '+fields.issued+'\n\nA final PDF without the preview watermark will be saved privately. The member will only see it after you release it.'))return;
+  if(!window.confirm('Issue this certificate?\n\nName: '+fields.recipient+'\nMembership ID: '+fields.membership+'\nCert No.: '+fields.certificate+'\nIssue date: '+fields.issued+'\n\nA final PDF without the preview watermark will be saved and released to the member’s account.'))return;
   setBusy('issue');setMessage('');
-  try{const r=await call('issue',fields);if(!r.ok)throw Error(await errorText(r));const d=await r.json();setIssuedKey(d.key);setMessage('Certificate issued and saved privately. Release it to make it available in the member’s account.');}
+  try{const r=await call('issue',fields);if(!r.ok)throw Error(await errorText(r));const d=await r.json();setIssuedKey(d.key);const rel=await fetch('/api/admin/document-release',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:d.key,ack:true})});if(rel.ok){setReleased(true);setMessage('Certificate issued and released. It now appears under Issued and in the member’s account.');}else setMessage('Certificate issued and saved privately, but could not be released automatically. Use Release to member below.');}
   catch(e){setMessage(e instanceof Error?e.message:'Issuing failed');}finally{setBusy(null);}
  }
  async function release(){
@@ -34,7 +34,7 @@ export function CertificateIssueForm({member}:{member:SelectedMember}){
   catch(e){setMessage(e instanceof Error?e.message:'Release failed');}finally{setBusy(null);}
  }
  const field=(k:keyof Fields,label:string,max:number,hint:string,placeholder='')=><label>{label}<input value={fields[k]} maxLength={max} placeholder={placeholder} onChange={e=>set(k,e.target.value)} required/><small>{hint}</small></label>;
- return <section className="ap-cert-editor ap-cert-issue"><h3>Certificate details — {member.full_name}</h3><p className="ap-muted">{member.membership_tier} · uses the active {member.membership_tier} template. Edit the text below; the preview updates automatically.</p>
+ return <section className="ap-cert-editor ap-cert-issue"><h3>Certificate details — {member.full_name}</h3><p className="ap-muted">{member.membership_tier} · uses the {member.membership_tier} certificate design. Edit the text below; the preview updates automatically.</p>
   <div className="ap-cert-issue-grid"><div className="ap-cert-issue-fields">
    {field('recipient','Name on certificate',120,'Include titles such as Dr. or Prof. if wanted. Lowercase letters print as small capitals.')}
    {field('membership','Membership ID',60,'Defaults to the member’s membership number.')}
