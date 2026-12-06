@@ -25,7 +25,7 @@ export function ConferenceForm({role,tracks}:{role:Role;tracks:string[]}){
    {author&&<label>Co-authors (names and affiliations, optional)<textarea name="coauthors" rows={2} maxLength={1000}/></label>}
    {(author||innovator)&&<label>{author?'Full paper or extended abstract':'Supporting document'} (PDF or Word, max 10 MB)<input name="file" type="file" accept=".pdf,.doc,.docx,application/pdf"/></label>}
    <label className="conf-consent"><input name="consent" type="checkbox" required/> I have read the participation requirements and applicable website policies.</label></fieldset>
-  {s.message&&<p className="conf-notice" role="alert">{s.message}</p>}
+  {s.message&&<p className="conf-notice" role="alert">{s.message}{s.existing&&<> <Link href={'/login/recover?existing=1&email='+encodeURIComponent(s.existing)}>Reset password</Link> · <Link href="/login">Sign in</Link></>}</p>}
   <div className="conf-actions"><button className="conf-button" type="submit" disabled={pending}>{pending?'Submitting…':author?'Submit paper':'Submit application'}</button>
    <a className="conf-button secondary" href={'mailto:info@pppsk.org?subject='+encodeURIComponent('ICPPI 2027 – '+role.title)}>Email enquiries</a></div>
  </form>;

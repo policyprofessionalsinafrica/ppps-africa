@@ -2,7 +2,7 @@ export type InvoiceRecord={invoice_number:string;receipt_number:string|null;subj
 export const invoiceScopes:Record<string,string[]|null>={
  '/admin/payments':null,
  '/admin/members/invoices':['membership'],
- '/admin/conference/invoices':[],
+ '/admin/conference/invoices':['conference_submission'],
  '/admin/innovation/invoices':['innovation_submission'],
  '/admin/academy/invoices':['enrollment','institutional_booking'],
  '/admin/events/invoices':['event_registration']
