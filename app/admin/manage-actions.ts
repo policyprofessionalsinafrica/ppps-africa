@@ -302,3 +302,11 @@ export async function gateCheckAction(eventId:string,code:string):Promise<{ok:bo
  const cnt=(await adminRead(session,'ppps_gate_scans','select=id&event_id=eq.'+eventId)) as unknown as unknown[]|null;
  return {ok:true,message:'Admitted: '+r.attendee+' ('+r.ticket+')',scanned:cnt?.length};
 }
+
+export async function contactMessageAction(id:string,op:'status'|'delete',status?:string):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ if(!uuid.test(id))return {ok:false,message:'Invalid message.'};
+ if(op==='delete')return done(await adminWrite(session,'ppps_contact_messages','DELETE','id=eq.'+id),'Message deleted.');
+ if(!['new','read','replied','archived'].includes(status??''))return {ok:false,message:'Invalid status.'};
+ return done(await adminWrite(session,'ppps_contact_messages','PATCH','id=eq.'+id,{status}),'Marked '+status+'.');
+}
