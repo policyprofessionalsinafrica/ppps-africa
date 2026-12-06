@@ -1,11 +1,11 @@
 'use server';
 import {redirect} from 'next/navigation';
-import {requestPasswordRecovery,resetPasswordFromLink,completePasswordRecovery,signIn} from '../../server/session';
+import {ensureAccountForMember,requestPasswordRecovery,resetPasswordFromLink,completePasswordRecovery,signIn} from '../../server/session';
 export type RecoveryState={ok:boolean;message:string};
 const validEmail=(s:string)=>s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 export async function startRecovery(_state:RecoveryState,form:FormData):Promise<RecoveryState>{
  const email=String(form.get('email')??'').trim();if(!validEmail(email))return {ok:false,message:'Enter a valid email address.'};
- await requestPasswordRecovery(email);return {ok:true,message:'If an eligible account exists, a secure password-reset link will arrive by email. Check your inbox and spam folder. If it does not arrive, try again later or contact support.'};
+ await ensureAccountForMember(email);await requestPasswordRecovery(email);return {ok:true,message:'If an eligible account exists, a secure password-reset link will arrive by email. Check your inbox and spam folder. If it does not arrive, try again later or contact support.'};
 }
 export async function finishRecovery(_state:RecoveryState,form:FormData):Promise<RecoveryState>{
  const password=String(form.get('password')??''),confirm=String(form.get('confirm')??''),hash=String(form.get('token_hash')??''),remember=form.get('remember')==='yes';

@@ -253,3 +253,39 @@ export async function paidInvoiceEmails(session:Session,term:string):Promise<str
   const rows=await r.json() as {billed_to_email:string}[];return [...new Set(rows.map(x=>String(x.billed_to_email).toLowerCase()))];
  }catch{return null;}
 }
+
+
+const serviceKeyValue=()=>process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()||null;
+/** True when the email already belongs to a member record or an auth account; null when this cannot be checked. */
+export async function emailAlreadyRegistered(email:string):Promise<boolean|null>{
+ const secret=serviceKeyValue();if(!secret)return null;
+ const pattern=email.toLowerCase().replace(/[\\_%]/g,'\\$&');
+ try{
+  const r=await fetch(config().url+'/rest/v1/ppps_members?select=source_record_id&archived_at=is.null&email=ilike.'+encodeURIComponent(pattern)+'&limit=1',{headers:{apikey:secret,Authorization:'Bearer '+secret},cache:'no-store',signal:AbortSignal.timeout(10000)});
+  if(!r.ok)return null;const rows=await r.json();return Array.isArray(rows)&&rows.length>0;
+ }catch{return null;}
+}
+/** Creates a verified account with a random password (the applicant sets their own later via Reset password) and signs the browser in. */
+export async function createGuestAccount(email:string,plan:unknown):Promise<'signed_in'|'exists'|'unavailable'>{
+ const secret=serviceKeyValue();if(!secret)return 'unavailable';
+ const {randomBytes}=await import('node:crypto');
+ const password=randomBytes(24).toString('base64url')+'aA1!';
+ try{
+  const c=await fetch(config().url+'/auth/v1/admin/users',{method:'POST',headers:{apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({email,password,email_confirm:true,user_metadata:validPlanId(plan)?{ppps_preferred_plan:plan}:{}}),cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!c.ok){const d=await c.json().catch(()=>null);const code=d?.error_code??d?.code;return c.status===422||code==='email_exists'||code==='user_already_exists'?'exists':'unavailable';}
+  const t=await request('/auth/v1/token?grant_type=password',undefined,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password}),signal:AbortSignal.timeout(15000)});
+  const data=await t.json().catch(()=>null);
+  if(!t.ok||typeof data?.access_token!=='string')return 'unavailable';
+  const user=await userForToken(data.access_token);if(!user||user.email?.toLowerCase()!==email.toLowerCase()||user.app_metadata?.ppps_role==='super_admin')return 'unavailable';
+  const seconds=Math.min(3600,Number(data.expires_in)||900);
+  const jar=await cookies();jar.set(SESSION,data.access_token,{...sessionCookie,maxAge:seconds});jar.delete(REFRESH_COOKIE);
+  return 'signed_in';
+ }catch{return 'unavailable';}
+}
+/** For password recovery: a member imported from the old system has no login yet, so create a verified one (random password) so the reset link can be sent. */
+export async function ensureAccountForMember(email:string):Promise<void>{
+ const secret=serviceKeyValue();if(!secret)return;
+ if(!await emailAlreadyRegistered(email))return;
+ const {randomBytes}=await import('node:crypto');
+ try{await fetch(config().url+'/auth/v1/admin/users',{method:'POST',headers:{apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({email,password:randomBytes(24).toString('base64url')+'aA1!',email_confirm:true}),cache:'no-store',signal:AbortSignal.timeout(15000)});}catch{}
+}

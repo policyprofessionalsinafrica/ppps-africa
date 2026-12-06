@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {currentSession,getRestoredRows,getInvoices} from '../../server/session';
 import {planById} from '../../server/plan-catalogue';
+import {registrationPath} from '../../server/plan-confirmation';
 import type {MemberRecord} from '../../server/restored-types';
 import {asset} from '../../home-assets';
 import {PlanConfirmation} from './plan-confirmation';
@@ -9,7 +10,7 @@ export const dynamic='force-dynamic';
 export const metadata={title:'Complete your membership',robots:{index:false,follow:false}};
 export default async function ConfirmPlan({searchParams}:{searchParams:Promise<{plan?:string}>}){
  const {plan:id}=await searchParams;const plan=typeof id==='string'?planById(id):undefined;if(!plan)redirect('/plans');
- const session=await currentSession();
+ const session=await currentSession();if(!session)redirect(registrationPath(plan.id));
  const members=session&&!session.admin?await getRestoredRows<MemberRecord>(session,'ppps_members','select=source_record_id,full_name,email,membership_tier,annual_fee_minor,legacy_status,membership_number,joined_on,archived_at&owner_user_id=eq.'+encodeURIComponent(session.user.id)+'&limit=2'):null;
  const member=members?.length===1?members[0]:null;
  const invoices=session&&!session.admin&&member?await getInvoices(session,plan.tier):null;
