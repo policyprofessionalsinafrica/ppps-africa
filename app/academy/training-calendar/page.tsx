@@ -1,3 +1,4 @@
+import {AcademyCta} from '../academy-cta';
 import {trainingCalendar} from '../../server/public-content';
 import {CalendarView} from './calendar-view';
 import './training-calendar.css';
@@ -10,5 +11,5 @@ export default async function TrainingCalendarPage(){
   {rows===null?<p className="ppps-page-note" role="status">The training calendar is unavailable right now. Please try again shortly.</p>
    :rows.length?<CalendarView rows={rows}/>:<p className="ppps-page-note" role="status">No upcoming sessions are published yet. Please check back soon.</p>}
   <p className="ppps-page-note">Applications are accepted throughout the year. Participants are encouraged to register early, as places are allocated on a first-come, first-served basis.</p>
- </div></section></main>;
+ </div></section><AcademyCta/></main>;
 }

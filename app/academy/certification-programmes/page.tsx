@@ -1,3 +1,4 @@
+import {AcademyCta} from '../academy-cta';
 import Link from 'next/link';
 import {academyProgrammes} from '../../server/public-content';
 import {ProgrammeGrid} from '../programme-grid';
@@ -14,5 +15,5 @@ export default async function Page(){
   {all&&<ProgrammeGrid rows={all} group/>}
   <div className="pg-cta"><Link href="/academy/training-calendar">View training calendar</Link><Link className="alt" href="/academy/register">Apply now</Link></div>
   <p className="ppps-page-note">Applications are accepted throughout the year. Participants are encouraged to register early, as places are allocated on a first-come, first-served basis. Institutional bookings and customized programmes may be arranged on mutually agreed dates.</p>
- </div></section></main>;
+ </div></section><AcademyCta/></main>;
 }

@@ -15,3 +15,5 @@
 .pd-total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin:10px 0;font-size:14px}.pd-total strong{font-size:1.15rem;color:#1a3d28}.pd-book .pd-btn{width:100%;margin-top:6px}
 @media(max-width:960px){.pd-body{grid-template-columns:minmax(0,1fr)}.pd-side{position:static}}
 @media(max-width:640px){.pd-session{grid-template-columns:minmax(0,1fr)}.pd-fee{text-align:left}.pd-session .pd-btn{width:100%}}
+.pd-promo{display:grid;gap:6px;margin:12px 0 0;font-size:13px;color:#5c6b61}.pd-promo input{min-height:40px;padding:0 12px;border:1px solid #cfd8d2;border-radius:10px;font:inherit}
+.pd-row{display:flex;gap:8px}.pd-row input{flex:1;min-width:0}.pd-row button{padding:0 16px;border:1px solid #1a5c3c;border-radius:10px;background:#fff;color:#1a5c3c;font-weight:700;cursor:pointer}.pd-promo select{min-height:40px;padding:0 10px;border:1px solid #cfd8d2;border-radius:10px;font:inherit;background:#fff}.pd-ok{color:#1a6b3a;font-size:13px;margin:6px 0 0}.pd-bad{color:#a32020;font-size:13px;margin:6px 0 0}

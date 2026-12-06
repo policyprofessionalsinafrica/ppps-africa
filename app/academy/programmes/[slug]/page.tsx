@@ -4,6 +4,7 @@ import catalogue from '../../../public-catalogue.json';
 import content from '../programme-content.json';
 import {programmeSessions} from '../../../server/public-content';
 import {dateRange,feeText} from '../../training-calendar/calendar-format';
+import {AcademyCta} from '../../academy-cta';
 import {CorporateBooking} from './booking';
 import './programme-detail.css';
 export const dynamic='force-dynamic';
@@ -16,7 +17,7 @@ function Para({text}:{text:string}){const m=/^(Aim|Key outcomes|Topics this seri
 export default async function ProgrammePage({params}:Props){
  const {slug}=await params;const p=catalogue.programmes.find(x=>x.slug===slug);if(!p)notFound();
  const d=details[slug],mods=modules[slug]??[],sessions=await programmeSessions(p.title);
- const first=sessions?.find(s=>s.fee_kes!=null||s.fee_usd!=null);
+ const bookable=(sessions??[]).filter(s=>s.fee_kes!=null||s.fee_usd!=null).map(s=>({id:s.source_id,label:dateRange(s.starts_on,s.ends_on)+' · '+s.venue,kes:s.fee_kes,usd:s.fee_usd}));
  return <main className="flex-grow"><article className="ppps-complete-page pd">
   <div className="ppps-page-hero"><div><p className="pd-crumb"><Link href="/academy">PPPSK Academy</Link> › {p.category}</p><h1>{p.title}</h1>{d&&<><p>Award: {d.award}</p><p className="pd-dur">{d.duration}</p></>}</div></div>
   <div className="ppps-page-body pd-body"><div className="pd-main">
@@ -27,10 +28,10 @@ export default async function ProgrammePage({params}:Props){
    {d&&d.assess.length>0&&<section><h2>Assessment</h2><ul className="pd-assess">{d.assess.map(a=>{const m=/^(.*?)\s+(\d+%)$/.exec(a);return <li key={a}><span>{m?m[1]:a}</span>{m&&<b>{m[2]}</b>}</li>;})}</ul></section>}
    <section id="sessions"><h2>Upcoming sessions</h2>
     {sessions===null?<p className="ppps-page-note" role="status">Sessions are unavailable right now. Please try again shortly.</p>
-     :sessions.length?<div className="pd-sessions">{sessions.map(s=><div key={s.starts_on} className="pd-session"><div><strong>{dateRange(s.starts_on,s.ends_on)}</strong><span>{s.venue}</span><span>{s.mode}</span></div><div className="pd-fee"><b>{feeText(s.fee_kes,s.fee_usd)}</b></div><Link className="pd-btn" href={'/academy/register?programme='+encodeURIComponent(slug)}>Enrol →</Link></div>)}</div>
+     :sessions.length?<div className="pd-sessions">{sessions.map(s=><div key={s.starts_on} className="pd-session"><div><strong>{dateRange(s.starts_on,s.ends_on)}</strong><span>{s.venue}</span><span>{s.mode}</span></div><div className="pd-fee"><b>{feeText(s.fee_kes,s.fee_usd)}</b></div><Link className="pd-btn" href={'/academy/enrol?offering='+s.source_id}>Enrol →</Link></div>)}</div>
      :<p>No sessions are scheduled yet. <Link href="/academy/register">Register your interest</Link> or <Link href="/academy/training-calendar">see the training calendar</Link>.</p>}</section>
   </div>
   <div className="pd-side"><div className="pd-card"><h3>Category</h3><p>{p.category}</p>{d&&<><h3>Duration</h3><p>{d.duration}</p></>}<p className="pd-small">Participation in this programme contributes to your Continuing Professional Development (CPD) record.</p></div>
-   {first&&<CorporateBooking kes={first.fee_kes} usd={first.fee_usd} slug={slug}/>}</div>
-  </div></article></main>;
+   {bookable.length>0&&<CorporateBooking sessions={bookable}/>}</div>
+  </div></article><AcademyCta/></main>;
 }

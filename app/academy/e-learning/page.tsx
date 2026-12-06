@@ -1,3 +1,4 @@
+import {AcademyCta} from '../academy-cta';
 import Link from 'next/link';
 import catalogue from '../../public-catalogue.json';
 import '../programme-grid.css';
@@ -10,5 +11,5 @@ export default function Page(){const c=catalogue.course;
   <section className="pg-section"><h2>Available courses</h2><div className="pg-grid"><article className="pg-card"><p className="pg-pillar">Self-paced online course</p><h3>{c.title}</h3><p className="pg-meta">{c.hours} hours · {c.sections.length} modules</p><p className="pg-next">Ksh {money(c.feeKES)} / US${money(c.feeUSD)}</p><Link href={'/academy/e-learning/'+c.slug}>View course →</Link></article></div></section>
   <section className="pg-section"><h2>Upcoming online programmes</h2><div className="pg-grid">{upcoming.map((t,i)=><article key={t} className="pg-card"><p className="pg-pillar">{String(i+1).padStart(2,'0')}</p><h3>{t}</h3></article>)}</div></section>
   <section className="pg-section"><h2>Be the first to know</h2><p>Our eLearning platform is gradually launching — new programmes are being added regularly. Register your interest to receive early access, launch announcements, exclusive discounts, scholarship opportunities and free webinars.</p><div className="pg-cta"><Link href="/newsletter">Register your interest →</Link></div></section>
- </div></section></main>;
+ </div></section><AcademyCta/></main>;
 }
