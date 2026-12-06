@@ -1,4 +1,5 @@
 'use client';
+import {RichTextEditor} from './rich-text-editor';
 import {useActionState,useEffect,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import Link from 'next/link';
@@ -23,7 +24,7 @@ export function EventForm({event}:{event?:EventRecord}){
   <label>{lbl('Start date & time',true)}<input name="starts_at" type="datetime-local" defaultValue={event?.starts_at??''} required/></label>
   <label>{lbl('End date & time',true)}<input name="ends_at" type="datetime-local" defaultValue={event?.ends_at??''} required/></label>
   <label>{lbl('Venue')}<input name="venue" defaultValue={event?.venue}/></label>
-  <label>{lbl('Description')}<textarea name="description" rows={5} defaultValue={event?.description??''}/></label>
+  <div className="ppsk-field">{lbl('Description')}<RichTextEditor name="description" defaultValue={event?.description??''}/></div>
   {!event&&<label>{lbl('Pricing',true)}<select name="pricing" required defaultValue=""><option value="" disabled>Select…</option><option>Free Event</option><option>Paid Event</option></select><small className="ap-muted">You must explicitly set the pricing model before publishing.</small></label>}
   <label>{lbl('Event capacity')}<input name="capacity" inputMode="numeric" defaultValue={event?.capacity??''}/><small className="ap-muted">Registrations beyond this number go to the waitlist automatically.</small></label>
   <div className="ppsk-form-actions"><button type="submit" className="ap-primary" disabled={pending}>{event?'Save Changes':'Create Event'}</button><Link prefetch={false} className="ap-secondary" href="/admin/events">Cancel</Link></div>
