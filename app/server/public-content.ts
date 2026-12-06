@@ -87,3 +87,10 @@ export async function listedEvents():Promise<ListedEvent[]|null>{
  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
  return rows.filter(r=>r.slug&&r.starts_at).map(r=>({...r,slug:r.slug.replace(/^\//,''),past:(r.ends_at??r.starts_at!).slice(0,10)<today}));
 }
+
+export type EventSeats={capacity:number|null;taken:number;tickets:Record<string,number>};
+/** Seats taken for an event (registrations plus imported legacy registrations); null when unavailable. */
+export async function eventSeats(eventId:string):Promise<EventSeats|null>{
+ if(!uuid.test(eventId))return null;
+ try{const {url,key}=authConfig();const r=await fetch(url+'/rest/v1/rpc/ppps_event_seats',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({p_event:eventId}),cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)return null;const d=await r.json();return d&&typeof d==='object'&&typeof d.taken==='number'?d as EventSeats:null;}catch{return null;}
+}
