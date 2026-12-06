@@ -29,15 +29,22 @@ export async function setEventStatusAction(id:string,status:string):Promise<Save
 }
 export async function updateProgrammeAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
- const slug=text(f,'slug',200),title=text(f,'title',250),pillar=text(f,'pillar',200),eligibility=text(f,'eligibility',100);
+ const slug=text(f,'slug',200),title=text(f,'title',250),pillar=text(f,'pillar',200),eligibility=text(f,'eligibility',100),certificate_title=text(f,'certificate_title',300),summary=text(f,'summary',2000);
  if(!/^[a-z0-9-]+$/.test(slug)||!title||!pillar||!eligibility)return {ok:false,message:'Title, pillar and eligibility are required.'};
- return done(await adminWrite(session,'ppps_programmes','PATCH','slug=eq.'+encodeURIComponent(slug),{title,pillar,eligibility}),'Programme saved.');
+ return done(await adminWrite(session,'ppps_programmes','PATCH','slug=eq.'+encodeURIComponent(slug),{title,pillar,eligibility,certificate_title:certificate_title||null,summary:summary||null}),'Programme saved.');
 }
 export async function updateOfferingAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
- const id=text(f,'id',40),a=text(f,'starts_on',12),b=text(f,'ends_on',12),mode=text(f,'mode',80),status=text(f,'status',20);
+ const id=text(f,'id',40),a=text(f,'starts_on',12),b=text(f,'ends_on',12),mode=text(f,'mode',80),status=text(f,'status',20),venue=text(f,'venue',200),days=text(f,'session_days',300);
+ const num=(k:string)=>{const v=text(f,k,12);return v===''?null:Number(v)};const usd=num('fee_usd'),kes=num('fee_kes'),cap=num('capacity');
  if(!uuid.test(id)||!day.test(a)||!day.test(b)||b<a||!mode||!['published','draft','closed','completed','cancelled'].includes(status))return {ok:false,message:'Check the dates, mode and status.'};
- return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{starts_on:a,ends_on:b,mode,status}),'Offering saved.');
+ for(const v of [usd,kes,cap])if(v!==null&&(!Number.isInteger(v)||v<0))return {ok:false,message:'Fees and capacity must be whole numbers.'};
+ return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{starts_on:a,ends_on:b,mode,status,venue:venue||null,session_days:days||null,fee_usd:usd,fee_kes:kes,capacity:cap}),'Offering saved.');
+}
+export async function setOfferingStatusAction(id:string,status:string):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ if(!uuid.test(id)||!['published','draft','closed','completed','cancelled'].includes(status))return {ok:false,message:'Invalid status.'};
+ return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{status}),'Status updated.');
 }
 export async function categoryAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
@@ -187,6 +194,25 @@ export async function teamAction(_s:SaveResult|null,f:FormData):Promise<SaveResu
  if(op==='remove'){if(!uuid.test(id))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_editorial_team','DELETE','id=eq.'+id),'Removed.');}
  const email=text(f,'email',200).toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return {ok:false,message:'Enter a valid email.'};
  return done(await adminWrite(session,'ppps_editorial_team','POST','',{email}),'Added to the editorial team.');
+}
+
+export async function programmeDocAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const slug=text(f,'slug',200),op=text(f,'op',10);if(!/^[a-z0-9-]+$/.test(slug))return {ok:false,message:'Invalid programme.'};
+ const cur=(await adminRead(session,'ppps_programmes','select=documents&slug=eq.'+encodeURIComponent(slug))) as unknown as {documents:(string|{name:string;url?:string})[]|null}[]|null;
+ if(!cur||!cur.length)return {ok:false,message:'Programme not found.'};
+ const docs=(cur[0].documents??[]).map(d=>typeof d==='string'?{name:d}:d);
+ if(op==='remove'){const i=Number(text(f,'index',4));if(!Number.isInteger(i)||i<0||i>=docs.length)return {ok:false,message:'Document not found.'};
+  const url=docs[i].url??'';const m=/\/ppps-training-resources\/([A-Za-z0-9._-]+)$/.exec(url);if(m)try{await adminStorage(session,'object/ppps-training-resources/'+m[1],{method:'DELETE'});}catch{}
+  docs.splice(i,1);return done(await adminWrite(session,'ppps_programmes','PATCH','slug=eq.'+encodeURIComponent(slug),{documents:docs}),'Document removed.');}
+ const file=f.get('file');if(!(file instanceof File)||!file.size)return {ok:false,message:'Choose a file to upload.'};
+ if(file.size>25*1024*1024)return {ok:false,message:'File is larger than 25 MB.'};
+ const ext=(file.name.split('.').pop()??'').toLowerCase();if(!['pdf','pptx','docx','xlsx','zip','png','jpg','jpeg'].includes(ext))return {ok:false,message:'Allowed files: PDF, PPTX, DOCX, XLSX, ZIP, PNG, JPG.'};
+ const name=(text(f,'name',250)||file.name.replace(/\.[^.]+$/,'')).toUpperCase();
+ const key=randomUUID()+'-'+(slugify(name)||'file')+'.'+ext;
+ try{const up=await adminStorage(session,'object/ppps-training-resources/'+key,{method:'POST',headers:{'Content-Type':file.type||'application/octet-stream'},body:Buffer.from(await file.arrayBuffer())});if(!up.ok)return {ok:false,message:'Upload failed.'};}catch{return {ok:false,message:'Upload failed.'};}
+ docs.push({name,url:adminStorageOrigin(session)+'/storage/v1/object/public/ppps-training-resources/'+key});
+ return done(await adminWrite(session,'ppps_programmes','PATCH','slug=eq.'+encodeURIComponent(slug),{documents:docs}),'Document uploaded.');
 }
 
 export async function cohortDetailAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{

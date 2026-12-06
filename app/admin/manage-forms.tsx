@@ -1,9 +1,10 @@
 'use client';
-import {useActionState,useState,useTransition} from 'react';
+import {useActionState,useEffect,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import Link from 'next/link';
-import {saveEventAction,setEventStatusAction,updateProgrammeAction,updateOfferingAction,categoryAction,cohortDetailAction,reviewerAction,roundAction,teamAction,contentAction,galleryAction,orderAction,cohortAction,bookingAction,conferenceConfigAction,trainingAction,refundAction,nominationAction,createProgrammeAction,createOfferingAction,agencyAction,promoAction,type SaveResult} from './manage-actions';
+import {saveEventAction,setEventStatusAction,updateProgrammeAction,programmeDocAction,updateOfferingAction,setOfferingStatusAction,categoryAction,cohortDetailAction,reviewerAction,roundAction,teamAction,contentAction,galleryAction,orderAction,cohortAction,bookingAction,conferenceConfigAction,trainingAction,refundAction,nominationAction,createProgrammeAction,createOfferingAction,agencyAction,promoAction,type SaveResult} from './manage-actions';
 import type {CohortCategory,CohortStage,ReviewerRow,RoundRow,TeamRow,ContentRow,GalleryRow,OrderRow,CohortRow,BookingRow,ConferenceConfig,TrainingResource,RefundRow,NominationRow,EventRecord,ProgrammeRecord,OfferingRecord,Category,Agency,PromoCode} from '../server/restored-types';
+
 
 function Msg({r}:{r:SaveResult|null}){return r?<p role={r.ok?'status':'alert'} className={r.ok?'ap-muted':'ap-error'}>{r.message}</p>:null;}
 const lbl=(t:string,req=false)=><span className="ap-label">{t}{req?' *':''}</span>;
@@ -31,14 +32,15 @@ export function EventForm({event}:{event?:EventRecord}){
 export function ProgrammeForm({row}:{row:ProgrammeRecord}){
  const [r,act,pending]=useActionState(updateProgrammeAction,null);
  return <form action={act} className="ppsk-form"><input type="hidden" name="slug" value={row.slug}/>
-  <label>{lbl('Programme',true)}<input name="title" defaultValue={row.title} required/></label><label>{lbl('Pillar',true)}<input name="pillar" defaultValue={row.pillar} required/></label><label>{lbl('Eligibility',true)}<input name="eligibility" defaultValue={row.eligibility} required/></label>
+  <label>{lbl('Programme',true)}<input name="title" defaultValue={row.title} required/></label><label>{lbl('Pillar',true)}<input name="pillar" defaultValue={row.pillar} required/></label><label>{lbl('Eligibility',true)}<input name="eligibility" defaultValue={row.eligibility} required/></label><label>{lbl('Certificate title')}<input name="certificate_title" defaultValue={row.certificate_title??''}/></label><label>{lbl('Summary')}<textarea name="summary" rows={3} defaultValue={row.summary??''}/></label>
   <div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Save Programme</button></div><Msg r={r}/></form>;
 }
 export function OfferingForm({row}:{row:OfferingRecord}){
  const [r,act,pending]=useActionState(updateOfferingAction,null);
  return <form action={act} className="ppsk-form"><input type="hidden" name="id" value={row.source_id}/>
   <label>{lbl('Starts',true)}<input name="starts_on" type="date" defaultValue={row.starts_on} required/></label><label>{lbl('Ends',true)}<input name="ends_on" type="date" defaultValue={row.ends_on} required/></label>
-  <label>{lbl('Mode',true)}<input name="mode" defaultValue={row.mode} required/></label>
+  <label>{lbl('Mode',true)}<input name="mode" defaultValue={row.mode} required/></label><label>{lbl('Venue')}<input name="venue" defaultValue={row.venue??''}/></label>
+  <label>{lbl('Fee (USD)')}<input name="fee_usd" type="number" min={0} defaultValue={row.fee_usd??''}/></label><label>{lbl('Fee (KES)')}<input name="fee_kes" type="number" min={0} defaultValue={row.fee_kes??''}/></label><label>{lbl('Capacity (blank = unlimited)')}<input name="capacity" type="number" min={0} defaultValue={row.capacity??''}/></label><label>{lbl('Session days')}<input name="session_days" defaultValue={row.session_days??''}/></label>
   <label>{lbl('Status',true)}<select name="status" defaultValue={row.status}>{['published','draft','closed','completed','cancelled'].map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}</select></label>
   <div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Save Offering</button></div><Msg r={r}/></form>;
 }
@@ -236,6 +238,20 @@ export function TeamLive({rows}:{rows:TeamRow[]}){
   <form action={act} className="ppsk-form" key={rows.length}><p className="ap-label">ADD MEMBER</p><label>{lbl('Email',true)}<input name="email" type="email" required/></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Add</button></div><Msg r={r}/></form>
   <p className="ap-label">CURRENT EDITORIAL TEAM</p>{rows.length?<ul className="ppsk-rows">{rows.map(x=><li key={x.id}><span>{x.email}</span><button type="button" className="ap-secondary" disabled={busy} onClick={()=>{if(!window.confirm('Remove '+x.email+'?'))return;start(async()=>{const f=new FormData();f.set('op','remove');f.set('id',x.id);const y=await teamAction(null,f);if(y.ok)router.refresh();});}}>Remove</button></li>)}</ul>:<div className="ap-empty" role="status"><h3>No editorial team members yet.</h3></div>}
   <p className="ap-muted">This list records who should have editorial access. It does not yet change what these people can open.</p></div>;
+}
+
+export function ProgrammeDocs({slug,docs}:{slug:string;docs:(string|{name:string;url?:string})[]}){
+ const router=useRouter();const [r,act,pending]=useActionState(programmeDocAction,null);const [open,setOpen]=useState(false);const [rr,rem,rp]=useActionState(programmeDocAction,null);
+ useEffect(()=>{if(r?.ok||rr?.ok){setOpen(false);router.refresh();}},[r,rr,router]);
+ const list=docs.map(d=>typeof d==='string'?{name:d}:d);
+ return <div><div className="ppsk-row-between"><h3>Documents</h3><button type="button" className="ap-secondary" onClick={()=>setOpen(!open)}>{open?'Cancel':'Upload Document'}</button></div>
+  {open&&<form action={act} className="ppsk-form"><input type="hidden" name="slug" value={slug}/><input type="hidden" name="op" value="upload"/><label>{lbl('Title')}<input name="name" maxLength={250}/></label><label>{lbl('File',true)}<input name="file" type="file" required/></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Upload</button></div><Msg r={r}/></form>}
+  {list.length?<ul className="ppsk-doc-list">{list.map((d,i)=><li key={i}><span>FILE</span> <strong>{d.name}</strong> {d.url?<a href={d.url} target="_blank" rel="noreferrer">Download</a>:<span className="ap-muted">No file attached</span>} <form action={rem} style={{display:'inline'}}><input type="hidden" name="slug" value={slug}/><input type="hidden" name="op" value="remove"/><input type="hidden" name="index" value={i}/><button className="ap-danger" disabled={rp}>Remove</button></form></li>)}</ul>:<p className="ap-muted">No documents uploaded yet.</p>}<Msg r={rr}/></div>;
+}
+
+export function OfferingStatus({id,status}:{id:string;status:string}){
+ const router=useRouter();const [v,setV]=useState(status);const [msg,setMsg]=useState('');const [p,start]=useTransition();
+ return <span><select aria-label="Change status" value={v} disabled={p} onChange={e=>{const n=e.target.value;setV(n);start(async()=>{const r=await setOfferingStatusAction(id,n);setMsg(r.message??'');if(r.ok)router.refresh();});}}>{['draft','published','closed','completed','cancelled'].map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}</select> {msg&&<span className="ap-muted">{msg}</span>}</span>;
 }
 
 export function CohortDetail({cohort,cats,stages}:{cohort:CohortRow;cats:CohortCategory[];stages:CohortStage[]}){
