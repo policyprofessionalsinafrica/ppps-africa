@@ -26,4 +26,9 @@ export function authConnectionCategory(error:unknown):'timeout'|'dns'|'tls'|'net
 export const ACCESS_COOKIE='ppps_access';
 export const REFRESH_COOKIE='ppps_remember';
 export const REMEMBER_SECONDS=30*24*60*60;
+// Admins renew while active: refresh cookie lives 30 min between renewals, and the whole session ends 12 h after sign-in.
+export const ADMIN_REFRESH_COOKIE='ppps_admin_rt';
+export const ADMIN_SINCE_COOKIE='ppps_admin_since';
+export const ADMIN_IDLE_SECONDS=30*60;
+export const ADMIN_MAX_SECONDS=12*60*60;
 export const sessionCookie={httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict' as const,path:'/'};
