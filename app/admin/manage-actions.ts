@@ -184,10 +184,21 @@ export async function reviewerAction(_s:SaveResult|null,f:FormData):Promise<Save
 export async function roundAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  const op=text(f,'op',10),id=text(f,'id',40);
- if(op==='outcome'){const to=text(f,'to',10);if(!uuid.test(id)||!['advance','revise','reject'].includes(to))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_review_rounds','PATCH','id=eq.'+id,{outcome:to,notes:text(f,'notes',2000)||null}),'Outcome recorded.');}
- const slug=text(f,'slug',80),title=text(f,'title',250),rev=text(f,'reviewer',40);
- if(!/^[a-z0-9-]+$/.test(slug)||!title||rev&&!uuid.test(rev))return {ok:false,message:'Choose a submission.'};
- return done(await adminWrite(session,'ppps_review_rounds','POST','',{submission_slug:slug,submission_title:title,reviewer_id:rev||null}),'Review round opened.');
+ const statusFor:Record<string,string>={advance:'advanced',revise:'revision',reject:'rejected'};
+ if(op==='outcome'){const to=text(f,'to',10);if(!uuid.test(id)||!['advance','revise','reject'].includes(to))return {ok:false,message:'Invalid request.'};
+  const w=await adminWrite(session,'ppps_review_rounds','PATCH','id=eq.'+id,{outcome:to,notes:text(f,'notes',2000)||null});if(!w.ok)return done(w,'');
+  const rr=(await adminRead(session,'ppps_review_rounds','select=submission_id&id=eq.'+id)) as unknown as {submission_id:string|null}[]|null;const sid=rr?.[0]?.submission_id;
+  if(sid)await adminWrite(session,'ppps_conference_submissions','PATCH','id=eq.'+sid,{status:statusFor[to]});
+  return done(w,'Outcome recorded.');}
+ if(op==='assign'){const rev=text(f,'reviewer',40);if(!uuid.test(id)||(rev&&!uuid.test(rev)))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_review_rounds','PATCH','id=eq.'+id,{reviewer_id:rev||null}),rev?'Reviewer assigned.':'Reviewer removed.');}
+ // open a round
+ const sid=text(f,'submission',40),stage=text(f,'stage',120),rev=text(f,'reviewer',40);
+ if(!uuid.test(sid)||rev&&!uuid.test(rev))return {ok:false,message:'Choose a submission.'};
+ const sub=(await adminRead(session,'ppps_conference_submissions','select=title,status&id=eq.'+sid)) as unknown as {title:string;status:string}[]|null;if(!sub?.[0])return {ok:false,message:'Submission not found.'};
+ const prev=(await adminRead(session,'ppps_review_rounds','select=round_no&submission_id=eq.'+sid+'&order=round_no.desc&limit=1')) as unknown as {round_no:number}[]|null;
+ const w=await adminWrite(session,'ppps_review_rounds','POST','',{submission_slug:sid,submission_title:sub[0].title,submission_id:sid,stage_name:stage||null,round_no:(prev?.[0]?.round_no??0)+1,reviewer_id:rev||null});
+ if(w.ok&&['submitted','revision'].includes(sub[0].status))await adminWrite(session,'ppps_conference_submissions','PATCH','id=eq.'+sid,{status:'in_review'});
+ return done(w,'Review round opened.');
 }
 export async function teamAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
