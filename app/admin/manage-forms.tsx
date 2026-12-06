@@ -2,7 +2,7 @@
 import {useActionState,useEffect,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import Link from 'next/link';
-import {saveEventAction,setEventStatusAction,updateProgrammeAction,programmeDocAction,updateOfferingAction,setOfferingStatusAction,categoryAction,cohortDetailAction,reviewerAction,roundAction,teamAction,contentAction,galleryAction,orderAction,cohortAction,bookingAction,conferenceConfigAction,trainingAction,refundAction,nominationAction,createProgrammeAction,createOfferingAction,agencyAction,promoAction,type SaveResult} from './manage-actions';
+import {saveEventAction,setEventStatusAction,updateProgrammeAction,programmeDocAction,updateOfferingAction,setOfferingStatusAction,offeringEventAction,categoryAction,cohortDetailAction,reviewerAction,roundAction,teamAction,contentAction,galleryAction,orderAction,cohortAction,bookingAction,conferenceConfigAction,trainingAction,refundAction,nominationAction,createProgrammeAction,createOfferingAction,agencyAction,promoAction,type SaveResult} from './manage-actions';
 import type {CohortCategory,CohortStage,ReviewerRow,RoundRow,TeamRow,ContentRow,GalleryRow,OrderRow,CohortRow,BookingRow,ConferenceConfig,TrainingResource,RefundRow,NominationRow,EventRecord,ProgrammeRecord,OfferingRecord,Category,Agency,PromoCode} from '../server/restored-types';
 
 
@@ -268,4 +268,10 @@ export function CohortDetail({cohort,cats,stages}:{cohort:CohortRow;cats:CohortC
    <form action={as_} className="ppsk-form"><input type="hidden" name="op" value="openstage"/><label>{lbl('Stage name')}<input name="name" value={stage} onChange={e=>setStage(e.target.value)} placeholder="Stage name, e.g. Screening" required/></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={ps}>Open Stage</button></div><Msg r={rs}/></form>
    {stages.length?<ul className="ppsk-rows">{stages.map(g=><li key={g.id}><span>{g.name} — {g.status.toUpperCase()}</span>{g.status==='open'&&<button type="button" className="ap-secondary" disabled={busy} onClick={()=>run('closestage',g.id)}>Close stage</button>}</li>)}</ul>:null}
    <div className="ap-empty" role="status"><p>No innovations in this cohort yet. They will appear here once innovators submit.</p></div></section></div>;
+}
+
+export function OfferingEventLink({id,linked,eventId,events}:{id:string;linked:string|null;eventId:string|null;events:{source_id:string;title:string}[]}){
+ const router=useRouter();const [p,start]=useTransition();const [msg,setMsg]=useState('');const [pick,setPick]=useState(false);const [sel,setSel]=useState('');
+ const run=(op:'create'|'link'|'unlink',ev?:string)=>start(async()=>{const r=await offeringEventAction(id,op,ev);setMsg(r.message??'');if(r.ok){setPick(false);router.refresh();}});
+ return <div>{linked?<p>{eventId?<Link href={'/admin/events/'+eventId}>{linked}</Link>:linked} <button type="button" className="ap-secondary" disabled={p} onClick={()=>run('unlink')}>Unlink</button></p>:<><p>No event linked. Create a new one or link an existing event.</p><div className="ppsk-form-actions"><button type="button" className="ap-primary" disabled={p} onClick={()=>run('create')}>Create New Event</button><button type="button" className="ap-secondary" disabled={p} onClick={()=>setPick(!pick)}>Link Existing Event</button></div>{pick&&<div className="ppsk-form"><select aria-label="Event" value={sel} onChange={e=>setSel(e.target.value)}><option value="">Select an event…</option>{events.map(e=><option key={e.source_id} value={e.source_id}>{e.title}</option>)}</select><button type="button" className="ap-primary" disabled={p||!sel} onClick={()=>run('link',sel)}>Link</button></div>}</>}{msg&&<p role="status" className="ap-muted">{msg}</p>}</div>;
 }
