@@ -62,11 +62,11 @@ export async function upcomingSessions(){
 }
 
 export type EventTicket={id:string;name:string;price_label:string|null;capacity:number|null;perks:string|null;price_kes:number|string|null;price_usd:number|string|null;position:number};
-export type PublicEvent={source_id:string;title:string;status:string;starts_at:string|null;ends_at:string|null;venue:string|null;description:string|null;capacity:number|null;paid:boolean|null};
+export type PublicEvent={source_id:string;title:string;status:string;starts_at:string|null;ends_at:string|null;venue:string|null;description:string|null;capacity:number|null;paid:boolean|null;cover_image_url?:string|null};
 /** A published or closed event with its active ticket types, matched by catalogue slug (null when the database cannot be reached). */
 export async function eventBySlug(slug:string){
  if(!/^[a-z0-9-]{3,120}$/.test(slug))return null;
- const ev=await rest<PublicEvent>('ppps_events','select=source_id,title,status,starts_at,ends_at,venue,description,capacity,paid&slug=eq.'+encodeURIComponent('/'+slug)+'&limit=1');
+ const ev=await rest<PublicEvent>('ppps_events','select=source_id,title,status,starts_at,ends_at,venue,description,capacity,paid,cover_image_url&slug=eq.'+encodeURIComponent('/'+slug)+'&limit=1');
  if(!ev?.[0])return null;
  const tickets=await rest<EventTicket>('ppps_event_ticket_types','select=id,name,price_label,capacity,perks,price_kes,price_usd,position&event_id=eq.'+ev[0].source_id+'&order=position.asc');
  return {event:ev[0],tickets:tickets??[]};
@@ -77,4 +77,13 @@ export async function ticketById(id:string){
  if(!t?.[0])return null;
  const ev=await rest<{title:string;starts_at:string|null;venue:string|null}>('ppps_events','select=title,starts_at,venue&source_id=eq.'+t[0].event_id+'&limit=1');
  return ev?.[0]?{ticket:t[0],event:ev[0]}:null;
+}
+
+export type ListedEvent={slug:string;title:string;status:string;starts_at:string|null;ends_at:string|null;venue:string|null;capacity:number|null;paid:boolean|null;cover_image_url:string|null;past:boolean};
+/** Published and closed events for the public Events list (null when the database cannot be reached). Cancelled events are left out. */
+export async function listedEvents():Promise<ListedEvent[]|null>{
+ const rows=await rest<Omit<ListedEvent,'past'>>('ppps_events','select=slug,title,status,starts_at,ends_at,venue,capacity,paid,cover_image_url&status=in.(published,closed)&order=starts_at.asc&limit=200');
+ if(!rows)return null;
+ const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
+ return rows.filter(r=>r.slug&&r.starts_at).map(r=>({...r,slug:r.slug.replace(/^\//,''),past:(r.ends_at??r.starts_at!).slice(0,10)<today}));
 }
