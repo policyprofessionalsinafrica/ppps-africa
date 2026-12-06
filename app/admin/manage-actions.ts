@@ -225,3 +225,17 @@ export async function cohortDetailAction(_s:SaveResult|null,f:FormData):Promise<
  if(op==='closestage'){if(!uuid.test(id))return {ok:false,message:'Invalid stage.'};return done(await adminWrite(session,'ppps_cohort_stages','PATCH','id=eq.'+id+'&cohort_id=eq.'+cohort,{status:'closed'}),'Stage closed.');}
  return {ok:false,message:'Invalid request.'};
 }
+
+export async function offeringEventAction(id:string,op:'create'|'link'|'unlink',eventId?:string):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ if(!uuid.test(id))return {ok:false,message:'Invalid offering.'};
+ if(op==='unlink')return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{linked_event_id:null,linked_event:null}),'Event unlinked.');
+ if(op==='link'){if(!eventId||!uuid.test(eventId))return {ok:false,message:'Choose an event.'};
+  const ev=(await adminRead(session,'ppps_events','select=title&source_id=eq.'+eventId)) as unknown as {title:string}[]|null;if(!ev||!ev.length)return {ok:false,message:'Event not found.'};
+  return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{linked_event_id:eventId,linked_event:ev[0].title}),'Event linked.');}
+ const off=(await adminRead(session,'ppps_offerings','select=programme_title,starts_on,ends_on,venue,fee_kes&source_id=eq.'+id)) as unknown as {programme_title:string;starts_on:string;ends_on:string;venue:string|null;fee_kes:number|null}[]|null;
+ if(!off||!off.length)return {ok:false,message:'Offering not found.'};const o=off[0];const evId=randomUUID();
+ const made=await adminWrite(session,'ppps_events','POST','',{source_id:evId,title:o.programme_title,starts_at:o.starts_on+'T09:00',ends_at:o.ends_on+'T17:00',starts_on:o.starts_on,venue:o.venue??'',description:null,capacity:null,paid:(o.fee_kes??0)>0,status:'draft',slug:'/'+slugify(o.programme_title)+'-'+o.starts_on,list_order:0});
+ if(!made.ok)return done(made,'');
+ return done(await adminWrite(session,'ppps_offerings','PATCH','source_id=eq.'+id,{linked_event_id:evId,linked_event:o.programme_title}),'Draft event created and linked.');
+}
