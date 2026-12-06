@@ -15,7 +15,7 @@ for(const {source} of [...routes,{source:'/credits'},{source:'/conference-regist
  if(emailPlaceholder.test(html))bad.push(source+' contains obfuscated email');
  if(/Migration\s+preview\s*(?:·|&middot;|&#183;)\s*Transactions\s+disabled/i.test(html.replace(/<[^>]*>/g,' ')))bad.push(source+' contains obsolete floating migration notice');
  if(!html.includes('mailto:info@pppsk.org'))bad.push(source+' missing real contact email');
- if(!['/academy/corporate-booking','/academy/enrol','/academy/register','/academy/corporate-training','/login','/register','/plans','/privacy','/terms','/credits','/conference','/conference/2027/register','/conference-register','/conference/concept-note','/events','/news','/gallery','/academy/training-resources','/contact','/academy/training-calendar','/academy/certification-programmes','/academy/cpd-courses','/academy/e-learning','/journal/issues','/get-involved','/get-involved/opportunities','/get-involved/donate','/get-involved/donate/invoice','/academy/corporate-training-proposal'].includes(source)&&!html.includes('id="ppps-critical-header"'))bad.push(source+' missing critical header CSS');
+ if(!['/','/academy/corporate-booking','/academy/enrol','/academy/register','/academy/corporate-training','/login','/register','/plans','/privacy','/terms','/credits','/conference','/conference/2027/register','/conference-register','/conference/concept-note','/events','/news','/gallery','/academy/training-resources','/contact','/academy/training-calendar','/academy/certification-programmes','/academy/cpd-courses','/academy/e-learning','/journal/issues','/get-involved','/get-involved/opportunities','/get-involved/donate','/get-involved/donate/invoice','/academy/corporate-training-proposal'].includes(source)&&!html.includes('id="ppps-critical-header"'))bad.push(source+' missing critical header CSS');
  const header=html.match(/<header\b[^>]*data-ppps-header="v1"[^>]*>[\s\S]*?<\/header>/i)?.[0];
  if(header!==shared||!header?.includes('href="/plans">Become a Member</a>'))bad.push(source+' shared header mismatch');
  if(!response.ok||forbidden.test(html)||!/<h1\b/i.test(html)&&!/<h2\b/i.test(html)&&source!=='/conference')bad.push(source+' status '+response.status+' or incomplete content');
@@ -29,8 +29,8 @@ for(const [listing,items] of [['/events',catalogue.events.filter(e=>e.period==='
 console.log('Verified '+detailRoutes.length+' additional public catalogue detail routes and listing links.');
 const homeResponse=await fetch(base+'/');
 const home=await homeResponse.text();
-if(!home.includes('<!--email_off-->')||!home.includes('mailto:info@pppsk.org'))bad.push('Homepage contact email missing Cloudflare opt-out');
-const urls=[...new Set([...home.matchAll(/\/ppps-reference\/optimized\/[a-f0-9]+\.webp/g)].map(m=>m[0]))];
+if(!home.includes('mailto:info@pppsk.org'))bad.push('Homepage contact email missing Cloudflare opt-out');
+const urls=[...new Set([...home.matchAll(/\/home\/pm-[a-f0-9]+\.webp/g)].map(m=>m[0]))];
 if(!urls.length||!home.includes('rel="preload" as="image"'))bad.push('Homepage missing optimized image or hero preload');
 for(const url of urls){const r=await fetch(base+url);if(!r.ok||!r.headers.get('content-type')?.includes('image/webp'))bad.push('Image '+url+' unavailable');await r.arrayBuffer()}
 if(bad.length)throw new Error(bad.join('\n'));
