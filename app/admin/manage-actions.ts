@@ -214,3 +214,14 @@ export async function programmeDocAction(_s:SaveResult|null,f:FormData):Promise<
  docs.push({name,url:adminStorageOrigin(session)+'/storage/v1/object/public/ppps-training-resources/'+key});
  return done(await adminWrite(session,'ppps_programmes','PATCH','slug=eq.'+encodeURIComponent(slug),{documents:docs}),'Document uploaded.');
 }
+
+export async function cohortDetailAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
+ const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
+ const op=text(f,'op',12),cohort=text(f,'cohort',40),id=text(f,'id',40);if(!uuid.test(cohort))return {ok:false,message:'Invalid cohort.'};
+ if(op==='edit'){const name=text(f,'name',200),slots=Number(text(f,'slots',4)),status=text(f,'status',10);if(!name||!Number.isInteger(slots)||slots<0||!['active','closed'].includes(status))return {ok:false,message:'Check the name, judges per stage and status.'};return done(await adminWrite(session,'ppps_cohorts','PATCH','id=eq.'+cohort,{name,slots_per_stage:slots,status}),'Cohort saved.');}
+ if(op==='addcat'){const name=text(f,'name',200),slug=text(f,'slug',100)||slugify(name);if(!name||!/^[a-z0-9-]+$/.test(slug))return {ok:false,message:'Enter a name and a valid slug (lowercase letters, numbers, hyphens).'};return done(await adminWrite(session,'ppps_cohort_categories','POST','',{cohort_id:cohort,name,slug,position:99}),'Category added.');}
+ if(op==='delcat'){if(!uuid.test(id))return {ok:false,message:'Invalid category.'};return done(await adminWrite(session,'ppps_cohort_categories','DELETE','id=eq.'+id+'&cohort_id=eq.'+cohort),'Category deleted.');}
+ if(op==='openstage'){const name=text(f,'name',100);if(!name)return {ok:false,message:'Enter a stage name, e.g. Screening.'};return done(await adminWrite(session,'ppps_cohort_stages','POST','',{cohort_id:cohort,name}),'Stage opened.');}
+ if(op==='closestage'){if(!uuid.test(id))return {ok:false,message:'Invalid stage.'};return done(await adminWrite(session,'ppps_cohort_stages','PATCH','id=eq.'+id+'&cohort_id=eq.'+cohort,{status:'closed'}),'Stage closed.');}
+ return {ok:false,message:'Invalid request.'};
+}
