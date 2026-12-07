@@ -1,6 +1,6 @@
 import {ContactForm} from './contact-form';
 import './contact.css';
-export const metadata={title:'Contact',description:'Questions, partnership ideas or media requests — send the PPPSK Secretariat a message.'};
-export default function ContactPage(){return <main className="flex-grow"><section className="ppps-complete-page"><div className="ppps-page-hero"><div><h1>Get in touch</h1><p>Questions, partnership ideas, or media requests — send us a message and we'll respond within 2 business days.</p></div></div>
+export const metadata={title:'Contact',description:'Questions, partnership ideas or media requests, send the PPPSK Secretariat a message.'};
+export default function ContactPage(){return <main className="flex-grow"><section className="ppps-complete-page"><div className="ppps-page-hero"><div><h1>Get in touch</h1><p>Questions, partnership ideas, or media requests, send us a message and we'll respond within 2 business days.</p></div></div>
  <div className="ppps-page-body"><div className="ct-grid"><div className="ct-info"><h2>Contact details</h2><dl><dt>Email</dt><dd><a href="mailto:info@pppsk.org">info@pppsk.org</a></dd><dt>Phone</dt><dd><a href="tel:+254716390404">+254 716 390 404</a></dd><dt>Office</dt><dd>Nairobi, Kenya</dd><dt>Follow us</dt><dd><a href="https://www.facebook.com/profile.php?id=61593749492886" rel="noopener noreferrer" target="_blank">Facebook</a> · <a href="https://x.com/PPPSKenya" rel="noopener noreferrer" target="_blank">X</a> · <a href="https://www.instagram.com/ppps_kenya" rel="noopener noreferrer" target="_blank">Instagram</a></dd></dl></div>
  <div><ContactForm/></div></div></div></section></main>;}

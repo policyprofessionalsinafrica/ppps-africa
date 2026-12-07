@@ -73,7 +73,7 @@ export async function POST(req:Request){
   const t=typeof found==='string'?null:found;
   const v3=t?(isLayoutV3(t.preview_layout)?t.preview_layout:null):defaultLayout();
   const art=v3&&v3.background==='builtin'?null:await artwork(session,t!.artwork_key);if(!art&&!(v3&&v3.background==='builtin'))return reply({error:'Artwork unavailable'},404);
-  const title='Membership certificate — '+text.certificate;
+  const title='Membership certificate, '+text.certificate;
   // Verification QR for members on the official register (serial + unguessable code → public /verify page).
   let qr:{png:Buffer;serial:string}|null=null;
   const reg=await getRestoredRows<{verify_code:string;certificate_serial:string}>(session,'ppps_membership_register','select=verify_code,certificate_serial&member_id=eq.'+encodeURIComponent(m.source_record_id)+'&limit=1');

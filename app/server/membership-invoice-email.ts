@@ -34,7 +34,7 @@ export async function emailMemberInvoice(session:Session,invoice:string,name:str
   if(!row||!dispatch||row.owner_user_id!==session.user.id)return false;
   const pdf=Buffer.from(await renderInvoice(row,dispatch.payment_details)).toString('base64');
   const esc=(v:string)=>v.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c] as string));
-  const refRows=await getRestoredRows<{application_reference:string|null}>(session,'ppps_members','select=application_reference&owner_user_id=eq.'+encodeURIComponent(session.user.id)+'&limit=1');const reference=refRows?.[0]?.application_reference??'—';
+  const refRows=await getRestoredRows<{application_reference:string|null}>(session,'ppps_members','select=application_reference&owner_user_id=eq.'+encodeURIComponent(session.user.id)+'&limit=1');const reference=refRows?.[0]?.application_reference??'-';
   const amount='KSh '+new Intl.NumberFormat('en-KE',{maximumFractionDigits:0}).format(row.amount_minor/100);
   const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({
    from:sender,to:[row.billed_to_email],reply_to:'info@pppsk.org',subject:'PPPSK Membership Application Received – Invoice Generated',

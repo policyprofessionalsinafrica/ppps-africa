@@ -8,7 +8,7 @@ async function lookup(code:string):Promise<Result|null>{
  const {url,key}=authConfig();
  try{const r=await fetch(url+'/rest/v1/rpc/ppps_verify_membership',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({p_code:code}),cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)return null;return await r.json();}catch{return null;}
 }
-const day=(d?:string|null)=>d?new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'—';
+const day=(d?:string|null)=>d?new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'-';
 export default async function Verify({params}:{params:Promise<{code:string}>}){
  await headers();const {code}=await params;const r=await lookup(code);
  return <main style={{maxWidth:560,margin:'4rem auto',padding:'0 1rem',fontFamily:'system-ui,sans-serif'}}>

@@ -36,7 +36,7 @@ export function CertificateIssueForm({member}:{member:SelectedMember}){
   catch(e){setMessage(e instanceof Error?e.message:'Release failed');}finally{setBusy(null);}
  }
  const field=(k:keyof Fields,label:string,max:number,hint:string,placeholder='')=><label>{label}<input value={fields[k]} maxLength={max} placeholder={placeholder} onChange={e=>set(k,e.target.value)} required/><small>{hint}</small></label>;
- return <section className="ap-cert-editor ap-cert-issue"><h3>Certificate details — {member.full_name}</h3><p className="ap-muted">{member.membership_tier} · uses the {member.membership_tier} certificate design. Edit the text below; the preview updates automatically.</p>
+ return <section className="ap-cert-editor ap-cert-issue"><h3>Certificate details, {member.full_name}</h3><p className="ap-muted">{member.membership_tier} · uses the {member.membership_tier} certificate design. Edit the text below; the preview updates automatically.</p>
   <div className="ap-cert-issue-grid"><div className="ap-cert-issue-fields">
    {field('recipient','Name on certificate',120,'Include titles such as Dr. or Prof. if wanted. Lowercase letters print as small capitals.')}
    {field('membership','Membership ID',60,'Defaults to the member’s membership number.')}
@@ -47,6 +47,6 @@ export function CertificateIssueForm({member}:{member:SelectedMember}){
    {message&&<p className="ap-cert-message" role="status">{message}</p>}
    <p><Link href={'/admin/members/'+member.source_record_id}>Open member profile</Link></p>
   </div>
-  <div className="ap-cert-issue-preview">{previewUrl?<iframe title="Certificate preview" src={previewUrl+'#toolbar=0&view=FitH'}/>:<p className="ap-muted">{busy==='preview'?'Rendering preview…':'Preview unavailable.'}</p>}<small>Preview carries a “PREVIEW — NOT ISSUED” watermark. The issued PDF does not.</small></div></div>
+  <div className="ap-cert-issue-preview">{previewUrl?<iframe title="Certificate preview" src={previewUrl+'#toolbar=0&view=FitH'}/>:<p className="ap-muted">{busy==='preview'?'Rendering preview…':'Preview unavailable.'}</p>}<small>Preview carries a “PREVIEW, NOT ISSUED” watermark. The issued PDF does not.</small></div></div>
  </section>;
 }
