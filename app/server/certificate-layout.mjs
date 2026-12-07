@@ -20,7 +20,7 @@ export const TOKEN_IDS=Object.keys(TOKENS);
 export const ELEMENT_IDS=['org','membership','certify','recipient','desc','mid','sg','chair','chairSub','certno','year','issued','expiry'];
 export const ELEMENT_INFO={
  org:{label:'Society name'},membership:{label:'MEMBERSHIP heading'},certify:{label:'“This is to certify that”'},recipient:{label:'Recipient name'},
- desc:{label:'Description'},mid:{label:'Membership ID line'},sg:{label:'Secretary General'},chair:{label:'Chairman'},chairSub:{label:'Chairman — committee'},
+ desc:{label:'Description'},mid:{label:'Membership ID line'},sg:{label:'Secretary General'},chair:{label:'Chairman'},chairSub:{label:'Chairman, committee'},
  certno:{label:'Cert No. line'},year:{label:'Issue year'},issued:{label:'Issue date'},expiry:{label:'Expiry date'},
 };
 const ALIGNS=['left','center','right'];

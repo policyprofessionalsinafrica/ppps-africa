@@ -299,9 +299,9 @@ export async function gateCheckAction(eventId:string,code:string):Promise<{ok:bo
  const n=Number(c.replace(/^.*[^0-9]/,''));if(!Number.isInteger(n))return {ok:false,message:'Not a valid ticket code.'};
  const reg=(await adminRead(session,'ppps_event_registration_snapshot','select=attendee,ticket,status,event_title&source_row=eq.'+n)) as unknown as {attendee:string;ticket:string;status:string;event_title:string}[]|null;
  const r=reg?.[0];if(!r||r.event_title!==ev[0].title)return {ok:false,message:'Ticket not found for this event.'};
- if(r.status!=='confirmed')return {ok:false,message:r.attendee+' — ticket is '+r.status+', not valid for entry.'};
+ if(r.status!=='confirmed')return {ok:false,message:r.attendee+', ticket is '+r.status+', not valid for entry.'};
  const w=await adminWrite(session,'ppps_gate_scans','POST','',{event_id:eventId,code:String(n)});
- if(!w.ok)return {ok:false,message:r.attendee+' — already scanned.'};
+ if(!w.ok)return {ok:false,message:r.attendee+', already scanned.'};
  const cnt=(await adminRead(session,'ppps_gate_scans','select=id&event_id=eq.'+eventId)) as unknown as unknown[]|null;
  return {ok:true,message:'Admitted: '+r.attendee+' ('+r.ticket+')',scanned:cnt?.length};
 }

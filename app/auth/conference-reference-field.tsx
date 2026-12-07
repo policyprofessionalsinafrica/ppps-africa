@@ -7,5 +7,5 @@ export function ConferenceReferenceField({initialValue=''}:{initialValue?:string
 }
 export function ConferenceReferenceDisplay({value}:{value?:string|null}){
  const [shown,setShown]=useState(false);
- return value?<span>{shown?value:'••••••••'} <button type="button" className="ap-secondary" onClick={()=>setShown(v=>!v)} aria-label={shown?'Hide conference reference':'Show conference reference'} aria-pressed={shown}><i className={'bi '+(shown?'bi-eye-slash':'bi-eye')} aria-hidden="true"/></button> <small>Self-reported; not verified attendance.</small></span>:<span>—</span>;
+ return value?<span>{shown?value:'••••••••'} <button type="button" className="ap-secondary" onClick={()=>setShown(v=>!v)} aria-label={shown?'Hide conference reference':'Show conference reference'} aria-pressed={shown}><i className={'bi '+(shown?'bi-eye-slash':'bi-eye')} aria-hidden="true"/></button> <small>Self-reported; not verified attendance.</small></span>:<span>-</span>;
 }

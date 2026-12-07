@@ -11,6 +11,7 @@ import {preservePublicEmail} from './public-email.mjs';
 import {removeMigrationNotice} from './remove-migration-notice.mjs';
 import {liveAcademy} from './live-academy.mjs';
 import {governancePhoto} from './governance-photo.mjs';
+import {noEmDash} from './no-em-dash.mjs';
 import {swapPartner} from './swap-partner.mjs';
 
 const archive = path.resolve('ppps-reference.tar.gz');
@@ -79,7 +80,7 @@ for (const [rel,buffer] of entries) {
     const local=completePage(buffer.toString('utf8'),route,shell).replace(/\b(href|src|action|poster)\s*=\s*(["'])(?:https?:)?\/\/(?:www\.)?pppsk\.org(?=\/|[?#]|["'])([^"']*)\2/gi,(_all,attr,quote,rest)=>{let url=rest||'/';if(url==='/.')url='/';if(url.startsWith('/.#'))url='/'+url.slice(2);if(url.startsWith('#')||url.startsWith('?'))url='/'+url;return attr+'='+quote+url+quote;});
     const withAccountLinks=replaceSharedHeader(local,sharedHeader);
     const result=replaceReferenceIcons(withAccountLinks);
-    const finished=governancePhoto(swapPartner(liveAcademy(removeMigrationNotice(preservePublicEmail(addPublicCatalogue(updateReferenceFooter(result.html,route),route))),route)));
+    const finished=noEmDash(governancePhoto(swapPartner(liveAcademy(removeMigrationNotice(preservePublicEmail(addPublicCatalogue(updateReferenceFooter(result.html,route),route))),route))));
     if(/Still\s+under\s*(?:<[^>]+>\s*)*construction|It remains pending migration\./i.test(finished))throw new Error('Construction notice remains at '+route);
     if(!/<\/head>/i.test(finished))throw new Error('Missing document head at '+route);
     const styled=finished.replace(/<\/head>/i,'<style id="ppps-critical-header">'+headerCss+'</style><style id="ppps-responsive-overrides">'+responsiveCss+'</style></head>');

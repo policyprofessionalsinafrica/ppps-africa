@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {label,type MemberRecord} from '../server/restored-types';
 
 type Status='sending'|'sent'|'no_account'|'rate_limited'|'failed'|'not_found'|'no_email';
-const statusText:Record<Status,string>={sending:'Sending…',sent:'Email sent',no_account:'No login account',rate_limited:'Rate limited — try later',failed:'Failed',not_found:'Member not found',no_email:'No valid email'};
+const statusText:Record<Status,string>={sending:'Sending…',sent:'Email sent',no_account:'No login account',rate_limited:'Rate limited, try later',failed:'Failed',not_found:'Member not found',no_email:'No valid email'};
 const PAGE=50;
 const validEmail=(s:string|null|undefined)=>Boolean(s&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim()));
 
@@ -70,13 +70,13 @@ export function PasswordResetWorkspace({authenticated,members}:{authenticated:bo
   <div className="apr-table-wrap"><table className="apr-table"><thead><tr><th><input type="checkbox" aria-label="Select all on this page" checked={allVisible} disabled={busy} onChange={toggleVisible}/></th><th>Member</th><th>Email</th><th>Tier</th><th>Login</th><th>Status</th><th/></tr></thead>
    <tbody>{visible.length===0?<tr><td colSpan={7} className="apr-empty">No members match.</td></tr>:visible.map(m=>{const id=m.source_record_id,ok=sendable(m),st=status[id];return <tr key={id} className={selected.has(id)?'apr-selected':''}>
     <td><input type="checkbox" aria-label={'Select '+m.full_name} checked={selected.has(id)} disabled={!ok||busy} onChange={()=>toggle(id)}/></td>
-    <td><Link href={'/admin/members/'+id}>{m.full_name}</Link><small>{m.membership_number??'—'}{m.archived_at?' · archived':''}</small></td>
+    <td><Link href={'/admin/members/'+id}>{m.full_name}</Link><small>{m.membership_number??'-'}{m.archived_at?' · archived':''}</small></td>
     <td>{ok?m.email:<span className="apr-muted">{m.email||'No email'}</span>}</td>
-    <td>{m.membership_tier??'—'}<small>{label(m.legacy_status)}</small></td>
+    <td>{m.membership_tier??'-'}<small>{label(m.legacy_status)}</small></td>
     <td>{m.owner_user_id?<span className="apr-chip apr-sent">Linked</span>:<span className="apr-chip apr-muted-chip">Not linked</span>}</td>
-    <td>{st?<span className={'apr-chip apr-'+st}>{statusText[st]}</span>:<span className="apr-muted">—</span>}</td>
+    <td>{st?<span className={'apr-chip apr-'+st}>{statusText[st]}</span>:<span className="apr-muted">-</span>}</td>
     <td><button type="button" className="ap-secondary" disabled={!ok||busy} onClick={()=>void send([id])}>Send</button></td></tr>;})}</tbody></table></div>
   {pages>1&&<div className="apr-pager"><button type="button" className="ap-secondary" disabled={current<=1} onClick={()=>setPage(current-1)}>‹ Previous</button><span>Page {current} of {pages}</span><button type="button" className="ap-secondary" disabled={current>=pages} onClick={()=>setPage(current+1)}>Next ›</button></div>}
-  <p className="ap-muted">“No login account” means the email has never been registered on the website; ask that member to register or invite them first. Members who did not request a reset can ignore the email — their password does not change unless they use the link.</p>
+  <p className="ap-muted">“No login account” means the email has never been registered on the website; ask that member to register or invite them first. Members who did not request a reset can ignore the email, their password does not change unless they use the link.</p>
  </section>;
 }

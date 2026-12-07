@@ -9,7 +9,7 @@ const INK=rgb(0.067,0.067,0.067);
 // Cinzel (latin subset) renders lowercase as small capitals, matching the approved certificate.
 // Characters it cannot draw are transliterated (é → e) or dropped, and reported back.
 export function fitToFont(value,hasGlyph){
- const cleaned=String(value).replace(/[‘’ʼ]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/\s+/g,' ').trim();
+ const cleaned=String(value).replace(/[‘’ʼ]/g,"'").replace(/[“”]/g,'"').replace(/[–]/g,'-').replace(/\s+/g,' ').trim();
  let out='';
  for(const ch of cleaned){
   if(hasGlyph(ch.codePointAt(0))){out+=ch;continue;}
@@ -29,7 +29,7 @@ function hexColor(c){const n=parseInt(String(c).slice(1),16);return Number.isFin
  * @param {Uint8Array|ArrayBuffer} artwork template PDF bytes
  * @param {object[]} layout v2 fields (px in the 5796 × 8197 frame, with font/size/colour/align) or legacy % markers
  * @param {Partial<Record<string,string>>} values text per field id
- * @param {{preview?:boolean,title?:string}} options preview adds a "PREVIEW — NOT ISSUED" watermark
+ * @param {{preview?:boolean,title?:string}} options preview adds a "PREVIEW, NOT ISSUED" watermark
  */
 export async function stampCertificate(artwork,layout,values,{preview=false,title='Membership certificate'}={}){
  const fields=layout.every(f=>'font' in f)?layout:fromLegacy(layout);
@@ -64,7 +64,7 @@ export async function stampCertificate(artwork,layout,values,{preview=false,titl
  }
  if(preview){
   const mf=(await font('cinzel700')).pdf;
-  const mark='PREVIEW — NOT ISSUED';const size=width*0.075,w=mf.widthOfTextAtSize(mark,size);
+  const mark='PREVIEW, NOT ISSUED';const size=width*0.075,w=mf.widthOfTextAtSize(mark,size);
   const angle=-30*Math.PI/180;
   page.drawText(mark,{x:width/2-Math.cos(angle)*w/2,y:height/2-Math.sin(angle)*w/2,size,font:mf,color:rgb(0.65,0.17,0.17),opacity:0.28,rotate:degrees(-30)});
  }
