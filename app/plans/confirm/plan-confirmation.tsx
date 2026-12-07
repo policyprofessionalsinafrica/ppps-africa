@@ -22,7 +22,7 @@ export function PlanConfirmation({plan,signedIn,hasMember,selectable,initialInvo
   }catch{setMessage('Invoice generation could not be confirmed. Check My Account before retrying.');}finally{lock.current=false;setBusy(false);}
  }
  return <article className="mp-confirm-card" aria-labelledby="mp-confirm-heading"><header className="mp-confirm-head"><p>MEMBERSHIP</p><h1 id="mp-confirm-heading">{invoice?'Thank you for registering!':'Complete your membership'}</h1></header><div className="mp-confirm-body">
- <p className="mp-confirm-step">STEP {invoice?2:1} OF 2 — {invoice?'MEMBERSHIP INVOICE':'CONFIRM SELECTION'}</p>
+ <p className="mp-confirm-step">STEP {invoice?2:1} OF 2, {invoice?'MEMBERSHIP INVOICE':'CONFIRM SELECTION'}</p>
  <div className="mp-confirm-selection"><div><p>YOUR SELECTION</p><h2>{plan.title}</h2><em>{plan.description}</em></div><strong>KSh {amount}</strong></div>
  {invoice&&!block?<div className="mp-confirm-approved" role="status"><span aria-hidden="true"><TablerIcon name="check" size={28}/></span><h2>Thank you for registering for membership</h2><p>Your selected membership type is <strong>{plan.title}</strong>.</p><p>Invoice: <strong>{invoice.invoice}</strong></p><p>{invoice.paid?'Payment has been recorded.':'Your invoice is ready to download.'}</p>{!invoice.paid&&methodPicker}<a className="mp-confirm-button" href={'/api/invoices/'+encodeURIComponent(invoice.invoice)+'/pdf?download=1'}>DOWNLOAD INVOICE <i className="bi bi-download" aria-hidden="true"/></a><p style={{marginTop:12}}><Link className="mp-confirm-back" href="/account#invoices">Go to My Account</Link></p><p>Membership activation remains subject to review and payment reconciliation.</p></div>:<>
  {methodPicker}

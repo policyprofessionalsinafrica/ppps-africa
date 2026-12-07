@@ -11,7 +11,7 @@ export function CorporateBooking({sessions}:{sessions:BookableSession[]}){
  const unit=currency==='KES'?s.kes:s.usd;const discount=seats>=10?0.15:seats>=5?0.1:0;
  const total=unit==null?null:Math.round(unit*seats*(1-discount));
  const fmt=(n:number)=>(currency==='KES'?'Ksh ':'US$')+n.toLocaleString('en-US');
- async function verify(){setBusy(true);const r=await checkPromo(promo);setBusy(false);setPromoNote(r.valid?{ok:true,text:'Code applied — referred by '+r.by}:{ok:false,text:'That code is not valid or has expired.'});}
+ async function verify(){setBusy(true);const r=await checkPromo(promo);setBusy(false);setPromoNote(r.valid?{ok:true,text:'Code applied, referred by '+r.by}:{ok:false,text:'That code is not valid or has expired.'});}
  const href='/academy/corporate-booking?offering='+sid+'&seats='+seats+'&currency='+currency+(promo.trim()&&promoNote?.ok?'&promo='+encodeURIComponent(promo.trim()):'');
  return <aside className="pd-book" aria-label="Corporate booking"><p className="pd-eyebrow">PPPSK Academy</p><h2>Corporate booking</h2><p>Book multiple seats for your team, department or organisation. One invoice, flexible payment options.</p>
   <ul><li>Single invoice for all seats</li><li>Pay via M-Pesa, card or bank transfer</li><li>Name delegates after payment</li><li>Certificates emailed to each delegate</li></ul>

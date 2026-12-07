@@ -23,9 +23,9 @@ export default async function Page({searchParams}:Props){
  if(enrolment||one(q.step)==='2'){
   const dispatch=enrolment?.invoice_number?await getInvoiceDispatch(session,enrolment.invoice_number):null;const d=dispatch?.payment_details;
   return <main className="flex-grow en-wrap"><div className="en-card"><header><p>PPPSK Academy</p><h1>{enrolment?.status==='paid'?'Enrolment confirmed':'Complete your enrolment'}</h1></header><div className="en-body">
-   <p className="en-step">Step 2 of 2 — {enrolment?.status==='paid'?'Paid':'Pay your invoice'}</p>
+   <p className="en-step">Step 2 of 2, {enrolment?.status==='paid'?'Paid':'Pay your invoice'}</p>
    {enrolment?<><div className="en-sum"><p className="en-label">Your enrolment</p><h2>{enrolment.programme_title}</h2><p className="en-row"><span>{enrolment.invoice_number?'Invoice '+enrolment.invoice_number:'Quoted in US dollars'}</span><b className="en-fee">{money(enrolment.amount_minor,enrolment.currency)}</b></p></div>
-   {enrolment.status==='paid'?<p className="en-ok" role="status">Payment received. You are enrolled — we will email joining details before the session.</p>
+   {enrolment.status==='paid'?<p className="en-ok" role="status">Payment received. You are enrolled, we will email joining details before the session.</p>
    :enrolment.invoice_number?<><p className="en-ok" role="status">Your enrolment is reserved. Pay the invoice below; once the Secretariat confirms payment your seat is confirmed and the invoice shows as paid in your account.</p>
     {d&&d.paybill?<dl className="en-pay"><div><dt>M-Pesa Paybill</dt><dd>{d.paybill} · Account {d.paybillAccount}</dd></div><div><dt>Bank transfer</dt><dd>{d.bankName} · {d.bank}, {d.branch} · A/C {d.bankAccount}</dd></div><div><dt>Reference</dt><dd>{enrolment.invoice_number}</dd></div></dl>:<p className="en-note">Payment details will be emailed with your invoice. You can also find it in your account.</p>}
     <a className="en-btn" href={'/api/invoices/'+encodeURIComponent(enrolment.invoice_number)+'/pdf'}>Download invoice (PDF)</a></>
@@ -35,7 +35,7 @@ export default async function Page({searchParams}:Props){
  }
  const fee=currency==='USD'?o!.fee_usd:o!.fee_kes,other=currency==='USD'?'KES':'USD';
  return <main className="flex-grow en-wrap"><div className="en-card"><header><p>PPPSK Academy</p><h1>Complete your enrolment</h1></header><div className="en-body">
-  <p className="en-step">Step 1 of 2 — Confirm &amp; pay</p>
+  <p className="en-step">Step 1 of 2, Confirm &amp; pay</p>
   <div className="en-sum"><p className="en-label">Your enrolment</p><h2>{o!.programme_title}</h2><p>{dateRange(o!.starts_on,o!.ends_on)}</p><p><em>{o!.venue}</em></p><p className="en-row"><span className="en-label">Fee</span><b className="en-fee">{fee!=null?money(fee*100,currency):'Contact us'}</b></p></div>
   {one(q.error)&&<p className="en-err" role="alert">{errors[one(q.error)]??errors.unavailable}</p>}
   <p className="en-label">Payment currency</p>

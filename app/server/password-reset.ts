@@ -29,13 +29,13 @@ async function recoveryHash(key:string,email:string):Promise<string|'no_account'
 
 function message(name:string,link:string){
  const greeting=name?'Dear '+name+',':'Hello,';
- const text=greeting+'\n\nThe PPPSK Secretariat has sent you a secure link to set a new password for your member account:\n\n'+link+'\n\nOpen the link, choose a new password and you will be signed in to your account. The link can be used once and expires after a short time; if it has expired, request a new one at '+siteOrigin()+'/login/recover.\n\nIf you were not expecting this email, you can ignore it — your current password stays the same. Do not forward or share this link.\n\nPublic Policy Professionals Society of Kenya';
+ const text=greeting+'\n\nThe PPPSK Secretariat has sent you a secure link to set a new password for your member account:\n\n'+link+'\n\nOpen the link, choose a new password and you will be signed in to your account. The link can be used once and expires after a short time; if it has expired, request a new one at '+siteOrigin()+'/login/recover.\n\nIf you were not expecting this email, you can ignore it, your current password stays the same. Do not forward or share this link.\n\nPublic Policy Professionals Society of Kenya';
  const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
  const html='<div style="font-family:Arial,Helvetica,sans-serif;color:#1f2a1e;font-size:15px;line-height:1.55;max-width:560px">'
   +'<p>'+esc(greeting)+'</p><p>The PPPSK Secretariat has sent you a secure link to set a new password for your member account.</p>'
   +'<p style="margin:26px 0"><a href="'+esc(link)+'" style="background:#24543c;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:6px;font-weight:bold;display:inline-block">Set a new password</a></p>'
   +'<p style="font-size:13px;color:#55635a">If the button does not work, copy this link into your browser:<br><span style="word-break:break-all">'+esc(link)+'</span></p>'
-  +'<p style="font-size:13px;color:#55635a">The link can be used once and expires after a short time. If it has expired, request a new one at '+esc(siteOrigin())+'/login/recover. If you were not expecting this email, ignore it — your current password stays the same. Do not forward or share this link.</p>'
+  +'<p style="font-size:13px;color:#55635a">The link can be used once and expires after a short time. If it has expired, request a new one at '+esc(siteOrigin())+'/login/recover. If you were not expecting this email, ignore it, your current password stays the same. Do not forward or share this link.</p>'
   +'<p>Public Policy Professionals Society of Kenya</p></div>';
  return {text,html};
 }
@@ -52,7 +52,7 @@ export async function sendAdminPasswordReset(session:Session,email:string,name:s
   const link=siteOrigin()+'/login/recover#recovery='+encodeURIComponent(hash);
   const {text,html}=message(name.trim().slice(0,120),link);
   for(let attempt=0;attempt<3;attempt++){
-   const send=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+mail.apiKey,'Content-Type':'application/json','Idempotency-Key':'ppps-admin-reset-'+randomUUID()},body:JSON.stringify({from:mail.from,to:[email],subject:'Set a new password — PPPSK',text,html}),signal:AbortSignal.timeout(8000)});
+   const send=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+mail.apiKey,'Content-Type':'application/json','Idempotency-Key':'ppps-admin-reset-'+randomUUID()},body:JSON.stringify({from:mail.from,to:[email],subject:'Set a new password, PPPSK',text,html}),signal:AbortSignal.timeout(8000)});
    if(send.ok)return 'sent';
    if(send.status!==429)return 'failed';
    await new Promise(r=>setTimeout(r,1100*(attempt+1)));

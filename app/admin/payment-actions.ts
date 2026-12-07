@@ -21,7 +21,7 @@ export async function markInvoicesPaidAction(invoices:string[],method:string,ref
  if(!res)return {ok:false,message:'Not marked paid. Only draft or issued invoices can be marked paid; nothing was changed.'};
  const day=(d:string)=>new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
  let message=res.receipts.length+' invoice(s) marked paid. Receipts: '+res.receipts.join(', ')+'.';
- if(res.activated.length)message+=' Membership activated: '+res.activated.map(a=>a.member+' — '+a.tier+', active until '+day(a.expires_on)).join('; ')+'.';
+ if(res.activated.length)message+=' Membership activated: '+res.activated.map(a=>a.member+', '+a.tier+', active until '+day(a.expires_on)).join('; ')+'.';
  if(res.not_activated.length)message+=' Paid but not activated: '+res.not_activated.map(a=>a.invoice+' ('+a.reason+')').join('; ')+'.';
  if(res.verification.length){message+=' Moved to the verification queue: '+res.verification.map(v=>v.member).join(', ')+'.';const sent=await Promise.all(res.verification.map(v=>emailPaymentAcknowledged(v.email,v.member)));if(sent.some(x=>!x))message+=' (Some acknowledgement emails could not be sent.)';}
  revalidatePath('/admin','layout');return {ok:true,message};

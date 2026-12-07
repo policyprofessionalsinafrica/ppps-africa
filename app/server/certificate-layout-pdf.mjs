@@ -108,7 +108,7 @@ export async function renderLayoutCertificate(artwork,layout,values,{preview=fal
   page.drawText(label,{x:x+size/2-cw/2,y:y-8,size:cs,font:cf,color:rgb(0.2,0.2,0.2)});
  }
  if(preview){
-  const mf=fonts.cinzel700.pdf;const mark='PREVIEW — NOT ISSUED';const size=W*0.075,w=mf.widthOfTextAtSize(mark,size),a=-30*Math.PI/180;
+  const mf=fonts.cinzel700.pdf;const mark='PREVIEW, NOT ISSUED';const size=W*0.075,w=mf.widthOfTextAtSize(mark,size),a=-30*Math.PI/180;
   page.drawText(mark,{x:W/2-Math.cos(a)*w/2,y:H/2-Math.sin(a)*w/2,size,font:mf,color:rgb(0.65,0.17,0.17),opacity:0.28,rotate:degrees(-30)});
  }
  doc.setTitle(preview?title+' (preview)':title);doc.setProducer('PPPS Africa');doc.setCreator('PPPS Africa certificate service');
