@@ -1,4 +1,5 @@
 'use client';
+import {TablerIcon} from '../tabler-icon';
 import {RichTextEditor} from './rich-text-editor';
 import {useActionState,useEffect,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
@@ -315,7 +316,7 @@ export function GateScanner({eventId,issued,scanned:initial}:{eventId:string;iss
  },[eventId]);
  return <div><div className="ppsk-facts"><span>{issued} ISSUED</span> <span>{scanned} SCANNED</span> <span>{Math.max(0,issued-scanned)} REMAINING</span></div><video id="gate-video" playsInline muted style={{width:'100%',maxWidth:420,background:'#111'}}/><p className="ap-muted">{cam}</p>
   <form onSubmit={e=>{e.preventDefault();if(code.trim()){check(code);setCode('');}}} className="ppsk-form"><label>{lbl('Ticket code')}<input value={code} onChange={e=>setCode(e.target.value)}/></label><button className="ap-primary" disabled={p}>Check in</button></form>
-  <ul className="ppsk-rows">{log.map((l,i)=><li key={i} role="status" style={{color:l.ok?'#1a6b3a':'#a11'}}>{l.ok?'✓':'✗'} {l.message}</li>)}</ul></div>;
+  <ul className="ppsk-rows">{log.map((l,i)=><li key={i} role="status" style={{color:l.ok?'#1a6b3a':'#a11'}}><TablerIcon name={l.ok?'check':'x'} size={15}/> {l.message}</li>)}</ul></div>;
 }
 
 function OrderPay({id,usd}:{id:string;usd:boolean}){

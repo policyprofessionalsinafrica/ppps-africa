@@ -1,4 +1,5 @@
 'use client';
+import {TablerIcon} from '../../tabler-icon';
 import {useState} from 'react';
 import Link from 'next/link';
 import {unzipSync,strFromU8} from 'fflate';
@@ -43,7 +44,7 @@ export function ImportDocuments(){
  return <section><label style={{display:'grid',gap:6,margin:'16px 0'}}><strong>Document package (ZIP)</strong><input type="file" accept=".zip,application/zip" disabled={running} onChange={e=>{const f=e.target.files?.[0];if(f)void load(f);}}/></label>
   {items.length>0&&<><p>{items.length} documents for {new Set(items.map(i=>i.member)).size} members. Each goes into the matching CV or academic slot on the member’s profile; slots that already have a file are left unchanged.</p>
   <button type="button" className="ap-primary" disabled={running||!pending} onClick={()=>void run()}>{running?'Uploading…':'Upload'}</button>
-  <table style={{width:'100%',borderCollapse:'collapse',marginTop:16,fontSize:14}}><thead><tr style={{textAlign:'left'}}><th>Member</th><th>Slot</th><th>Original file</th><th>Status</th></tr></thead><tbody>{items.map((it,i)=><tr key={it.member+it.slot} style={{borderTop:'1px solid #e3ebe4'}}><td><Link href={'/admin/members/'+it.member}>{it.name}</Link></td><td>{it.label}</td><td style={{wordBreak:'break-all'}}>{it.original}</td><td>{{ready:'Ready',uploading:'Uploading…',done:'✓ Uploaded',skipped:'Already present',failed:'✗ '+(it.note??'Failed')}[it.status]}</td></tr>)}</tbody></table></>}
+  <table style={{width:'100%',borderCollapse:'collapse',marginTop:16,fontSize:14}}><thead><tr style={{textAlign:'left'}}><th>Member</th><th>Slot</th><th>Original file</th><th>Status</th></tr></thead><tbody>{items.map((it,i)=><tr key={it.member+it.slot} style={{borderTop:'1px solid #e3ebe4'}}><td><Link href={'/admin/members/'+it.member}>{it.name}</Link></td><td>{it.label}</td><td style={{wordBreak:'break-all'}}>{it.original}</td><td>{{ready:'Ready',uploading:'Uploading…',done:<><TablerIcon name="check" size={14}/> Uploaded</>,skipped:'Already present',failed:<><TablerIcon name="x" size={14}/> {it.note??'Failed'}</>}[it.status]}</td></tr>)}</tbody></table></>}
   {message&&<p role="status">{message}</p>}
  </section>;
 }
