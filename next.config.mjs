@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {referencePagePolicy} from './app/site-widgets-shared.mjs';
 
 const manifestPath = path.join(process.cwd(),'public','ppps-reference','routes.json');
 const nativeAccountRoutes=new Set(['/','/contact','/academy/corporate-booking','/academy/enrol','/academy/register','/academy/corporate-training','/login','/login/recover','/register','/register/confirm','/plans','/plans/confirm','/plans/return','/newsletter','/privacy','/terms','/conference','/conference/2027/register','/events','/news','/gallery','/academy/training-resources','/academy/e-learning','/academy/cpd-courses','/academy/certification-programmes','/academy/training-calendar','/journal/issues','/get-involved','/get-involved/opportunities','/get-involved/donate','/get-involved/donate/invoice','/academy/corporate-training-proposal']);
@@ -7,7 +8,7 @@ const allRoutes=fs.existsSync(manifestPath)?JSON.parse(fs.readFileSync(manifestP
 const proposalAliases=allRoutes.filter(r=>r.source.startsWith('/academy/')&&r.source!=='/academy/corporate-training-proposal'&&typeof r.destination==='string'&&r.destination.startsWith('/ppps-reference/pages/')&&(()=>{try{const html=fs.readFileSync(path.join(process.cwd(),'public',r.destination),'utf8');return /Request a Corporate Training Proposal/i.test(html)&&/<form\b/i.test(html);}catch{return false;}})());
 const routes=allRoutes.filter(r=>!nativeAccountRoutes.has(r.source)&&!proposalAliases.some(a=>a.source===r.source)&&!/^\/admin(?:\/|$)/.test(r.source)&&!/^\/editorial(?:\/|$)/.test(r.source));
 const aliases = {'/conference/2027/register':'/conference-register?role=delegate','/about-us':'/#about','/policy-research-analysis':'/initiatives#policy-research-analysis','/capacity-building-training':'/initiatives#capacity-building-training','/advocacy-public-engagement':'/initiatives#advocacy-public-engagement','/membership-plans':'/plans','/events-2':'/events','/about-journal':'/journal','/governance-and-secretariat':'/governance','/contact-us':'/contact','/privacy-policy':'/privacy','/terms-and-conditions':'/terms','/opportunities-at-pppsk':'/get-involved/opportunities'};
-const policy = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+const policy = referencePagePolicy;
 const nextConfig = {
   experimental:{serverActions:{bodySizeLimit:'26mb'}},
   serverExternalPackages:['pdfkit','standardwebhooks','pdf-lib','@pdf-lib/fontkit'],

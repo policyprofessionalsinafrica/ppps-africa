@@ -1,5 +1,5 @@
-import {chromium} from 'playwright';
-const browser=await chromium.launch({headless:true});
+import {launchBrowser} from './test-browser.mjs';
+const browser=await launchBrowser();
 try {
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  await page.goto('http://127.0.0.1:3100/admin');

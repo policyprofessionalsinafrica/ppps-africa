@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright';
+import {launchBrowser} from './test-browser.mjs';
 const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3100';
 for(const route of ['/','/academy']){
  const r=await fetch(base+route,{headers:{cookie:'ppps_access=invalid-test-cookie'},redirect:'manual'});
@@ -11,7 +11,7 @@ for(const route of ['/','/academy']){
  assert.match(html,/class="ppps-shared-login"/);
  assert(!html.includes('ppps-account-signed"><details'),'Invalid cookie must not authenticate');
 }
-const browser=await chromium.launch({headless:true});
+const browser=await launchBrowser();
 try{
  const context=await browser.newContext();
  await context.addCookies([{name:'ppps_access',value:'invalid-test-cookie',url:base}]);

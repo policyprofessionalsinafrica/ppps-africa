@@ -1,6 +1,5 @@
 'use server';
 import {rateLimited} from '../server/rate-limit';
-import {humanCheck,HUMAN_ERROR} from '../server/turnstile';
 import {randomUUID} from 'node:crypto';
 import {authConfig} from '../server/auth-config';
 export type EnquiryState={ok:boolean;message:string};
@@ -17,7 +16,6 @@ async function sendMail(to:string[],subject:string,html:string,replyTo?:string,a
 export async function submitEnquiry(_s:EnquiryState,form:FormData):Promise<EnquiryState>{
  if(clean(form.get('website'),50)!=='')return {ok:true,message:'Thank you. We have received your message.'};
  if(await rateLimited('enquiry',6,600))return {ok:false,message:'Too many requests. Please wait a few minutes and try again.'};
- if(!await humanCheck(form))return {ok:false,message:HUMAN_ERROR};
  const kind=clean(form.get('kind'),20) as typeof kinds[number];if(!kinds.includes(kind))return {ok:false,message:'Something went wrong. Please reload the page and try again.'};
  const tier=clean(form.get('tier'),120),name=clean(form.get('name'),200),email=clean(form.get('email'),254).toLowerCase(),phone=clean(form.get('phone'),40),org=clean(form.get('org'),200),message=clean(form.get('message'),4000);
  if(!name)return {ok:false,message:'Please enter your name.'};

@@ -1,13 +1,11 @@
 'use server';
 import {authConfig} from '../server/auth-config';
 import {rateLimited} from '../server/rate-limit';
-import {humanCheck,HUMAN_ERROR} from '../server/turnstile';
 export type ContactState={ok:boolean;message:string};
 const email=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export async function sendContact(_s:ContactState,form:FormData):Promise<ContactState>{
  if(String(form.get('website')??'')!=='')return {ok:true,message:'Thank you. Your message has been sent.'}; // honeypot: bots fill hidden fields
  if(await rateLimited('contact',5,600))return {ok:false,message:'Too many messages. Please wait a few minutes and try again.'};
- if(!await humanCheck(form))return {ok:false,message:HUMAN_ERROR};
  const name=String(form.get('name')??'').trim(),from=String(form.get('email')??'').trim(),message=String(form.get('message')??'').trim();
  if(!name||name.length>120||!email.test(from)||from.length>254||!message||message.length>3000)return {ok:false,message:'Please enter your name, a valid email and a message (up to 3,000 characters).'};
  let saved=false;

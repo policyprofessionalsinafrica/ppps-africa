@@ -1,6 +1,5 @@
 'use server';
 import {rateLimited} from '../server/rate-limit';
-import {humanCheck,HUMAN_ERROR} from '../server/turnstile';
 import {authConfig} from '../server/auth-config';
 export type EnquiryState={ok:boolean;message:string};
 const email=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -8,7 +7,6 @@ const email=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export async function sendAcademyEnquiry(_s:EnquiryState,form:FormData):Promise<EnquiryState>{
  if(String(form.get('website')??'')!=='')return {ok:true,message:'Thank you.'};
  if(await rateLimited('academy-enquiry',6,600))return {ok:false,message:'Too many requests. Please wait a few minutes and try again.'};
- if(!await humanCheck(form))return {ok:false,message:HUMAN_ERROR};
  const read=(k:string,max:number)=>String(form.get(k)??'').trim().slice(0,max);
  const kind=form.get('kind')==='corporate'?'corporate':'application';
  const org=read('organisation',120),name=read('name',120),from=read('email',254),phone=read('phone',40),programme=read('programme',200),note=read('message',2000);

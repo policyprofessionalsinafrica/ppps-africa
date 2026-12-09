@@ -1,5 +1,5 @@
-import {chromium} from 'playwright';
-const browser=await chromium.launch({headless:true});
+import {launchBrowser} from './test-browser.mjs';
+const browser=await launchBrowser();
 try{
  for(const viewport of [{width:1440,height:850},{width:390,height:844}]){
   const desktop=viewport.width>1000;
