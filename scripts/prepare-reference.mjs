@@ -14,6 +14,7 @@ import {governancePhoto} from './governance-photo.mjs';
 import {tablerEmoji} from './tabler-emoji.mjs';
 import {noEmDash} from './no-em-dash.mjs';
 import {swapPartner} from './swap-partner.mjs';
+import {addSiteWidgets} from '../app/site-widgets-shared.mjs';
 
 const archive = path.resolve('ppps-reference.tar.gz');
 const target = path.resolve('public/ppps-reference');
@@ -85,7 +86,7 @@ for (const [rel,buffer] of entries) {
     if(/Still\s+under\s*(?:<[^>]+>\s*)*construction|It remains pending migration\./i.test(finished))throw new Error('Construction notice remains at '+route);
     if(!/<\/head>/i.test(finished))throw new Error('Missing document head at '+route);
     const styled=finished.replace(/<\/head>/i,'<style id="ppps-critical-header">'+headerCss+'</style><style id="ppps-responsive-overrides">'+responsiveCss+'</style></head>');
-    fs.writeFileSync(dest,await optimizer.transform(styled,route)); iconCount+=result.count;
+    fs.writeFileSync(dest,addSiteWidgets(await optimizer.transform(styled,route))); iconCount+=result.count;
   } else fs.writeFileSync(dest,buffer);
 }
 fs.appendFileSync(path.join(target,'preview.css'),'\n'+responsiveCss+'\n'+fs.readFileSync(path.resolve('app/shared-header.css'),'utf8'));

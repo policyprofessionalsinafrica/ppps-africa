@@ -1,10 +1,11 @@
 import fs from 'node:fs/promises';
 import {referenceFile} from '../../../server/reference-routes';
 import {headerAccount} from '../../../server/header-account';
+import {referencePagePolicy} from '../../../site-widgets-shared.mjs';
 import {withAccountHeader} from '../../../server/account-header.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store, no-transform','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"};
+const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store, no-transform','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':referencePagePolicy};
 export async function GET(_req:Request,{params}:{params:Promise<{segments:string[]}>}){
  const {segments}=await params;
  if(segments[0]!=='site')return new Response('Not found',{status:404,headers});
