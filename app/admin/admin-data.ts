@@ -57,6 +57,15 @@ export const adminPages:AdminPage[]=[
     "action": "Create invoice"
   },
   {
+    "path": "/admin/membership/policy-experts",
+    "group": "MEMBERSHIP",
+    "title": "Policy Experts Directory",
+    "icon": "people",
+    "description": "Review eligible member profiles and manage public directory listings.",
+    "filters": ["All", "Pending review", "Approved", "Changes requested", "Suspended", "Removed"],
+    "search": true
+  },
+  {
     "path": "/admin/nominations",
     "group": "NOMINATIONS",
     "title": "Honorary Nominations",
@@ -159,6 +168,14 @@ export const adminPages:AdminPage[]=[
       "All"
     ],
     "search": true
+  },
+  {
+    "path": "/admin/innovation/roles",
+    "group": "MODULES",
+    "title": "Innovation Staff Roles",
+    "icon": "people",
+    "description": "Assign Innovation Lab administrators and cohort-scoped challenge coordinators.",
+    "search": false
   },
   {
     "path": "/admin/academy",

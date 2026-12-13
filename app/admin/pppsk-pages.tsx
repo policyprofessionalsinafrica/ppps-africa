@@ -163,7 +163,7 @@ function ConfigPage(){
     <p><strong>Conference Theme:</strong> Transforming Governance through Innovation, Evidence, and Inclusive Policy Practice</p>
     <h4>Selected Sub-Themes</h4><ul>{subThemes.map(x=><li key={x}>{x}</li>)}</ul><p>View all conference tracks in the Conference Brief.</p>
     <h4>Call for Papers</h4><p>Researchers, practitioners, policymakers, innovators, and emerging scholars are invited to submit original research papers, policy papers, case studies, and implementation experiences aligned with the conference theme and sub-themes. Accepted papers will be considered for publication in the official Conference Proceedings, Policy Brief Series, Knowledge and Learning Products, and selected journal publication opportunities.</p>
-    <p>Abstract Deadline: TBA</p><p>Conference Dates: 17 - 21 May 2027</p>
+    <p>Abstract Deadline: To be announced</p><p>Conference Dates: 17 - 21 May 2027</p>
     <h4>Be Part of the Conversation</h4><p>Join a diverse community of leaders, researchers, innovators, and practitioners committed to transforming governance through evidence, collaboration, and innovation. Whether you are attending as a delegate, presenting your research, exhibiting innovative solutions, or partnering with the conference, ICPPI 2027 provides a platform to influence policy, inspire change, and contribute to a more inclusive and sustainable future.</p>
     <p>Download the Conference Brief · Submit Your Paper · Register as a Delegate · Become a Partner or Sponsor</p></div>
    <p className="ap-label">DOWNLOADABLE PDF</p><p className="ap-muted">Shown as a download link alongside the concept note. Saves immediately on upload.</p><p><a href="/conference">View current PDF</a> <button type="button" className="ap-secondary" disabled>Replace</button></p>
@@ -172,7 +172,7 @@ function ConfigPage(){
   <form className="ppsk-form" onSubmit={e=>e.preventDefault()}><p className="ap-label">SUBMISSIONS</p><p className="ap-muted">Controls the public submission window and fee requirements.</p>
    <label><span className="ap-label">OPENS AT</span><input type="datetime-local"/><small className="ap-muted">Schedules the toggle below to auto-open at this date, only takes effect if the toggle is currently off.</small></label>
    <label className="ppsk-check"><input type="checkbox"/> Accept submissions</label><small className="ap-muted">This is the live gate, the API blocks or allows submissions based on this toggle alone.</small>
-   <label><span className="ap-label">SUBMISSION DEADLINE</span><input type="datetime-local"/><small className="ap-muted">Leave blank to show &quot;TBA&quot; on the landing page.</small></label>
+   <label><span className="ap-label">SUBMISSION DEADLINE</span><input type="datetime-local"/><small className="ap-muted">Leave blank to show “To be announced” on the landing page.</small></label>
    <p className="ap-label">REQUIRE REVIEW FEE</p><p className="ap-muted">Authors must pay before entering review.</p>
    <label><span className="ap-label">KES</span><input type="number" defaultValue="2500.00"/></label><label><span className="ap-label">USD</span><input type="number" defaultValue="20.00"/></label>
    <div className="ppsk-form-actions">{off('Save Submissions')}</div></form>

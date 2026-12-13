@@ -1,0 +1,14 @@
+'use client';
+import {useState, useTransition} from 'react';
+import {useRouter} from 'next/navigation';
+import {grantInnovationRole} from './innovation-actions';
+
+type RoleRow={id:string;email:string;role:string;cohort_id:string|null;enabled:boolean;created_at:string};
+type Cohort={id:string;name:string};
+export function InnovationRolesWorkspace({rows,cohorts,canManage}:{rows:RoleRow[];cohorts:Cohort[];canManage:boolean}){
+ const router=useRouter();const [busy,start]=useTransition();const [message,setMessage]=useState('');const [role,setRole]=useState('innovation_admin');
+ const submit=(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form);start(async()=>{const r=await grantInnovationRole({email:String(f.get('email')||''),role:String(f.get('role')||''),cohort:String(f.get('cohort')||'')});setMessage(r.message);if(r.ok){form.reset();router.refresh();}});};
+ return <section className="ppsk-page"><header className="ppsk-head"><p className="ap-label">INNOVATION LAB / ACCESS CONTROL</p><h2>Staff roles and scope</h2><p className="ap-muted">Innovation Lab Administrators manage the full challenge workspace. Challenge Coordinators are limited to their assigned cohort.</p></header>
+ {canManage?<article className="ap-panel"><form className="ppsk-form" onSubmit={submit}><label>Verified PPPSK account email<input name="email" type="email" autoComplete="email" required maxLength={254}/></label><label>Role<select name="role" value={role} onChange={e=>setRole(e.target.value)}><option value="innovation_admin">Innovation Lab Administrator · all cohorts</option><option value="challenge_coordinator">Challenge Coordinator · one cohort</option></select></label>{role==='challenge_coordinator'&&<label>Assigned cohort<select name="cohort" required defaultValue=""><option value="" disabled>Select a cohort</option>{cohorts.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label>}<button className="ap-primary" disabled={busy}>{busy?'Assigning…':'Assign role'}</button>{message&&<p role="status">{message}</p>}</form></article>:<div className="ap-notice">Role assignment is restricted to a Super Administrator.</div>}
+ <article className="ap-panel"><div className="ap-panel-heading"><h2>Current Innovation Lab access</h2></div>{rows.length?<div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>Email</th><th>Role</th><th>Cohort scope</th><th>Status</th></tr></thead><tbody>{rows.map(x=><tr key={x.id}><td>{x.email}</td><td>{x.role==='innovation_admin'?'Innovation Lab Administrator':'Challenge Coordinator'}</td><td>{x.role==='innovation_admin'?'All cohorts':cohorts.find(c=>c.id===x.cohort_id)?.name||'Assigned cohort'}</td><td>{x.enabled?'Active':'Disabled'}</td></tr>)}</tbody></table></div>:<p className="ap-muted">No additional Innovation Lab staff roles have been assigned.</p>}</article></section>;
+}
