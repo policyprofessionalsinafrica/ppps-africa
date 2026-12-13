@@ -3,6 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {redirect} from 'next/navigation';
 import {authConfig} from '../server/auth-config';
 import {currentSession,freshSession,createGuestAccount,emailAlreadyRegistered,submitConferenceOwned} from '../server/session';
+import {conferenceSubmissionWindow,conferenceSubmissionsOpen} from '../server/conference-submission-window';
 export type ConferenceState={ok:boolean;message:string;reference?:string;emailed?:boolean;existing?:string};
 const emailRe=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const roles=['author','innovator','reviewer','judge'] as const;
@@ -19,6 +20,11 @@ export async function submitConference(_s:ConferenceState,form:FormData):Promise
  if(clean(form.get('website'),50)!=='')return {ok:true,message:'Thank you. Your submission has been received.'}; // honeypot
  const role=clean(form.get('role'),20) as typeof roles[number];
  if(!roles.includes(role))return {ok:false,message:'Please choose a valid participation option.'};
+ if(role==='author'||role==='innovator'){
+  const window=await conferenceSubmissionWindow();
+  if(!window)return {ok:false,message:'We could not verify the live submission window. Please contact info@pppsk.org.'};
+  if(!conferenceSubmissionsOpen(window))return {ok:false,message:'Conference submissions are closed or have not opened yet. Please check the published dates or contact info@pppsk.org.'};
+ }
  const first=clean(form.get('first'),100),last=clean(form.get('last'),100),email=clean(form.get('email'),254).toLowerCase(),phone=clean(form.get('phone'),40),org=clean(form.get('org'),200),country=clean(form.get('country'),100);
  const title=clean(form.get('title'),300),text=clean(form.get('text'),6000),category=clean(form.get('category'),200),keywords=clean(form.get('keywords'),300).split(',').map(x=>x.trim()).filter(Boolean).slice(0,8),coAuthors=clean(form.get('coauthors'),1000);
  if(!first||!last)return {ok:false,message:'Please enter your first and last name.'};
