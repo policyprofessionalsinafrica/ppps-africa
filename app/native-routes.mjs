@@ -1,5 +1,6 @@
 // Keep saved HTML out of both build rewrites and authenticated proxy requests.
 export const nativeRoutes=new Set(['/',
+  '/journal',
   '/contact',
   '/academy/corporate-booking',
   '/academy/enrol',
