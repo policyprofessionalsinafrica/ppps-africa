@@ -186,21 +186,37 @@ export async function reviewerAction(_s:SaveResult|null,f:FormData):Promise<Save
 }
 export async function roundAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
- const op=text(f,'op',10),id=text(f,'id',40);
+ const op=text(f,'op',10),id=text(f,'id',40),kind=text(f,'kind',20)==='innovation'?'innovation':'paper',reviewerKind=kind==='innovation'?'judge':'reviewer';
  const statusFor:Record<string,string>={advance:'advanced',revise:'revision',reject:'rejected'};
- if(op==='outcome'){const to=text(f,'to',10);if(!uuid.test(id)||!['advance','revise','reject'].includes(to))return {ok:false,message:'Invalid request.'};
-  const w=await adminWrite(session,'ppps_review_rounds','PATCH','id=eq.'+id,{outcome:to,notes:text(f,'notes',2000)||null});if(!w.ok)return done(w,'');
-  const rr=(await adminRead(session,'ppps_review_rounds','select=submission_id&id=eq.'+id)) as unknown as {submission_id:string|null}[]|null;const sid=rr?.[0]?.submission_id;
-  if(sid)await adminWrite(session,'ppps_conference_submissions','PATCH','id=eq.'+sid,{status:statusFor[to]});
-  return done(w,'Outcome recorded.');}
- if(op==='assign'){const rev=text(f,'reviewer',40);if(!uuid.test(id)||(rev&&!uuid.test(rev)))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_review_rounds','PATCH','id=eq.'+id,{reviewer_id:rev||null}),rev?'Reviewer assigned.':'Reviewer removed.');}
+ if(op==='outcome'){
+  const to=text(f,'to',10),notes=text(f,'notes',2000),rr=(await adminRead(session,'ppps_review_rounds','select=id,submission_id,outcome&id=eq.'+id+'&limit=1')) as unknown as {id:string;submission_id:string|null;outcome:string}[]|null;
+  if(!uuid.test(id)||!['advance','revise','reject'].includes(to)||!rr?.[0]?.submission_id)return {ok:false,message:'This review round could not be found.'};
+  if(rr[0].outcome!=='open')return {ok:false,message:'This round already has a recorded outcome.'};
+  const sub=(await adminRead(session,'ppps_conference_submissions','select=id,kind,status&id=eq.'+rr[0].submission_id+'&limit=1')) as unknown as {id:string;kind:string;status:string}[]|null;
+  if(!sub?.[0]||sub[0].kind!==kind)return {ok:false,message:'The submission does not belong to this workspace.'};
+  if(!['in_review','revision'].includes(sub[0].status))return {ok:false,message:'This submission is no longer awaiting a review decision.'};
+  const w=await adminWrite(session,'ppps_review_rounds','PATCH','id=eq.'+id+'&outcome=eq.open',{outcome:to,notes:notes||null});if(!w.ok)return done(w,'');
+  const changed=await adminWrite(session,'ppps_conference_submissions','PATCH','id=eq.'+sub[0].id,{status:statusFor[to]});
+  return done(w,changed.ok?'Decision recorded and submission stage updated.':'Decision recorded, but the submission stage could not be updated. Refresh and check the record.');
+ }
+ if(op==='assign'){
+  const rev=text(f,'reviewer',40);if(!uuid.test(id)||(rev&&!uuid.test(rev)))return {ok:false,message:'Choose a valid review round and reviewer.'};
+  const rr=(await adminRead(session,'ppps_review_rounds','select=id,submission_id,outcome&id=eq.'+id+'&limit=1')) as unknown as {id:string;submission_id:string|null;outcome:string}[]|null;
+  if(!rr?.[0]||rr[0].outcome!=='open')return {ok:false,message:'Only an open review round can be reassigned.'};
+  const sub=(await adminRead(session,'ppps_conference_submissions','select=id,kind&id=eq.'+(rr[0].submission_id??'')+'&limit=1')) as unknown as {id:string;kind:string}[]|null;
+  if(!sub?.[0]||sub[0].kind!==kind)return {ok:false,message:'The submission does not belong to this workspace.'};
+  if(rev){const approved=(await adminRead(session,'ppps_reviewers','select=id&id=eq.'+rev+'&kind=eq.'+reviewerKind+'&status=eq.approved&limit=1')) as unknown as {id:string}[]|null;if(!approved?.length)return {ok:false,message:'Choose an approved '+reviewerKind+'.'};}
+  return done(await adminWrite(session,'ppps_review_rounds','PATCH','id=eq.'+id+'&outcome=eq.open',{reviewer_id:rev||null}),rev?'Reviewer assigned.':'Reviewer removed.');
+ }
  // open a round
  const sid=text(f,'submission',40),stage=text(f,'stage',120),rev=text(f,'reviewer',40);
- if(!uuid.test(sid)||rev&&!uuid.test(rev))return {ok:false,message:'Choose a submission.'};
- const sub=(await adminRead(session,'ppps_conference_submissions','select=title,status&id=eq.'+sid)) as unknown as {title:string;status:string}[]|null;if(!sub?.[0])return {ok:false,message:'Submission not found.'};
+ if(!uuid.test(sid)||rev&&!uuid.test(rev))return {ok:false,message:'Choose a submission and a valid reviewer.'};
+ const sub=(await adminRead(session,'ppps_conference_submissions','select=id,title,status,kind&id=eq.'+sid+'&limit=1')) as unknown as {id:string;title:string;status:string;kind:string}[]|null;if(!sub?.[0]||sub[0].kind!==kind)return {ok:false,message:'Submission not found in this workspace.'};
+ if(!['submitted','paid','in_review','revision','advanced'].includes(sub[0].status))return {ok:false,message:'A review round cannot be opened at this submission stage.'};
+ if(rev){const approved=(await adminRead(session,'ppps_reviewers','select=id&id=eq.'+rev+'&kind=eq.'+reviewerKind+'&status=eq.approved&limit=1')) as unknown as {id:string}[]|null;if(!approved?.length)return {ok:false,message:'Choose an approved '+reviewerKind+'.'};}
  const prev=(await adminRead(session,'ppps_review_rounds','select=round_no&submission_id=eq.'+sid+'&order=round_no.desc&limit=1')) as unknown as {round_no:number}[]|null;
  const w=await adminWrite(session,'ppps_review_rounds','POST','',{submission_slug:sid,submission_title:sub[0].title,submission_id:sid,stage_name:stage||null,round_no:(prev?.[0]?.round_no??0)+1,reviewer_id:rev||null});
- if(w.ok&&['submitted','revision'].includes(sub[0].status))await adminWrite(session,'ppps_conference_submissions','PATCH','id=eq.'+sid,{status:'in_review'});
+ if(w.ok&&['submitted','paid','revision'].includes(sub[0].status)){const moved=await adminWrite(session,'ppps_conference_submissions','PATCH','id=eq.'+sid,{status:'in_review'});return done(w,moved.ok?'Review round opened and submission moved to In Review.':'Review round opened, but the submission stage could not be updated. Refresh and check the record.');}
  return done(w,'Review round opened.');
 }
 export async function teamAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
