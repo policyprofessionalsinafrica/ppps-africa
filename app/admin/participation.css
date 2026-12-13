@@ -61,3 +61,15 @@
  [data-participation=yes] .cf-card-side{border-left:0;padding-left:0;flex-wrap:wrap}
  .pa-tools>*{flex:1 1 auto}
 }
+
+.ap-shell .lab-console{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.ap-shell .lab-console>.ppsk-head{background:radial-gradient(ellipse at bottom right,#216549,transparent 58%),#082d25;padding:clamp(20px,3vw,38px);border-radius:18px;color:white;overflow-wrap:anywhere}
+.ap-shell .lab-console>.ppsk-head h2{color:white;font:400 clamp(28px,3vw,38px)/1.15 Georgia,serif;margin:10px 0}
+.ap-shell .lab-console>.ppsk-head p{color:#dceee6}
+.ap-shell .lab-console>.ppsk-head p.ap-label{color:#f1d7a3}
+.ap-shell .lab-console :is(.ap-metrics,.ap-analytics-grid,.ap-quick-grid){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.ap-shell .lab-console .ap-panel{min-width:0;overflow-wrap:anywhere;border-radius:16px;border:1px solid #d9e5df}
+.ap-shell .lab-console .ppsk-form{max-width:100%;margin-block:16px}
+.ap-shell .lab-console :is(input,select,textarea){min-width:0;max-width:100%;font-size:16px}
+.ap-shell .lab-console .ap-filters{display:flex;flex-wrap:wrap;gap:8px}
+.ap-shell .lab-console .ap-filters button[aria-pressed=true]{background:#095e46;color:white}

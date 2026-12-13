@@ -313,7 +313,7 @@ export async function workflowRpc(session:Session,fn:typeof workflowRpcs[number]
  if(!workflowRpcs.includes(fn))return {ok:false,error:'invalid'};
  try{const r=await request('/rest/v1/rpc/'+fn,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});if(!r.ok)return {ok:false,error:'unavailable'};const d=await r.json();return d&&typeof d==='object'?d:{ok:false,error:'unavailable'};}catch{return {ok:false,error:'unavailable'};}
 }
-const innovationRpcs=['ppps_innovation_set_status','ppps_innovation_submit_evaluation','ppps_submit_innovation_application','ppps_save_innovation_draft','ppps_get_innovation_draft','ppps_finalize_innovation_draft','ppps_admin_innovation_rankings','ppps_admin_link_innovation_judge','ppps_admin_set_innovation_role','ppps_admin_issue_innovation_certificate'] as const;
+const innovationRpcs=['ppps_innovation_fee_decision','ppps_innovation_set_status','ppps_innovation_submit_evaluation','ppps_submit_innovation_application','ppps_save_innovation_draft','ppps_get_innovation_draft','ppps_finalize_innovation_draft','ppps_admin_innovation_rankings','ppps_admin_link_innovation_judge','ppps_admin_set_innovation_role','ppps_admin_issue_innovation_certificate'] as const;
 export async function callInnovationRpc(session:Session,fn:typeof innovationRpcs[number],args:Record<string,unknown>):Promise<unknown>{
  if(!innovationRpcs.includes(fn))return null;
  try{const r=await request('/rest/v1/rpc/'+fn,session.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});if(!r.ok)return null;return await r.json();}catch{return null;}
