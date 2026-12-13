@@ -25,10 +25,10 @@ export async function POST(req:Request){
   const years=p.professional_experience===''||p.professional_experience==null?null:Number(p.professional_experience);
   if(years!==null&&(!Number.isInteger(years)||years<0||years>70))return reply({error:'Enter a valid number of years of experience'},400);
   const values={
-   professional_designation:trim(p.professional_designation,200),organisation:trim(p.organisation,200),academic_qualifications:trim(p.academic_qualifications,3000),expertise,
+   sector:trim(p.sector,160),professional_designation:trim(p.professional_designation,200),organisation:trim(p.organisation,200),academic_qualifications:trim(p.academic_qualifications,3000),expertise,
    professional_experience:years===null?'':String(years),biography,country:trim(p.country,100)||'Kenya',professional_email:trim(p.professional_email,254),professional_contact:trim(p.professional_contact,80),linkedin_url:trim(p.linkedin_url,500),photo_url:trim(p.photo_url,1000),show_email:p.show_email===true,show_contact:p.show_contact===true,consent:p.consent===true
   };
-  if(values.professional_designation.length<2||values.organisation.length<2||values.academic_qualifications.length<2)return reply({error:'Designation, organisation and qualifications are required'},400);
+  if(values.sector.length<2||values.professional_designation.length<2||values.organisation.length<2||values.academic_qualifications.length<2)return reply({error:'Sector, designation, organisation and qualifications are required'},400);
   if(!values.consent)return reply({error:'Consent is required to submit a public listing'},400);
   const r=await fetch(url+'/rest/v1/rpc/ppps_policy_expert_upsert',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+session.token,'Content-Type':'application/json'},body:JSON.stringify({p_profile:values}),cache:'no-store',signal:AbortSignal.timeout(15000)});
   if(!r.ok)return reply({error:'Unable to save your directory profile'},409);const result=await r.json();

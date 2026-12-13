@@ -57,7 +57,8 @@ export async function saveInnovationAward(id:string,data:{decision:string;prize:
  const stageByDecision:Record<string,string>={shortlisted:'advanced',finalist:'finalist',winner:'winner',runner_up:'finalist',not_selected:'rejected'};
  if(stageByDecision[decision]){
   const defaultNote=decision==='not_selected'?'The application was not selected following the final evaluation.':decision==='shortlisted'?'The application has been shortlisted for the next stage.':'';
-  const stage=await setInnovationStatus(id,stageByDecision[decision],clean(data.decisionNote,2000)||defaultNote);
+  const notice=[clean(data.decisionNote,2000)||defaultNote,'Decision: '+decision.replaceAll('_',' '),award_details.pitch_at?'Pitch: '+award_details.pitch_at.replace('T',' ')+' EAT '+award_details.pitch_venue:'',award_details.prize,award_details.value,award_details.support].filter(Boolean).join('\n');
+  const stage=await setInnovationStatus(id,stageByDecision[decision],notice);
   if(!stage.ok)return {ok:false,message:'Award details were saved, but the application stage could not be updated: '+stage.message};
  }
  if(decision==='winner'||decision==='runner_up'){
@@ -99,4 +100,13 @@ export async function saveInnovationChallenge(_state:Result|null,f:FormData):Pro
  if(id&&!uuid.test(id))return {ok:false,message:'Invalid challenge.'};
  const result=id?await adminWrite(s,'ppps_cohorts','PATCH','id=eq.'+id,row):await adminWrite(s,'ppps_cohorts','POST','',row);
  refresh();return {ok:result.ok,message:result.ok?'Challenge settings saved.':result.error??'Challenge was not saved.'};
+}
+
+export async function recordInnovationFee(id:string,invoice:string,action:string,reason:string):Promise<Result>{
+ const s=await currentSession();
+ if(!s?.admin||!uuid.test(id)||!invoice||reason.trim().length<5)return {ok:false,message:'An administrator and a supporting reason are required.'};
+ const saved=await callInnovationRpc(s,'ppps_innovation_fee_decision',{p_submission:id,p_invoice:invoice,p_action:action,p_reason:reason.trim()});
+ if(saved!==true)return {ok:false,message:'Fee not changed. Check the current invoice and payment status.'};
+ refresh();revalidatePath('/admin/innovation/invoices');
+ return {ok:true,message:'Fee decision recorded in the application history.'};
 }
