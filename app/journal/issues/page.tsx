@@ -1,15 +1,19 @@
-import Link from 'next/link';
-import {journalIssues} from '../../server/public-content';
-import {newsDate,newsExcerpt} from '../../server/news';
-export const metadata={title:'Current & Past Issues',description:'Issues of the Public Policy Professionals Journal (PPPJ).'};
-export const dynamic='force-dynamic';
+import {journalIssues} from '../../server/public-content'
+import {newsDate,newsExcerpt} from '../../server/news'
+import {papers} from '../data'
+import {Hero} from '../ui'
+export const metadata={title:'Current & Past Issues'}
+export const dynamic='force-dynamic'
 export default async function Issues(){
- const rows=await journalIssues();
- return <main className="flex-grow"><section className="ppps-complete-page"><div className="ppps-page-hero"><div><h1>Current &amp; Past Issues</h1><p>Public Policy Professionals Journal (PPPJ) · Peer-reviewed · Open access · Annual publication.</p></div></div>
- <div className="ppps-page-body">
- {rows===null?<p className="ppps-page-note" role="status">Issues are unavailable right now. Please try again shortly.</p>
- :rows.length>0?<div className="ppps-page-cards">{rows.map(r=><article key={r.id}><p>{newsDate(r.published_at)}</p><h2>{r.title}</h2><p>{newsExcerpt(r.body,180)}</p><Link className="ppps-page-button" href={'/journal/issues/'+r.id}>View issue</Link></article>)}</div>
- :<p className="ppps-page-note" role="status">No issues have been published yet.</p>}
- <div className="ppps-page-cards"><article><h2>About the journal</h2><p>Learn about its scope, publication frequency, mission and review process.</p><Link className="ppps-page-button" href="/journal/about">Journal information</Link></article><article><h2>Author and reviewer ethics</h2><p>Read the ethical guidelines for research, peer review and publication.</p><Link className="ppps-page-button" href="/journal/ethical-guidelines">Ethical guidelines</Link></article><article><h2>Editorial enquiries</h2><p>Ask the journal team for current issue availability and submission information.</p><a className="ppps-page-button" href="mailto:info@pppsk.org">Contact the journal</a></article></div>
- </div></section></main>;
+ const [rows,articles]=await Promise.all([journalIssues(),papers().catch(()=>null)])
+ const groups=new Map<string,{label:string,count:number}>()
+ for(const {data:p} of articles||[]){
+ const url='/journal?'+new URLSearchParams({year:p.year!,volume:p.volume!,issue:p.issue!})+'#archive'
+ groups.set(url,{label:p.year+' · Volume '+p.volume+' / Issue '+p.issue,count:(groups.get(url)?.count||0)+1})
+ }
+ return <main><Hero tag="PPPJ  /  Open access" title="Current & past issues"><p>Browse the Public Policy Professionals Journal by volume and issue.</p><a className="cta" href="/journal#archive">Search articles →</a></Hero>
+ {(!rows||!articles)&&<p role="status">Some issues are temporarily unavailable.</p>}
+ <div className="jgrid">{[...groups].sort().reverse().map(([href,x])=><a key={href} className="tile" href={href}><small>{x.count} {x.count===1?'article':'articles'}</small><h3>{x.label} ↗</h3></a>)}</div>
+ {rows?.map(r=><article key={r.id}><small>{newsDate(r.published_at)}</small><h2>{r.title}</h2><p>{newsExcerpt(r.body,180)}</p><a href={'/journal/issues/'+r.id}>View issue →</a></article>)}
+ {rows&&articles&&!rows.length&&!articles.length&&<article>New issues will appear here when published.</article>}</main>
 }
