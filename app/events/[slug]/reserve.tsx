@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {currentSession,getInvoiceDispatch,myEventRegistration} from '../../server/session';
 import {eventSeats,type EventTicket} from '../../server/public-content';
+import {reserveSeat} from './actions';
 import {TicketPicker} from './ticket-picker';
 import '../../academy/enrol/enrol.css';
 const errors:Record<string,string>={signin:'Sign in with your verified member account to reserve a seat.',closed:'Registration for this event is closed.',full:'Sorry, this event (or ticket) is fully booked.',promo:'That promo or referral code is not valid.',ticket:'Please choose a ticket.',no_fee:'This ticket has no published price in that currency. Please email info@pppsk.org.',unavailable:'We could not complete your registration right now. Please try again shortly.',invalid:'Please choose a payment currency.'};

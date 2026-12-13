@@ -47,14 +47,16 @@ export async function saveInnovationRubric(cohortId:string,criteria:{name:string
  const result=await adminWrite(s,'ppps_cohorts','PATCH','id=eq.'+cohortId,{evaluation_criteria:rows});refresh();return {ok:result.ok,message:result.ok?'Evaluation framework saved.':result.error??'Framework was not saved.'};
 }
 
-export async function saveInnovationAward(id:string,data:{decision:string;prize:string;value:string;support:string;pitchAt:string;pitchVenue:string;certificate:string}):Promise<Result>{
+export async function saveInnovationAward(id:string,data:{decision:string;prize:string;value:string;support:string;pitchAt:string;pitchVenue:string;certificate:string;decisionNote?:string}):Promise<Result>{
  const s=await admin();if(!s)return {ok:false,message:'You are not authorized.'};
  const decision=clean(data.decision,30);if(!uuid.test(id)||!['shortlisted','finalist','winner','runner_up','not_selected'].includes(decision))return {ok:false,message:'Choose a valid award decision.'};
  const award_details={decision,prize:clean(data.prize,200),value:clean(data.value,100),support:clean(data.support,1200),pitch_at:clean(data.pitchAt,40)||null,pitch_venue:clean(data.pitchVenue,200),certificate:clean(data.certificate,200)};
  const result=await adminWrite(s,'ppps_conference_submissions','PATCH','id=eq.'+id+'&kind=eq.innovation',{award_details});
  if(!result.ok)return {ok:false,message:result.error??'Award details were not saved.'};
- if(decision==='winner'||decision==='finalist'||decision==='runner_up'){
-  const stage=await setInnovationStatus(id,decision==='winner'?'winner':'finalist');
+ const stageByDecision:Record<string,string>={shortlisted:'advanced',finalist:'finalist',winner:'winner',runner_up:'finalist',not_selected:'rejected'};
+ if(stageByDecision[decision]){
+  const defaultNote=decision==='not_selected'?'The application was not selected following the final evaluation.':decision==='shortlisted'?'The application has been shortlisted for the next stage.':'';
+  const stage=await setInnovationStatus(id,stageByDecision[decision],clean(data.decisionNote,2000)||defaultNote);
   if(!stage.ok)return {ok:false,message:'Award details were saved, but the application stage could not be updated: '+stage.message};
  }
  if(decision==='winner'||decision==='runner_up'){
