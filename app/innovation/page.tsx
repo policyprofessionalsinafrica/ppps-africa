@@ -1,3 +1,4 @@
+import '../innovation-challenges/innovation.css';
 import InnovationChallenges from '../innovation-challenges/page';
 
 export const dynamic='force-dynamic';
