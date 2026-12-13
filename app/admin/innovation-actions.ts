@@ -14,12 +14,13 @@ export async function setInnovationStatus(id:string,status:string,note=''):Promi
  if(!uuid.test(id)||!allowed.includes(status)||clean(note,2000).length<((status==='rejected'||status==='revision')?4:0))return {ok:false,message:'Choose a valid stage and include a reason when rejecting or requesting changes.'};
  const result=await callInnovationRpc(s,'ppps_innovation_set_status',{p_submission:id,p_status:status,p_reason:clean(note,2000)});
  if(result!==true)return {ok:false,message:'The stage change was not saved.'};
- const rows=await adminRead(s,'ppps_conference_submissions','select=title,reference,author_email&id=eq.'+id+'&kind=eq.innovation&limit=1');const applicant=rows?.[0];
+ const rows=await adminRead(s,'ppps_conference_submissions','select=title,reference,author_email,invoice_number,fee_status&id=eq.'+id+'&kind=eq.innovation&limit=1');const applicant=rows?.[0];
  const key=process.env.RESEND_API_KEY?.trim(),from=process.env.PPPS_RESEND_FROM?.trim(),to=String(applicant?.author_email??'');
  if(key&&from&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){
   const title=clean(applicant?.title,300)||'your innovation application',label=status.replaceAll('_',' ');
   const detail=note?'<p style="white-space:pre-wrap">'+clean(note,2000).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))+'</p>':'';
-  await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({from,to:[to],reply_to:'info@pppsk.org',subject:'Innovation application update · PPPSK',html:'<div style="font-family:Arial,sans-serif;color:#15251e;max-width:600px;margin:auto"><h2>Application update</h2><p>The status of <strong>'+title.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))+'</strong> is now <strong>'+label+'</strong>.</p><p>Reference: '+clean(applicant?.reference,80)+'</p>'+detail+'<p>Sign in to your PPPSK account to review your application progress.</p></div>'}),signal:AbortSignal.timeout(10000)}).catch(()=>null);
+  const finalistInvoice=status==='finalist'&&applicant?.fee_status!=='paid'&&applicant?.invoice_number?'<p>A finalist registration invoice has been issued: <strong>'+clean(applicant.invoice_number,80)+'</strong>. Sign in to your PPPSK account to view the invoice and payment instructions.</p>':'';
+  await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({from,to:[to],reply_to:'info@pppsk.org',subject:'Innovation application update · PPPSK',html:'<div style="font-family:Arial,sans-serif;color:#15251e;max-width:600px;margin:auto"><h2>Application update</h2><p>The status of <strong>'+title.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))+'</strong> is now <strong>'+label+'</strong>.</p><p>Reference: '+clean(applicant?.reference,80)+'</p>'+detail+finalistInvoice+'<p>Sign in to your PPPSK account to review your application progress.</p></div>'}),signal:AbortSignal.timeout(10000)}).catch(()=>null);
  }
  refresh();return {ok:true,message:'Application stage updated and status history recorded.'};
 }
@@ -47,14 +48,16 @@ export async function saveInnovationRubric(cohortId:string,criteria:{name:string
  const result=await adminWrite(s,'ppps_cohorts','PATCH','id=eq.'+cohortId,{evaluation_criteria:rows});refresh();return {ok:result.ok,message:result.ok?'Evaluation framework saved.':result.error??'Framework was not saved.'};
 }
 
-export async function saveInnovationAward(id:string,data:{decision:string;prize:string;value:string;support:string;pitchAt:string;pitchVenue:string;certificate:string}):Promise<Result>{
+export async function saveInnovationAward(id:string,data:{decision:string;prize:string;value:string;support:string;pitchAt:string;pitchVenue:string;certificate:string;decisionNote?:string}):Promise<Result>{
  const s=await admin();if(!s)return {ok:false,message:'You are not authorized.'};
  const decision=clean(data.decision,30);if(!uuid.test(id)||!['shortlisted','finalist','winner','runner_up','not_selected'].includes(decision))return {ok:false,message:'Choose a valid award decision.'};
  const award_details={decision,prize:clean(data.prize,200),value:clean(data.value,100),support:clean(data.support,1200),pitch_at:clean(data.pitchAt,40)||null,pitch_venue:clean(data.pitchVenue,200),certificate:clean(data.certificate,200)};
  const result=await adminWrite(s,'ppps_conference_submissions','PATCH','id=eq.'+id+'&kind=eq.innovation',{award_details});
  if(!result.ok)return {ok:false,message:result.error??'Award details were not saved.'};
- if(decision==='winner'||decision==='finalist'||decision==='runner_up'){
-  const stage=await setInnovationStatus(id,decision==='winner'?'winner':'finalist');
+ const stageByDecision:Record<string,string>={shortlisted:'advanced',finalist:'finalist',winner:'winner',runner_up:'finalist',not_selected:'rejected'};
+ if(stageByDecision[decision]){
+  const defaultNote=decision==='not_selected'?'The application was not selected following the final evaluation.':decision==='shortlisted'?'The application has been shortlisted for the next stage.':'';
+  const stage=await setInnovationStatus(id,stageByDecision[decision],clean(data.decisionNote,2000)||defaultNote);
   if(!stage.ok)return {ok:false,message:'Award details were saved, but the application stage could not be updated: '+stage.message};
  }
  if(decision==='winner'||decision==='runner_up'){
