@@ -8,7 +8,9 @@ export async function conferenceSubmissionWindow():Promise<ConferenceSubmissionW
  if(!key)return null;
  try{
   const {url}=authConfig();
-  const response=await fetch(url+'/rest/v1/ppps_conference_config?select=data&id=eq.1&limit=1',{headers:{apikey:key,Authorization:'Bearer '+key},cache:'no-store',signal:AbortSignal.timeout(10000)});
+  // Supabase sb_secret keys authenticate through `apikey`; they are not JWTs and
+  // must not be sent as an Authorization bearer token.
+  const response=await fetch(url+'/rest/v1/ppps_conference_config?select=data&id=eq.1&limit=1',{headers:{apikey:key},cache:'no-store',signal:AbortSignal.timeout(10000)});
   if(!response.ok)return null;
   const rows=await response.json() as {data?:Record<string,unknown>}[];
   const data=rows[0]?.data;
