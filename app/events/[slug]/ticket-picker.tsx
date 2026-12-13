@@ -50,7 +50,7 @@ export function TicketPicker({slug,eventId,tickets,authenticated,initialTicket,i
   <fieldset className="ev-currency-list"><legend className="ev-ticket-legend">Payment currency</legend>
    {currencies.map(c=><label key={c} className={'ev-currency-option'+(chosenCurrency===c?' is-selected':'')}>
     <input type="radio" name="currency" value={c} checked={chosenCurrency===c} onChange={()=>setCurrency(c)} required/>
-    <span>{c==='KES'?'KES · M-Pesa / bank':'USD · Card'}</span>
+    <span>{c==='KES'?'KES · M-Pesa / bank':'USD · Bank transfer'}</span>
    </label>)}
   </fieldset>
   <label className="ev-promo"><span>Promo or referral code <small>Optional</small></span><input name="promo" maxLength={40} autoComplete="off" defaultValue={initialPromo??''} placeholder="Enter code if you have one"/></label>
