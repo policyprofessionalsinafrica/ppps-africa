@@ -29,7 +29,7 @@ export default async function Page({searchParams}:Props){
    :enrolment.invoice_number?<><p className="en-ok" role="status">Your enrolment is reserved. Pay the invoice below; once the Secretariat confirms payment your seat is confirmed and the invoice shows as paid in your account.</p>
     {d&&d.paybill?<dl className="en-pay"><div><dt>M-Pesa Paybill</dt><dd>{d.paybill} · Account {d.paybillAccount}</dd></div><div><dt>Bank transfer</dt><dd>{d.bankName} · {d.bank}, {d.branch} · A/C {d.bankAccount}</dd></div><div><dt>Reference</dt><dd>{enrolment.invoice_number}</dd></div></dl>:<p className="en-note">Payment details will be emailed with your invoice. You can also find it in your account.</p>}
     <a className="en-btn" href={'/api/invoices/'+encodeURIComponent(enrolment.invoice_number)+'/pdf'}>Download invoice (PDF)</a></>
-   :<p className="en-ok" role="status">Your enrolment is reserved. Because you chose US dollars, the Academy will email you a card payment link within 1 business day.</p>}
+   :<p className="en-ok" role="status">Your enrolment is reserved. For USD bank transfer instructions, contact info@pppsk.org. The Secretariat will confirm your payment manually.</p>}
    <Link className="en-link" href="/account">View my account →</Link></>:<p className="en-err">We could not find your enrolment. Check My Account.</p>}
   </div></div></main>;
  }
@@ -39,7 +39,7 @@ export default async function Page({searchParams}:Props){
   <div className="en-sum"><p className="en-label">Your enrolment</p><h2>{o!.programme_title}</h2><p>{dateRange(o!.starts_on,o!.ends_on)}</p><p><em>{o!.venue}</em></p><p className="en-row"><span className="en-label">Fee</span><b className="en-fee">{fee!=null?money(fee*100,currency):'Contact us'}</b></p></div>
   {one(q.error)&&<p className="en-err" role="alert">{errors[one(q.error)]??errors.unavailable}</p>}
   <p className="en-label">Payment currency</p>
-  <div className="en-seg"><Link aria-current={currency==='KES'} href={'/academy/enrol?offering='+offering+'&currency=KES'} className={currency==='KES'?'on':''}>KES · M-Pesa</Link>{o!.fee_usd!=null&&<Link aria-current={currency==='USD'} href={'/academy/enrol?offering='+offering+'&currency=USD'} className={currency==='USD'?'on':''}>USD · Card</Link>}</div>
+  <div className="en-seg"><Link aria-current={currency==='KES'} href={'/academy/enrol?offering='+offering+'&currency=KES'} className={currency==='KES'?'on':''}>KES · M-Pesa</Link>{o!.fee_usd!=null&&<Link aria-current={currency==='USD'} href={'/academy/enrol?offering='+offering+'&currency=USD'} className={currency==='USD'?'on':''}>USD · Bank transfer</Link>}</div>
   <form action={confirmEnrolment}><input type="hidden" name="offering" value={offering}/><input type="hidden" name="currency" value={currency}/><button className="en-btn" disabled={fee==null}>Confirm &amp; pay →</button></form>
   <Link className="en-link" href={slugBack}>← Back to programmes</Link></div></div></main>;
 }
