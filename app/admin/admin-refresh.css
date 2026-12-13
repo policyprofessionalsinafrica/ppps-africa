@@ -132,6 +132,59 @@
  .ap-shell .ap-profile-doc-actions .ap-secondary{flex:1}
  .ap-shell td,.ap-shell th{padding:10px}
 }
+
+/* ---- Innovation Lab: staff access ----------------------------------------- */
+.ap-shell .il-roles-page{max-width:1320px;margin:0 auto;padding:4px 0 28px;color:#18372a}
+.il-roles-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:232px;padding:34px 42px;margin:0 0 18px;overflow:hidden;border:1px solid #244a37;border-radius:24px;background:radial-gradient(ellipse at 76% 0%,#397253 0,transparent 43%),linear-gradient(118deg,#123d2b 0%,#174a34 58%,#1c5439 100%);color:#fff;box-shadow:0 18px 44px #163b291e}
+.il-roles-hero:after{position:absolute;content:"";width:460px;height:460px;right:-220px;bottom:-300px;border:1px solid #ffffff1f;border-radius:50%;box-shadow:0 0 0 28px #ffffff09,0 0 0 58px #ffffff06;pointer-events:none}
+.il-roles-hero-copy{position:relative;z-index:2;max-width:640px}
+.il-roles-eyebrow,.il-roles-kicker{display:flex;align-items:center;gap:9px;margin:0 0 12px;color:#5e8c6b;font-size:10px;font-weight:800;letter-spacing:.16em}
+.il-roles-eyebrow{color:#c4dfc9}.il-roles-eyebrow i{width:4px;height:4px;border-radius:50%;background:#a8d68f}
+.il-roles-hero h2{margin:0;color:#fff;font-family:Georgia,"Times New Roman",serif;font-size:clamp(35px,4vw,54px);font-weight:500;line-height:1;letter-spacing:-.035em}
+.il-roles-hero-copy>p:last-child{max-width:540px;margin:13px 0 0;color:#d2e3d7;font-size:14px;line-height:1.7}
+.il-roles-hero-art{position:relative;display:grid;place-items:center;flex:none;width:188px;height:164px;margin-right:6%;color:#c8e3c5}
+.il-roles-orbit{position:absolute;display:block;width:130px;height:130px;border:1px solid #ffffff3a;border-radius:50%}
+.il-roles-orbit-a{transform:rotateX(61deg) rotateZ(-25deg);box-shadow:0 0 0 13px #ffffff08}
+.il-roles-orbit-b{width:96px;height:150px;transform:rotate(48deg);border-color:#d5e8c750}
+.il-roles-hero-glyph{position:relative;display:grid;place-items:center;width:66px;height:66px;border:1px solid #ffffff50;border-radius:22px;background:#ffffff12;color:#e5f1dc;font-size:37px;box-shadow:0 10px 28px #0b261c42;transform:rotate(-8deg)}
+.il-roles-art-caption{position:absolute;bottom:0;color:#c5dec9;font-size:8px;font-weight:700;letter-spacing:.18em}
+.il-roles-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 19px}
+.il-roles-stats article{display:flex;align-items:center;gap:13px;min-width:0;padding:15px 18px;border:1px solid #e3eae4;border-radius:15px;background:#fff;box-shadow:0 3px 12px #193b2807}
+.il-roles-stat-icon{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:12px;background:#edf5ee;color:#286444;font-size:21px}
+.il-roles-stats article div{display:grid;gap:2px;min-width:0}.il-roles-stats strong{color:#183d2b;font-size:22px;line-height:1.05}.il-roles-stats article div span{color:#758279;font-size:11px}
+.il-roles-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.75fr);gap:16px;align-items:stretch;margin-bottom:20px}
+.il-roles-card,.il-roles-guide,.il-roles-current{min-width:0;border:1px solid #e0e8e1;border-radius:18px;background:#fff;box-shadow:0 4px 16px #193b2808}
+.il-roles-card{padding:25px 26px}.il-roles-card-head{display:flex;align-items:flex-start;gap:13px;margin-bottom:22px}
+.il-roles-step{display:grid;place-items:center;flex:none;width:37px;height:37px;border:1px solid #d9e8dc;border-radius:12px;background:#f2f8f2;color:#37734c;font-size:12px;font-weight:800}
+.il-roles-card-head h3,.il-roles-current-head h3{margin:0 0 5px;color:#18372a;font-size:21px;letter-spacing:-.025em}
+.il-roles-card-head p:not(.il-roles-kicker){margin:0;color:#768279;font-size:12px;line-height:1.55}
+.il-roles-card-head .il-roles-kicker,.il-roles-current-head .il-roles-kicker{margin:0 0 5px;font-size:9px}
+.il-roles-form{display:grid;gap:17px}.il-roles-field{display:grid;gap:7px;color:#2c4033;font-size:12px;font-weight:700}.il-roles-field>span b{color:#c14536}
+.il-roles-field input,.il-roles-field select{width:100%;min-height:47px!important;border-radius:11px!important;background:#fbfdfb!important;font-size:13px!important}
+.il-roles-field small{color:#859087;font-size:11px;font-weight:400;line-height:1.45}
+.il-roles-selected{display:flex;align-items:center;gap:11px;padding:11px 13px;border:1px solid #dce9df;border-radius:13px;background:#f7fbf7}
+.il-roles-avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#dcefe0;color:#215a3d;font-size:13px;font-weight:800}
+.il-roles-selected>div{display:grid;gap:2px;min-width:0;flex:1}.il-roles-selected strong{overflow:hidden;color:#234431;font-size:13px;text-overflow:ellipsis;white-space:nowrap}.il-roles-selected>div span{overflow:hidden;color:#718077;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.il-roles-selected em{padding:5px 8px;border-radius:999px;background:#e8f2e9;color:#356344;font-size:9px;font-style:normal;font-weight:700;white-space:nowrap}
+.il-roles-submit{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 17px;border:1px solid #17543a;border-radius:11px;background:#17543a;color:#fff;font-size:13px;font-weight:700;transition:background .15s,transform .15s}.il-roles-submit:hover:not(:disabled){background:#103f2c;transform:translateY(-1px)}.il-roles-submit:disabled{opacity:.52;cursor:not-allowed}
+.il-roles-inline-alert{padding:12px 14px;border:1px solid #f0dfbb;border-radius:11px;background:#fff9eb;color:#79591d;font-size:12px;line-height:1.55}
+.il-roles-spinner{width:15px;height:15px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:il-roles-spin .8s linear infinite}@keyframes il-roles-spin{to{transform:rotate(360deg)}}
+.il-roles-result{margin:0;padding:11px 13px;border-radius:10px;background:#fff1ef;color:#9c3328;font-size:12px;line-height:1.5}.il-roles-result.is-success{background:#edf7ef;color:#24613d}
+.il-roles-guide{position:relative;display:flex;flex-direction:column;padding:27px 25px;overflow:hidden;background:linear-gradient(150deg,#f6f9f4,#eef5ed)}
+.il-roles-guide:after{position:absolute;right:-86px;bottom:-110px;width:220px;height:220px;border:1px solid #d4e4d3;border-radius:50%;box-shadow:0 0 0 18px #ffffff50,0 0 0 40px #ffffff35;content:"";pointer-events:none}
+.il-roles-guide-mark{display:grid;place-items:center;width:35px;height:35px;margin-bottom:18px;border:1px solid #ccdfcc;border-radius:11px;background:#fff;color:#337046;font-size:17px}
+.il-roles-guide h3{margin:0 0 22px;color:#214b32;font-family:Georgia,"Times New Roman",serif;font-size:28px;font-weight:500;line-height:1.08;letter-spacing:-.025em}
+.il-roles-guide-item{position:relative;z-index:1;display:flex;gap:11px;padding:14px 0;border-top:1px solid #dce7dc}.il-roles-guide-number{display:grid;place-items:center;flex:none;width:24px;height:24px;border:1px solid #cfe0d0;border-radius:8px;background:#fff;color:#38734a;font-size:10px;font-weight:800}
+.il-roles-guide-item strong{display:block;color:#244331;font-size:11px}.il-roles-guide-item p{margin:4px 0 0;color:#728076;font-size:10px;line-height:1.55}
+.il-roles-guide-foot{position:relative;z-index:1;display:flex;gap:8px;align-items:center;margin:auto 0 0;padding-top:19px;color:#64756a;font-size:10px;line-height:1.45}.il-roles-guide-foot span{color:#33714a;font-size:16px}
+.il-roles-current{padding:23px 25px}.il-roles-current-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.il-roles-count{padding:6px 10px;border:1px solid #e2e9e3;border-radius:999px;background:#fafcf9;color:#68766c;font-size:10px;font-weight:700}
+.il-roles-roster{display:grid}.il-roles-person{display:grid;grid-template-columns:auto minmax(150px,1.1fr) minmax(130px,1fr) auto auto;align-items:center;gap:13px;min-width:0;padding:13px 0;border-top:1px solid #edf1ed}
+.il-roles-avatar-small{width:34px;height:34px;font-size:12px}.il-roles-person-main{display:grid;gap:3px;min-width:0}.il-roles-person-main strong{overflow:hidden;color:#2a3e31;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.il-roles-person-main span{color:#768279;font-size:10px}
+.il-roles-scope{display:grid;gap:3px;min-width:0}.il-roles-scope small{color:#929b94;font-size:8px;font-weight:800;letter-spacing:.12em}.il-roles-scope span{overflow:hidden;color:#4f6255;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.il-roles-status{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;background:#f2f3f2;color:#747e76;font-size:9px;font-weight:700;white-space:nowrap}.il-roles-status:before{width:5px;height:5px;border-radius:50%;background:#9ca59e;content:""}.il-roles-status.is-active{background:#edf6ee;color:#347044}.il-roles-status.is-active:before{background:#52a268}
+.il-roles-row-no{color:#c1c9c2;font-size:9px;font-variant-numeric:tabular-nums}.il-roles-empty{display:grid;justify-items:center;gap:7px;padding:35px 14px;border-top:1px solid #edf1ed;text-align:center}.il-roles-empty>span{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#eef5ef;color:#48805a;font-size:20px}.il-roles-empty strong{color:#2c4735;font-size:13px}.il-roles-empty p{margin:0;color:#7b867e;font-size:11px}
+@media(max-width:900px){.il-roles-hero{padding:29px 30px}.il-roles-hero-art{margin-right:0}.il-roles-layout{grid-template-columns:minmax(0,1fr) 280px}.il-roles-person{grid-template-columns:auto minmax(120px,1fr) minmax(110px,1fr) auto}.il-roles-row-no{display:none}}
+@media(max-width:720px){.ap-shell .il-roles-page{padding:0}.il-roles-hero{min-height:0;padding:25px 22px;border-radius:18px}.il-roles-hero-art{position:absolute;right:-24px;bottom:-17px;width:126px;height:115px;opacity:.55}.il-roles-hero-glyph{width:51px;height:51px;font-size:28px}.il-roles-orbit{width:100px;height:100px}.il-roles-orbit-b{width:75px;height:115px}.il-roles-art-caption{display:none}.il-roles-hero-copy{max-width:78%}.il-roles-hero h2{font-size:39px}.il-roles-hero-copy>p:last-child{font-size:12px}.il-roles-stats{grid-template-columns:1fr;gap:8px;margin-bottom:13px}.il-roles-stats article{padding:11px 14px}.il-roles-stats strong{font-size:19px}.il-roles-layout{grid-template-columns:1fr;gap:12px}.il-roles-card{padding:20px 17px}.il-roles-guide{padding:22px 19px}.il-roles-guide h3{font-size:25px;margin-bottom:12px}.il-roles-guide-foot{margin-top:12px}.il-roles-current{padding:19px 16px}.il-roles-person{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}.il-roles-person-main{grid-column:2}.il-roles-scope{grid-column:2}.il-roles-status{grid-column:3;grid-row:1}.il-roles-selected{flex-wrap:wrap}.il-roles-selected em{margin-left:51px}}
 @media (max-width:420px){
  .ap-shell .ap-pe-identity{gap:12px}
  .ap-shell .ap-pe-identity{flex-basis:100%}
