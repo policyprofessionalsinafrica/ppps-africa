@@ -1,4 +1,5 @@
 'use client';
+import {challengeWindowState,dateLabel} from '../innovation-challenges/utils';
 import {TablerIcon} from '../tabler-icon';
 import {RichTextEditor} from './rich-text-editor';
 import {useActionState,useEffect,useState,useTransition} from 'react';
@@ -127,12 +128,31 @@ export function NominationsLive({rows}:{rows:NominationRow[]}){
 const dmy=(v:string)=>{const x=new Date(v+'T00:00:00Z');return x.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'][x.getUTCMonth()]+' '+x.getUTCFullYear();};
 export function CohortsLive({rows}:{rows:CohortRow[]}){
  const router=useRouter();const [open,setOpen]=useState(false);const [busy,start]=useTransition();
- const [r,act,pending]=useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await cohortAction(p,f);if(x.ok){setOpen(false);router.refresh();}return x;},null);
+ const [query,setQuery]=useState('');
+ const [filter,setFilter]=useState('all');
+ const results=rows.filter(c=>(filter==='all'||filter===c.status)&&[c.name,c.theme].some(v=>v?.toLowerCase().includes(query.trim().toLowerCase())));
  const flip=(c:CohortRow)=>start(async()=>{const f=new FormData();f.set('op','status');f.set('id',c.id);f.set('to',c.status==='active'?'closed':'active');const x=await cohortAction(null,f);if(x.ok)router.refresh();else window.alert(x.message);});
- return <div className="ppsk-page il-cohorts-page"><header className="ppsk-head"><p className="ap-label">INNOVATION LAB / CHALLENGES</p><h2>Cohorts &amp; challenges</h2><p className="ap-muted">Set application rules, track stages, and manage each challenge from one place.</p></header>
-  <div className="il-cohort-toolbar"><span>{rows.length} {rows.length===1?'challenge':'challenges'} in your workspace</span><button type="button" className="ap-primary" onClick={()=>setOpen(!open)}>{open?'Close form':'＋ Create challenge'}</button></div>
+ return <div className="ppsk-page pa-desk">
+  <header className="pa-cover"><div><small>Innovation Lab</small><h2>Cohorts &amp; challenges</h2><p>Manage application dates, fees and judging stages.</p></div><Link href="/innovation" target="_blank">View public page ↗</Link></header>
+  <div className="pa-tools">
+   <input type="search" aria-label="Search challenges" placeholder="Search by challenge or theme" value={query} onChange={e=>setQuery(e.target.value)}/>
+   <select aria-label="Challenge status" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All statuses ({rows.length})</option>{['active','draft','closed','archived'].map(t=><option key={t} value={t}>{t[0].toUpperCase()+t.slice(1)} ({rows.filter(c=>c.status===t).length})</option>)}</select>
+   <button type="button" className="ap-primary" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Close form':'+ Create challenge'}</button>
+  </div>
   {open&&<InnovationChallengeForm create onSaved={()=>setOpen(false)}/>}
-  {rows.length?<div className="ap-invoice-table-wrap il-cohort-table-wrap"><table className="ap-invoice-table il-cohort-table"><thead><tr><th>Challenge</th><th>Created</th><th>State</th><th>Current stage</th><th>Judges / stage</th><th>Actions</th></tr></thead><tbody>{rows.map(c=><tr key={c.id}><td><strong>{c.name}</strong><small>{c.theme||'Innovation challenge'}</small></td><td>{dmy(c.created_on)}</td><td><span className={'il-state il-state-'+c.status.toLowerCase()}>{c.status}</span></td><td><span className="il-stage">{c.stage}</span></td><td>{c.slots_per_stage}</td><td className="il-cohort-actions"><Link prefetch={false} className="ap-primary il-manage-link" href={'/admin/innovation/cohorts/'+encodeURIComponent(c.id)}>Manage challenge <span aria-hidden="true">→</span></Link><button type="button" className="ap-secondary" disabled={busy} onClick={()=>flip(c)}>{c.status==='active'?'Close':'Reopen'}</button></td></tr>)}</tbody></table></div>:<div className="ap-empty il-empty" role="status"><div className="il-empty-mark" aria-hidden="true">✳</div><h3>No challenges yet</h3><p>Create your first cohort to open applications and configure its evaluation stages.</p><button type="button" className="ap-primary" onClick={()=>setOpen(true)}>Create your first challenge</button></div>}</div>;
+  {results.map(c=>{
+   const windowState=challengeWindowState(c);
+   const dates=windowState==='upcoming'?'Opens '+dateLabel(c.opens_at):c.closes_at?'Deadline '+dateLabel(c.closes_at):'No deadline set';
+   return <article key={c.id} className="pa-record">
+    <div><span className={'pa-badge '+c.status}>{c.status}</span><h3>{c.name}</h3><p>{c.theme}</p></div>
+    <dl><div><dt>Applications</dt><dd>{windowState==='upcoming'?'Scheduled':windowState}</dd><small>{dates}</small></div><div><dt>Review stage</dt><dd>{c.stage||'Not set'}</dd><small>{c.slots_per_stage} judges per stage</small></div></dl>
+    <footer><span>Created {dmy(c.created_on)}</span>
+    {['closed','active'].includes(c.status)&&<button type="button" className="ap-secondary" disabled={busy} onClick={()=>{if(window.confirm((c.status==='active'?'Close ':'Reopen and publish ')+c.name+'?'))flip(c)}}>{c.status==='active'?'Close':'Reopen'}</button>}
+    <Link prefetch={false} className="ap-primary" href={'/admin/innovation/cohorts/'+encodeURIComponent(c.id)}>Manage challenge →</Link></footer>
+   </article>
+  })}
+  {!results.length&&<div className="ap-empty" role="status">{rows.length?'No matching challenges. Try a different name or status.':'Create your first challenge to get started.'}</div>}
+ </div>;
 }
 export function BookingsLive({rows,titles}:{rows:BookingRow[];titles:string[]}){
  const router=useRouter();const [open,setOpen]=useState(false);
@@ -157,23 +177,25 @@ export function ConfigLive({cfg,events}:{cfg:ConferenceConfig;events:string[]}){
  const router=useRouter();
  const mk=()=>useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await conferenceConfigAction(p,f);if(x.ok)router.refresh();return x;},null);
  const [r1,a1,p1]=mk(),[r2,a2,p2]=mk(),[r3,a3,p3]=mk(),[r4,a4,p4]=mk();
- return <div className="ppsk-page"><header className="ppsk-head"><h2>Configuration</h2><p className="ap-muted">Global settings for this conference cycle. Changes take effect immediately.</p></header>
-  <form action={a1} className="ppsk-form"><input type="hidden" name="section" value="identity"/>
+ return <div className="ppsk-page pa-desk pa-settings">
+ <header className="pa-cover"><div><small>Conference</small><h2>Configuration</h2><p>Save each section separately.</p></div><Link target="_blank" href="/conference/2027/call-for-papers">View call for papers ↗</Link></header>
+ <nav aria-label="Configuration sections" className="pa-links"><a href="#settings-2">Submissions</a><a href="#settings-0">Conference details</a><a href="#settings-3">Review settings</a><a href="#settings-1">Concept note</a></nav>
+<form action={a3} className="ppsk-form" id="settings-2" onReset={e=>e.preventDefault()}><div><h3>Submission window</h3><p>Dates and times use East Africa Time (UTC+3). Leave a date blank to remove that limit.</p></div><input type="hidden" name="section" value="submissions"/>
+   <label className="ppsk-check"><input type="checkbox" name="accept" defaultChecked={String(cfg.accept)==='true'}/> Accept submissions</label>
+   <label>{lbl('OPENS AT')}<input name="opens_at" type="datetime-local" defaultValue={cfg.opens_at}/></label>
+   <label>{lbl('SUBMISSION DEADLINE')}<input name="deadline" type="datetime-local" defaultValue={cfg.deadline}/></label>
+   <p className="ap-label">Submission fee</p><label>{lbl('KES')}<input name="fee_kes" defaultValue={cfg.fee_kes}/></label><label>{lbl('USD')}<input name="fee_usd" defaultValue={cfg.fee_usd}/></label>
+   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p3}>{p3?'Saving…':'Save changes'}</button></div><Msg r={r3}/></form>
+<form action={a1} className="ppsk-form" id="settings-0" onReset={e=>e.preventDefault()}><div><h3>Conference details</h3><p>Set the name, venue and dates for this conference.</p></div><input type="hidden" name="section" value="identity"/>
    <label>{lbl('CONFERENCE NAME')}<input name="name" defaultValue={cfg.name}/></label><label>{lbl('THEME')}<input name="theme" defaultValue={cfg.theme}/></label><label>{lbl('VENUE')}<input name="venue" defaultValue={cfg.venue}/></label>
    <label>{lbl('START DATE')}<input name="start" type="date" defaultValue={cfg.start}/></label><label>{lbl('END DATE')}<input name="end" type="date" defaultValue={cfg.end}/></label>
-   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p1}>Save Identity</button></div><Msg r={r1}/></form>
-  <form action={a2} className="ppsk-form"><input type="hidden" name="section" value="content"/><p className="ap-label">CONCEPT NOTE</p><p className="ap-muted">Displayed summary on the public conference page.</p>
-   <textarea name="concept" rows={16} defaultValue={cfg.concept??defaultConcept}/><div className="ppsk-form-actions"><button className="ap-primary" disabled={p2}>Save Content</button></div><Msg r={r2}/></form>
-  <form action={a3} className="ppsk-form"><input type="hidden" name="section" value="submissions"/><p className="ap-label">SUBMISSIONS</p><p className="ap-muted">Controls the public submission window and fee requirements.</p>
-   <label>{lbl('OPENS AT')}<input name="opens_at" type="datetime-local" defaultValue={cfg.opens_at}/><small className="ap-muted">Submissions will not be accepted before this time. The “Accept submissions” toggle must also be on.</small></label>
-   <label className="ppsk-check"><input type="checkbox" name="accept" defaultChecked={cfg.accept}/> Accept submissions</label><small className="ap-muted">The public form and submission endpoint both enforce the opening date, toggle and deadline.</small>
-   <label>{lbl('SUBMISSION DEADLINE')}<input name="deadline" type="datetime-local" defaultValue={cfg.deadline}/><small className="ap-muted">Submissions close at this time. Leave blank for no deadline.</small></label>
-   <p className="ap-label">REQUIRE REVIEW FEE</p><label>{lbl('KES')}<input name="fee_kes" defaultValue={cfg.fee_kes}/></label><label>{lbl('USD')}<input name="fee_usd" defaultValue={cfg.fee_usd}/></label>
-   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p3}>Save Submissions</button></div><Msg r={r3}/></form>
-  <form action={a4} className="ppsk-form"><input type="hidden" name="section" value="review"/><p className="ap-label">REVIEW ROUNDS &amp; EVENT</p><p className="ap-muted">Set at the start of the review cycle. Rarely changed.</p>
+   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p1}>{p1?'Saving…':'Save changes'}</button></div><Msg r={r1}/></form>
+<form action={a4} className="ppsk-form" id="settings-3" onReset={e=>e.preventDefault()}><div><h3>Review settings</h3><p>Choose the review panel size and the associated event.</p></div><input type="hidden" name="section" value="review"/>
    <label>{lbl('REVIEWERS PER ROUND')}<input name="reviewers" type="number" min={1} max={20} defaultValue={cfg.reviewers}/></label>
-   <label>{lbl('LINKED EVENT')}<select name="linked_event" defaultValue={cfg.linked_event}><option value="">, No linked event, </option>{events.map((e,i)=><option key={i}>{e}</option>)}</select></label>
-   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p4}>Save Review &amp; Event</button></div><Msg r={r4}/></form></div>;
+   <label>{lbl('LINKED EVENT')}<select name="linked_event" defaultValue={cfg.linked_event}><option value="">No linked event</option>{cfg.linked_event&&!events.includes(cfg.linked_event)&&<option>{cfg.linked_event}</option>}{events.map((e,i)=><option key={i}>{e}</option>)}</select></label>
+   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p4}>{p4?'Saving…':'Save changes'}</button></div><Msg r={r4}/></form>
+<form action={a2} className="ppsk-form" id="settings-1" onReset={e=>e.preventDefault()}><div><h3>Concept note</h3><p>Edit the conference summary.</p></div><input type="hidden" name="section" value="content"/>
+   <textarea name="concept" aria-label="Concept note" rows={8} defaultValue={cfg.concept??defaultConcept}/><div className="ppsk-form-actions"><button className="ap-primary" disabled={p2}>{p2?'Saving…':'Save changes'}</button></div><Msg r={r2}/></form></div>;
 }
 
 const cfg:Record<string,{title:string;eyebrow:string;intro?:string;add:string;empty:string;warn?:string}>={
@@ -213,16 +235,16 @@ export function OrdersLive({rows,events}:{rows:OrderRow[];events:string[]}){
 }
 
 export function ReviewersLive({kind,rows}:{kind:'reviewer'|'judge';rows:ReviewerRow[]}){
- const router=useRouter();const [open,setOpen]=useState(false);const [tab,setTab]=useState('Pending');const [busy,start]=useTransition();
- const mine=rows.filter(x=>x.kind===kind);const tabs=['Pending','Approved','Rejected','All'];const n=(t:string)=>t==='All'?mine.length:mine.filter(x=>x.status===t.toLowerCase()).length;const shown=mine.filter(x=>tab==='All'||x.status===tab.toLowerCase());
+ const router=useRouter();const [open,setOpen]=useState(false);const [tab,setTab]=useState('All');const [query,setQuery]=useState('');const [busy,start]=useTransition();
+ const mine=rows.filter(x=>x.kind===kind);const tabs=['Pending','Approved','Rejected','All'];const n=(t:string)=>t==='All'?mine.length:mine.filter(x=>x.status===t.toLowerCase()).length;const shown=mine.filter(x=>(tab==='All'||x.status===tab.toLowerCase())&&[x.name,x.email,x.profile?.focus,x.profile?.affiliation].some(v=>v?.toLowerCase().includes(query.trim().toLowerCase())));
  const [r,act,pending]=useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await reviewerAction(p,f);if(x.ok){setOpen(false);router.refresh();}return x;},null);
  const set=(id:string,to:string)=>start(async()=>{const f=new FormData();f.set('op','set');f.set('id',id);f.set('to',to);const x=await reviewerAction(null,f);if(x.ok)router.refresh();else window.alert(x.message);});
  const j=kind==='judge';
- return <div className="ppsk-page"><header className="ppsk-head"><h2>{j?'Judge Applications':'Reviewer Applications'}</h2><p className="ap-muted">{j?'Approve judges before they can be assigned to evaluate innovations.':'Approve reviewers before they can be assigned to submissions.'}</p></header>
+ return <div className="ppsk-page pa-desk pa-people"><header className="pa-cover"><div><small>{j?'Innovation Lab':'Conference'}</small><h2>{j?'Judge Applications':'Reviewer Applications'}</h2><p className="ap-muted">{j?'Approve judges before they can be assigned to evaluate innovations.':'Approve reviewers before they can be assigned to submissions.'}</p></div><button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Close form':j?'+ Add judge':'+ Add reviewer'}</button></header>
   <div className="ap-filters">{tabs.map(t=><button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t.toUpperCase()} <span className="ppsk-count">{n(t)}</span></button>)}</div>
-  <button type="button" className="ap-secondary" onClick={()=>setOpen(!open)}>+ Add {j?'judge':'reviewer'}</button>
+  <div className="pa-tools"><input type="search" placeholder="Search name, email or expertise" aria-label="Search applications" value={query} onChange={e=>setQuery(e.target.value)}/><span>{shown.length} of {mine.length} applications</span></div>
   {open&&<form action={act} className="ppsk-form"><input type="hidden" name="kind" value={kind}/><label>{lbl('Name',true)}<input name="name" required/></label><label>{lbl('Email',true)}<input name="email" type="email" required/></label><label className="ppsk-check"><input type="checkbox" name="approved"/> Approve immediately</label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Add</button></div><Msg r={r}/></form>}
-  {shown.length?<div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>NAME</th><th>EMAIL</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{shown.map(x=><tr key={x.id}><td><strong>{x.name}</strong>{x.profile?.affiliation&&<><br/><small>{x.profile.affiliation}</small></>}{x.profile?.focus&&<><br/><small>{x.profile.focus}</small></>}{x.profile?.categories?.length?<><br/><small className="ap-muted">{x.profile.categories.join(' · ')}</small></>:null}{x.profile?.role&&<><br/><small>{x.profile.role}</small></>}{x.profile?.cv_url&&<><br/><a href={x.profile.cv_url} target="_blank" rel="noopener noreferrer">View CV / Profile →</a></>}{x.profile?.years!==undefined&&<><br/><small>{x.profile.years} yrs exp.</small></>}{x.profile?.max_per_round!==undefined&&<><br/><small>Max {x.profile.max_per_round}/round</small></>}</td><td>{x.email}</td><td>{x.status.toUpperCase()}{j&&x.status==='approved'&&<><br/><small>{x.auth_user_id?'LOGIN LINKED':'LOGIN NOT LINKED'}</small></>}</td><td>{x.status!=='approved'&&<button type="button" className="ap-secondary" disabled={busy} onClick={()=>set(x.id,'approved')}>Approve</button>} {j&&x.status==='approved'&&!x.auth_user_id&&<button type="button" className="ap-secondary" disabled={busy} onClick={()=>start(async()=>{const r=await linkInnovationJudgeAccount(x.id);if(r.ok)router.refresh();else window.alert(r.message);})}>Link account</button>} {x.status!=='rejected'&&<button type="button" className="ap-secondary" disabled={busy} onClick={()=>{if(window.confirm('Reject '+x.name+'?'))set(x.id,'rejected');}}>Reject</button>}</td></tr>)}</tbody></table></div>:<div className="ap-empty" role="status"><h3>No {tab.toLowerCase()==='all'?'':tab.toLowerCase()+' '}applications.</h3></div>}</div>;
+  {shown.length?<div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>NAME</th><th>EMAIL</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{shown.map(x=><tr key={x.id}><td><strong>{x.name}</strong>{x.profile?.affiliation&&<><br/><small>{x.profile.affiliation}</small></>}{x.profile?.focus&&<><br/><small>{x.profile.focus}</small></>}{x.profile?.categories?.length?<><br/><small className="ap-muted">{x.profile.categories.join(' · ')}</small></>:null}{x.profile?.role&&<><br/><small>{x.profile.role}</small></>}{x.profile?.cv_url&&<><br/><a href={x.profile.cv_url} target="_blank" rel="noopener noreferrer">View CV / Profile →</a></>}{x.profile?.years!==undefined&&<><br/><small>{x.profile.years} yrs exp.</small></>}{x.profile?.max_per_round!==undefined&&<><br/><small>Max {x.profile.max_per_round}/round</small></>}</td><td>{x.email}</td><td><span className={'pa-badge '+x.status}>{x.status}</span>{j&&x.status==='approved'&&<><br/><small>{x.auth_user_id?'LOGIN LINKED':'LOGIN NOT LINKED'}</small></>}</td><td>{x.status!=='approved'&&<button type="button" className="ap-secondary" disabled={busy} onClick={()=>set(x.id,'approved')} >Approve</button>} {j&&x.status==='approved'&&!x.auth_user_id&&<button type="button" className="ap-secondary" disabled={busy} onClick={()=>start(async()=>{const r=await linkInnovationJudgeAccount(x.id);if(r.ok)router.refresh();else window.alert(r.message);})}>Link account</button>} {x.status!=='rejected'&&<button type="button" className="ap-secondary" disabled={busy} onClick={()=>{if(window.confirm('Reject '+x.name+'?'))set(x.id,'rejected');}}>Reject</button>}</td></tr>)}</tbody></table></div>:<div className="ap-empty" role="status"><h3>{query?'No matching applications.':<>No {tab.toLowerCase()==='all'?'':tab.toLowerCase()+' '}applications.</>}</h3></div>}</div>;
 }
 export function RoundsLive({rows,reviewers,submissions=[]}:{rows:RoundRow[];reviewers:ReviewerRow[];submissions?:{id:string;title:string}[]}){
  const router=useRouter();const [open,setOpen]=useState(false);const [busy,start]=useTransition();

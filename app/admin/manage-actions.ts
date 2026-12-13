@@ -139,7 +139,8 @@ export async function conferenceConfigAction(_s:SaveResult|null,f:FormData):Prom
  else if(section==='review'){const n=Number(text(f,'reviewers',3));if(!Number.isInteger(n)||n<1||n>20)return {ok:false,message:'Reviewers per round must be 1–20.'};Object.assign(patch,{reviewers:n,linked_event:text(f,'linked_event',250)});}
  else return {ok:false,message:'Invalid request.'};
  const cur=await adminRead(session,'ppps_conference_config','select=data&id=eq.1');
- const data={...(cur?.[0]?.data??{}),...patch};
+ if(!cur?.[0]?.data||typeof cur[0].data!=='object')return {ok:false,message:'Could not read current settings. Refresh and try again.'};
+ const data={...cur[0].data,...patch};
  return done(await adminWrite(session,'ppps_conference_config','POST','on_conflict=id',{id:1,data,updated_at:new Date().toISOString()},'resolution=merge-duplicates'),'Saved.');
 }
 
