@@ -119,7 +119,7 @@ export async function nominationAction(id:string,to:string):Promise<SaveResult>{
 export async function cohortAction(_s:SaveResult|null,f:FormData):Promise<SaveResult>{
  const session=await guard();if(!session)return {ok:false,message:'You are not authorized.'};
  const op=text(f,'op',10),id=text(f,'id',40);
- if(op==='status'){if(!uuid.test(id)||!['active','closed'].includes(text(f,'to',10)))return {ok:false,message:'Invalid request.'};return done(await adminWrite(session,'ppps_cohorts','PATCH','id=eq.'+id,{status:text(f,'to',10)}),'Cohort updated.');}
+ if(op==='status'){const to=text(f,'to',10);if(!uuid.test(id)||!['active','closed'].includes(to))return {ok:false,message:'Invalid request.'};const patch=to==='active'?{status:to,published_at:new Date().toISOString(),archived_at:null}:{status:to};return done(await adminWrite(session,'ppps_cohorts','PATCH','id=eq.'+id,patch),to==='active'?'Challenge reopened and published.':'Challenge closed.');}
  const name=text(f,'name',200),slots=Number(text(f,'slots',4)||3);
  if(!name||!Number.isInteger(slots)||slots<0)return {ok:false,message:'Enter a cohort name and slots per stage.'};
  return done(await adminWrite(session,'ppps_cohorts','POST','',{name,slots_per_stage:slots}),'Cohort created.');
