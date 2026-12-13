@@ -67,10 +67,13 @@ export async function saveInnovationAward(id:string,data:{decision:string;prize:
  refresh();return {ok:true,message:'Pitch and award details saved.'};
 }
 
-export async function grantInnovationRole(data:{email:string;role:string;cohort:string}):Promise<Result>{
+export async function grantInnovationRole(data:{memberId:string;role:string;cohort:string}):Promise<Result>{
  const s=await currentSession();if(!s?.admin)return {ok:false,message:'Only a Super Administrator can assign Innovation Lab roles.'};
- const email=clean(data.email,254).toLowerCase(),role=clean(data.role,40),cohort=clean(data.cohort,40);
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!['innovation_admin','challenge_coordinator'].includes(role)||(role==='innovation_admin'&&cohort)||(role==='challenge_coordinator'&&!uuid.test(cohort)))return {ok:false,message:'Enter a verified user email and the required cohort scope.'};
+ const memberId=clean(data.memberId,40),role=clean(data.role,40),cohort=clean(data.cohort,40);
+ if(!uuid.test(memberId)||!['innovation_admin','challenge_coordinator'].includes(role)||(role==='innovation_admin'&&cohort)||(role==='challenge_coordinator'&&!uuid.test(cohort)))return {ok:false,message:'Select a registered PPPSK member and the required role scope.'};
+ const member=await adminRead(s,'ppps_members','select=email,owner_user_id,archived_at&source_record_id=eq.'+encodeURIComponent(memberId)+'&limit=1');
+ const email=String(member?.[0]?.email??'').trim().toLowerCase();
+ if(!member?.[0]?.owner_user_id||member[0].archived_at||!/^\S+@\S+\.\S+$/.test(email))return {ok:false,message:'That member does not have an active linked account. Select a registered member with a linked PPPSK login.'};
  const result=await callInnovationRpc(s,'ppps_admin_set_innovation_role',{p_email:email,p_role:role,p_cohort:cohort||null,p_enabled:true});refresh();return {ok:result===true,message:result===true?'Innovation role assigned. The user must sign in again to refresh access.':'Could not assign the role. Confirm the user has a verified PPPSK account and apply the pending Innovation migration.'};
 }
 
