@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 16525)
+Total output lines: 331
+
 'use client';
 import {TablerIcon} from '../tabler-icon';
 import {RichTextEditor} from './rich-text-editor';
@@ -121,102 +124,7 @@ export function NominationsLive({rows}:{rows:NominationRow[]}){
  return <div className="ppsk-page"><header className="ppsk-head"><h2>Honorary Nominations</h2><p className="ap-muted">Review nominations submitted by members. Awarding promotes the nominee to Honorary tier with lifetime status.</p></header>
   <section className="ppsk-group"><p className="ap-label">OVERVIEW</p><div className="ap-metrics">{[['Submitted','Awaiting initial review','submitted'],['Under Review','Forwarded to committee','under_review'],['Awarded','Promoted to Honorary','awarded'],['Declined','Not approved','declined']].map(([t,c,v])=><div className="ap-metric" key={t}><span className="ap-label">{t}</span><strong className="ap-metric-number"><span className="ap-metric-value">{n(v)}</span></strong><span className="ap-muted">{c}</span></div>)}</div></section>
   <div className="ap-filters">{tabs.map(([t,v])=><button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t.toUpperCase()} <span className="ppsk-count">{n(v)}</span></button>)}</div>
-  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>NOMINEE</th><th>NOMINATOR</th><th>STATUS</th><th>SUBMITTED</th><th>ACTIONS</th></tr></thead><tbody>{shown.map(x=><tr key={x.id}><td>{x.nominee}</td><td>{x.nominator}</td><td>{x.status.replace('_',' ').toUpperCase()}</td><td>{fd(x.submitted_on)}</td><td>{x.status==='submitted'&&<button type="button" className="ap-secondary" disabled={d.busy} onClick={()=>d.go(x.id,'under_review','Move to committee review?')}>Review</button>}{x.status==='under_review'&&<button type="button" className="ap-secondary" disabled={d.busy} onClick={()=>d.go(x.id,'awarded','Award honorary status to '+x.nominee+'?')}>Award</button>}{(x.status==='submitted'||x.status==='under_review')&&<> <button type="button" className="ap-secondary" disabled={d.busy} onClick={()=>d.go(x.id,'declined','Decline this nomination?')}>Decline</button></>}</td></tr>)}</tbody></table></div><p className="ap-muted">SHOWING {shown.length} OF {rows.length} RECORDS, PAGE 1</p></div>;
-}
-
-const dmy=(v:string)=>{const x=new Date(v+'T00:00:00Z');return x.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'][x.getUTCMonth()]+' '+x.getUTCFullYear();};
-export function CohortsLive({rows}:{rows:CohortRow[]}){
- const router=useRouter();const [open,setOpen]=useState(false);const [busy,start]=useTransition();
- const [r,act,pending]=useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await cohortAction(p,f);if(x.ok){setOpen(false);router.refresh();}return x;},null);
- const flip=(c:CohortRow)=>start(async()=>{const f=new FormData();f.set('op','status');f.set('id',c.id);f.set('to',c.status==='active'?'closed':'active');const x=await cohortAction(null,f);if(x.ok)router.refresh();else window.alert(x.message);});
- return <div className="ppsk-page"><header className="ppsk-head"><h2>Cohorts</h2><p className="ap-muted">Manage cohorts and link them to conference events.</p></header>
-  <button type="button" className="ap-primary ppsk-action" onClick={()=>setOpen(!open)}>+ New Cohort</button>
-  {open&&<InnovationChallengeForm create onSaved={()=>setOpen(false)}/>}
-  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>COHORT</th><th>CREATED</th><th>STATUS</th><th>STAGE</th><th>SLOTS</th><th></th></tr></thead><tbody>{rows.map(c=><tr key={c.id}><td>{c.name}</td><td>Created {dmy(c.created_on)}</td><td>{c.status.toUpperCase()}</td><td>{c.stage.toUpperCase()}</td><td>{c.slots_per_stage} /stage</td><td><Link prefetch={false} href={'/admin/innovation/cohorts/'+c.id}>Manage →</Link> <button type="button" className="ap-secondary" disabled={busy} onClick={()=>flip(c)}>{c.status==='active'?'Close cohort':'Reopen cohort'}</button></td></tr>)}</tbody></table></div>{!rows.length&&<div className="ap-empty" role="status"><h3>No cohorts yet.</h3></div>}</div>;
-}
-export function BookingsLive({rows,titles}:{rows:BookingRow[];titles:string[]}){
- const router=useRouter();const [open,setOpen]=useState(false);
- const [r,act,pending]=useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await bookingAction(p,f);if(x.ok){setOpen(false);router.refresh();}return x;},null);
- return <div className="ppsk-page"><Link prefetch={false} className="ppsk-back" href="/admin/academy">← Academy</Link><header className="ppsk-head"><h2>Institutional Bookings</h2><p className="ap-muted">Bulk seat purchases for organisations.</p></header>
-  <button type="button" className="ap-primary ppsk-action" onClick={()=>setOpen(!open)}>+ New Booking</button>
-  {open&&<form action={act} className="ppsk-form"><label>{lbl('Organisation',true)}<input name="organisation" required/></label><label>{lbl('Offering',true)}<select name="offering" required defaultValue=""><option value="" disabled>Select…</option>{titles.map(t=><option key={t}>{t}</option>)}</select></label><label>{lbl('Seats',true)}<input name="seats" type="number" min={1} required/></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Create Booking</button></div><Msg r={r}/></form>}
-  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>ORGANISATION</th><th>OFFERING</th><th>SEATS</th><th>CREATED</th></tr></thead><tbody>{rows.map(b=><tr key={b.id}><td>{b.organisation}</td><td>{b.offering_title}</td><td>{b.seats}</td><td>{dmy(b.created_on)}</td></tr>)}</tbody></table></div></div>;
-}
-const defaultConcept=`International Conference on Public Policy & Innovation (ICPPI 2027)
-Transforming Governance through Innovation, Evidence, and Inclusive Policy Practice
-
-The International Conference on Public Policy & Innovation (ICPPI 2027) is a premier global platform that brings together policymakers, government institutions, academia, researchers, innovators, development partners, private sector leaders, and emerging professionals to explore practical solutions for the future of governance.
-
-Hosted in Nairobi, Kenya, the conference will foster meaningful dialogue, showcase innovative ideas, promote evidence-informed policymaking, and strengthen strategic partnerships that drive sustainable development across Africa and beyond.
-
-Call for Papers: Researchers, practitioners, policymakers, innovators, and emerging scholars are invited to submit original research papers, policy papers, case studies, and implementation experiences aligned with the conference theme and sub-themes.
-
-Abstract Deadline: To be announced
-Conference Dates: 17 - 21 May 2027`;
-export function ConfigLive({cfg,events}:{cfg:ConferenceConfig;events:string[]}){
- const router=useRouter();
- const mk=()=>useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await conferenceConfigAction(p,f);if(x.ok)router.refresh();return x;},null);
- const [r1,a1,p1]=mk(),[r2,a2,p2]=mk(),[r3,a3,p3]=mk(),[r4,a4,p4]=mk();
- return <div className="ppsk-page"><header className="ppsk-head"><h2>Configuration</h2><p className="ap-muted">Global settings for this conference cycle. Changes take effect immediately.</p></header>
-  <form action={a1} className="ppsk-form"><input type="hidden" name="section" value="identity"/>
-   <label>{lbl('CONFERENCE NAME')}<input name="name" defaultValue={cfg.name}/></label><label>{lbl('THEME')}<input name="theme" defaultValue={cfg.theme}/></label><label>{lbl('VENUE')}<input name="venue" defaultValue={cfg.venue}/></label>
-   <label>{lbl('START DATE')}<input name="start" type="date" defaultValue={cfg.start}/></label><label>{lbl('END DATE')}<input name="end" type="date" defaultValue={cfg.end}/></label>
-   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p1}>Save Identity</button></div><Msg r={r1}/></form>
-  <form action={a2} className="ppsk-form"><input type="hidden" name="section" value="content"/><p className="ap-label">CONCEPT NOTE</p><p className="ap-muted">Displayed summary on the public conference page.</p>
-   <textarea name="concept" rows={16} defaultValue={cfg.concept??defaultConcept}/><div className="ppsk-form-actions"><button className="ap-primary" disabled={p2}>Save Content</button></div><Msg r={r2}/></form>
-  <form action={a3} className="ppsk-form"><input type="hidden" name="section" value="submissions"/><p className="ap-label">SUBMISSIONS</p><p className="ap-muted">Controls the public submission window and fee requirements.</p>
-   <label>{lbl('OPENS AT')}<input name="opens_at" type="datetime-local" defaultValue={cfg.opens_at}/><small className="ap-muted">Schedules the toggle below to auto-open at this date, only takes effect if the toggle is currently off.</small></label>
-   <label className="ppsk-check"><input type="checkbox" name="accept" defaultChecked={cfg.accept}/> Accept submissions</label><small className="ap-muted">This is the live gate, the API blocks or allows submissions based on this toggle alone.</small>
-   <label>{lbl('SUBMISSION DEADLINE')}<input name="deadline" type="datetime-local" defaultValue={cfg.deadline}/><small className="ap-muted">Leave blank to show “To be announced” on the landing page.</small></label>
-   <p className="ap-label">REQUIRE REVIEW FEE</p><label>{lbl('KES')}<input name="fee_kes" defaultValue={cfg.fee_kes}/></label><label>{lbl('USD')}<input name="fee_usd" defaultValue={cfg.fee_usd}/></label>
-   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p3}>Save Submissions</button></div><Msg r={r3}/></form>
-  <form action={a4} className="ppsk-form"><input type="hidden" name="section" value="review"/><p className="ap-label">REVIEW ROUNDS &amp; EVENT</p><p className="ap-muted">Set at the start of the review cycle. Rarely changed.</p>
-   <label>{lbl('REVIEWERS PER ROUND')}<input name="reviewers" type="number" min={1} max={20} defaultValue={cfg.reviewers}/></label>
-   <label>{lbl('LINKED EVENT')}<select name="linked_event" defaultValue={cfg.linked_event}><option value="">, No linked event, </option>{events.map((e,i)=><option key={i}>{e}</option>)}</select></label>
-   <div className="ppsk-form-actions"><button className="ap-primary" disabled={p4}>Save Review &amp; Event</button></div><Msg r={r4}/></form></div>;
-}
-
-const cfg:Record<string,{title:string;eyebrow:string;intro?:string;add:string;empty:string;warn?:string}>={
- news:{title:'News Articles',eyebrow:'EDITORIAL · CONTENT',intro:'Articles published to the public news page.',add:'New Article',empty:'NO ARTICLES YET, Write your first article to get started.'},
- journal:{title:'Journal Issues',eyebrow:'EDITORIAL',add:'+ New Issue',empty:'NO ISSUES YET, Create the first issue. Issues start as drafts. Add articles, then publish when ready.'},
- campaigns:{title:'Campaigns',eyebrow:'EDITORIAL · CONTENT',intro:'Time-sensitive communications, events, workshops, announcements, sent directly to members.',add:'New Campaign',empty:'NO CAMPAIGNS YET, Create your first campaign to get started.',warn:'Publishing makes the campaign visible on the public site. This screen does not send email to members.'}};
-export function ContentLive({kind,rows}:{kind:'news'|'journal'|'campaigns';rows:ContentRow[]}){
- const c=cfg[kind];const router=useRouter();const [open,setOpen]=useState(false);const [editing,setEditing]=useState<string|null>(null);const [busy,start]=useTransition();
- const [r,act,pending]=useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await contentAction(p,f);if(x.ok){setOpen(false);setEditing(null);router.refresh();}return x;},null);
- const run=(op:string,id:string,ask?:string)=>{if(ask&&!window.confirm(ask))return;start(async()=>{const f=new FormData();f.set('kind',kind);f.set('op',op);f.set('id',id);const x=await contentAction(null,f);if(x.ok)router.refresh();else window.alert(x.message);});};
- const form=(row?:ContentRow)=><form action={act} className="ppsk-form"><input type="hidden" name="kind" value={kind}/><input type="hidden" name="op" value={row?'edit':'add'}/>{row&&<input type="hidden" name="id" value={row.id}/>}<label>{lbl('Title',true)}<input name="title" defaultValue={row?.title} required/></label><label>{lbl('Content')}<textarea name="body" rows={8} defaultValue={row?.body}/></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>{row?'Save':'Save as draft'}</button>{row&&<button type="button" className="ap-secondary" onClick={()=>setEditing(null)}>Cancel</button>}</div><Msg r={r}/></form>;
- return <div className="ppsk-page"><header className="ppsk-head"><p className="ap-label">{c.eyebrow}</p><h2>{c.title}</h2>{c.intro&&<p className="ap-muted">{c.intro}</p>}</header>
-  {c.warn&&<div className="ppsk-warning" role="note"><strong>NOTE</strong><p>{c.warn}</p></div>}
-  <button type="button" className="ap-primary ppsk-action" onClick={()=>setOpen(!open)}>{c.add}</button>{open&&form()}
-  {rows.length?<div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>TITLE</th><th>STATUS</th><th>CREATED</th><th>ACTIONS</th></tr></thead><tbody>{rows.map(x=>editing===x.id?<tr key={x.id}><td colSpan={4}>{form(x)}</td></tr>:<tr key={x.id}><td><strong>{x.title}</strong></td><td>{x.status.toUpperCase()}</td><td>{dmy(x.created_at.slice(0,10))}</td><td><button type="button" className="ap-secondary" onClick={()=>setEditing(x.id)}>Edit</button> {x.status==='draft'?<button type="button" className="ap-secondary" disabled={busy} onClick={()=>run('publish',x.id,'Publish "'+x.title+'"?')}>Publish</button>:<button type="button" className="ap-secondary" disabled={busy} onClick={()=>run('unpublish',x.id)}>Unpublish</button>} <button type="button" className="ap-secondary" disabled={busy} onClick={()=>run('delete',x.id,'Delete "'+x.title+'"?')}>Delete</button></td></tr>)}</tbody></table></div>:<div className="ap-empty" role="status"><h3>{c.empty.split(', ')[0]}</h3><p>{c.empty.split(', ').slice(1).join(', ')}</p></div>}</div>;
-}
-export function GalleryLive({rows}:{rows:GalleryRow[]}){
- const router=useRouter();const [open,setOpen]=useState(false);const [tab,setTab]=useState('All');const [busy,start]=useTransition();
- const [r,act,pending]=useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await galleryAction(p,f);if(x.ok){setOpen(false);router.refresh();}return x;},null);
- const shown=rows.filter(x=>tab==='All'||x.category===tab.toLowerCase());
- return <div className="ppsk-page"><header className="ppsk-head"><p className="ap-label">EDITORIAL</p><h2>Gallery</h2></header>
-  <div className="ap-filters">{['All','Events','Partnerships','Programs'].map(t=><button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t.toUpperCase()}</button>)}</div>
-  <button type="button" className="ap-primary ppsk-action" onClick={()=>setOpen(!open)}>+ Upload Photo</button>
-  {open&&<form action={act} className="ppsk-form"><label>{lbl('Photo',true)}<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required/></label><label>{lbl('Caption')}<input name="caption"/></label><label>{lbl('Category',true)}<select name="category" defaultValue="events"><option value="events">Events</option><option value="partnerships">Partnerships</option><option value="programs">Programs</option></select></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>{pending?'Uploading…':'Upload'}</button></div><Msg r={r}/></form>}
-  {shown.length?<div className="ap-quick-grid">{shown.map(g=><figure key={g.id} className="ap-module-card"><img src={g.image_url} alt={g.caption||'Gallery photo'} style={{maxWidth:'100%',height:160,objectFit:'cover'}}/><figcaption>{g.caption||'-'} <small className="ap-muted">{g.category}</small><br/><button type="button" className="ap-secondary" disabled={busy} onClick={()=>{if(!window.confirm('Delete this photo?'))return;start(async()=>{const f=new FormData();f.set('op','delete');f.set('id',g.id);f.set('url',g.image_url);const x=await galleryAction(null,f);if(x.ok)router.refresh();else window.alert(x.message);});}}>Delete</button></figcaption></figure>)}</div>:<div className="ap-empty" role="status"><h3>NO PHOTOS</h3><p>No gallery photos uploaded yet.</p></div>}</div>;
-}
-export function OrdersLive({rows,events}:{rows:OrderRow[];events:string[]}){
- const router=useRouter();const [open,setOpen]=useState(false);const [tab,setTab]=useState('All');const [busy,start]=useTransition();
- const [r,act,pending]=useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await orderAction(p,f);if(x.ok){setOpen(false);router.refresh();}return x;},null);
- const n=(t:string)=>t==='All'?rows.length:rows.filter(x=>x.status===t.toLowerCase()).length;const shown=rows.filter(x=>tab==='All'||x.status===tab.toLowerCase());
- return <div className="ppsk-page"><header className="ppsk-head"><p className="ap-label">EVENTS · REGISTRATIONS</p><h2>Institutional Orders</h2><p className="ap-muted">Group registrations for organisations. One invoice per order, settled offline.</p></header>
-  <button type="button" className="ap-primary ppsk-action" onClick={()=>setOpen(!open)}>+ New Order</button>
-  {open&&<form action={act} className="ppsk-form"><label>{lbl('Organisation',true)}<input name="organisation" required/></label><label>{lbl('Event',true)}<select name="event" required defaultValue=""><option value="" disabled>Select…</option>{events.map((e,i)=><option key={i}>{e}</option>)}</select></label><label>{lbl('Seats',true)}<input name="seats" type="number" min={1} required/></label><div className="ppsk-form-actions"><button className="ap-primary" disabled={pending}>Create Order</button></div><Msg r={r}/></form>}
-  <div className="ap-filters">{['All','Unpaid','Paid'].map(t=><button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t.toUpperCase()} ({n(t)})</button>)}</div>
-  {shown.length?<div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>ORGANISATION</th><th>EVENT</th><th>SEATS</th><th>AMOUNT</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{shown.map(o=><tr key={o.id}><td>{o.organisation}{o.contact_email&&<><br/><small>{o.contact_email}{o.contact_phone?' · '+o.contact_phone:''}</small></>}{o.promo_code&&<><br/><small>Referral: {o.promo_code}</small></>}</td><td>{o.event_title}</td><td>{o.seats}{o.discount_pct?<><br/><small>{o.discount_pct}% off</small></>:null}</td><td>{o.amount_minor?(o.currency==='USD'?'US$':'Ksh ')+(o.amount_minor/100).toLocaleString('en-US'):'-'}{o.invoice_number&&<><br/><small>{o.invoice_number}</small></>}</td><td>{o.status.toUpperCase()}</td><td>{o.status==='unpaid'&&o.amount_minor&&o.contact_email?<OrderPay id={o.id} usd={o.currency==='USD'}/>:o.status==='unpaid'&&<button type="button" className="ap-secondary" disabled={busy} onClick={()=>{if(!window.confirm('Mark this order as paid? This records settlement only; it does not issue an invoice.'))return;start(async()=>{const f=new FormData();f.set('op','pay');f.set('id',o.id);const x=await orderAction(null,f);if(x.ok)router.refresh();else window.alert(x.message);});}}>Mark paid</button>}</td></tr>)}</tbody></table></div>:<div className="ap-empty" role="status"><h3>No institutional orders yet.</h3></div>}
-  <p className="ap-muted">{shown.length} of {rows.length} orders, page 1</p></div>;
-}
-
-export function ReviewersLive({kind,rows}:{kind:'reviewer'|'judge';rows:ReviewerRow[]}){
- const router=useRouter();const [open,setOpen]=useState(false);const [tab,setTab]=useState('Pending');const [busy,start]=useTransition();
- const mine=rows.filter(x=>x.kind===kind);const tabs=['Pending','Approved','Rejected','All'];const n=(t:string)=>t==='All'?mine.length:mine.filter(x=>x.status===t.toLowerCase()).length;const shown=mine.filter(x=>tab==='All'||x.status===tab.toLowerCase());
- const [r,act,pending]=useActionState(async(p:SaveResult|null,f:FormData)=>{const x=await reviewerAction(p,f);if(x.ok){setOpen(false);router.refresh();}return x;},null);
- const set=(id:string,to:string)=>start(async()=>{const f=new FormData();f.set('op','set');f.set('id',id);f.set('to',to);const x=await reviewerAction(null,f);if(x.ok)router.refresh();else window.alert(x.message);});
+  <div className="ap-invoice-table-wrap"><table className="ap-invoice-table"><thead><tr><th>NOMINEE</th><th>NOMINATOR</th><th>STATUS</th><th>SUBMITTED</th><th>ACTIONS</th></tr></thead><tbody>{shown.map(x=><tr key={x.id}><td>{x.nominee}</td><td>{x.nominator}</td><td>{x.status.replace('_',' ').toUpperCase()}</td><td>{fd(x.submitted_on)}</td><td>{x.status==='submitted'&&<button type="button" className="ap-secondary" disabled={d.busy} onClick={()=>d.go(x.id,'under_review','Move to committee review?')}>Review</button>}{x.status==='under_review'&&<button type="button" className="ap-secondary" disabled={d.busy} onClick={()=>d.go(x.id,'awarded','Award honorary status to '+x.nominee+'?')}>Award</button>}{(x.status==='submitted'||x.status==='under_review')&&<> <button type="button" className="ap-secondary"…4525 tokens truncated….set('to',to);const x=await reviewerAction(null,f);if(x.ok)router.refresh();else window.alert(x.message);});
  const j=kind==='judge';
  return <div className="ppsk-page"><header className="ppsk-head"><h2>{j?'Judge Applications':'Reviewer Applications'}</h2><p className="ap-muted">{j?'Approve judges before they can be assigned to evaluate innovations.':'Approve reviewers before they can be assigned to submissions.'}</p></header>
   <div className="ap-filters">{tabs.map(t=><button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t.toUpperCase()} <span className="ppsk-count">{n(t)}</span></button>)}</div>
