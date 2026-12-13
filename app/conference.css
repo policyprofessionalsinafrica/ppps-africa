@@ -5,3 +5,4 @@
 .conf-register-form select{width:100%;border:1px solid #cde4c8;border-radius:22px;padding:13px 15px;background:#fbfdfa;font:inherit;min-height:46px}
 .conf-register-form .conf-consent{display:flex;align-items:flex-start;gap:10px}.conf-register-form .conf-consent input{width:auto;min-height:0;margin-top:4px}
 .conf-register-form .conf-notice[role=alert]{background:#fff3f0;border-color:#e0a79a;color:#7a2a1a}
+.conf-state-pill{display:inline-flex;vertical-align:middle;align-items:center;margin-left:8px;padding:5px 10px;border-radius:999px;font:800 10px/1.2 Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase}.conf-state-pill.is-open{background:#e4f4e9;color:#17643d}.conf-state-pill.is-closed{background:#fff0dd;color:#895b12}.conf-state-pill.is-unavailable{background:#edf0ef;color:#68766d}
