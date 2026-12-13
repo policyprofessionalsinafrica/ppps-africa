@@ -31,7 +31,7 @@ export default async function SubmissionCall({kind}:{kind:'paper'|'innovation'})
     <div>
      <Link href="/conference" className="ic-back"><Icon name="arrow-left"/> ICPPI 2027 · Conference overview</Link>
      <h1>Call for <em>{paper?'Papers':'Innovations'}</em></h1>
-     <p>{paper?'Present your research, policy brief or case study to policymakers and practitioners from across Africa.':'Show how your prototype, policy tool or service can solve a public sector challenge in Africa.'}</p>
+     <p>{paper?'Present your research, policy brief or case study to policymakers and practitioners from across Africa.':'Have an innovative solution that addresses a public sector challenge in Africa? Showcase your prototype, policy tool, product or service and demonstrate how it can drive practical solutions and transform public service delivery across the continent.'}</p>
      <div className="ic-meta"><span><Icon name="calendar-event"/> {conference.dates}</span><span><Icon name="geo-alt"/> Nairobi, Kenya</span></div>
     </div>
     <section className="ic-dates" aria-label="Submission schedule">
