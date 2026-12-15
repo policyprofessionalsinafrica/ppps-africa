@@ -1,5 +1,5 @@
 'use server';
-import {currentSession,adminStorage,workflowRpc,memberHistory,paymentSubmissions,internalNotes,getRestoredRows,type StatusHistoryRow,type PaymentSubmission} from '../server/session';
+import {currentSession,adminStorage,workflowRpc,memberHistory,paymentSubmissions,internalNotes,getInvoice,getRestoredRows,type StatusHistoryRow,type PaymentSubmission} from '../server/session';
 import type {MemberRecord} from '../server/restored-types';
 import {emailAdmitted,emailActionRequired,emailRejected} from '../server/membership-emails';
 import {revalidatePath} from 'next/cache';
@@ -63,6 +63,15 @@ export async function rejectAction(member:string,reason:string):Promise<Workflow
 /** The ACKNOWLEDGE PAYMENT step from the member page: marks the membership invoice paid and notifies the applicant. */
 export async function acknowledgePaymentAction(member:string,invoice:string,method:string,reference:string):Promise<WorkflowResult>{
  const s=await currentSession();if(!s?.admin||!uuid.test(member))return {ok:false,message:'Not authorized.'};
+ if(!/^PPPSK-INV-[0-9]{4}-[0-9]+$/.test(invoice))return {ok:false,message:'Invalid invoice number.'};
+ const [row,members]=await Promise.all([getInvoice(s,invoice),getRestoredRows<MemberRecord>(s,'ppps_members','select=source_record_id,full_name,email,owner_user_id,archived_at&source_record_id=eq.'+member+'&limit=1')]);
+ const m=members?.[0];
+ if(!row||!m||m.archived_at||row.subject!=='membership')return {ok:false,message:'Could not verify the membership invoice for this applicant.'};
+ if(!row.owner_user_id||row.owner_user_id!==m.owner_user_id)return {ok:false,message:'Link this invoice to the correct applicant account before acknowledging payment.'};
+ if(row.status==='paid'&&row.receipt_number){refresh(member);revalidatePath('/account');return {ok:true,message:'Invoice already marked as PAID. Receipt: '+row.receipt_number+'. It is available in the member account under Invoices & receipts.'};}
+ if(row.status!=='issued'&&row.status!=='draft')return {ok:false,message:'This invoice cannot be marked paid in its current status.'};
  const r=await markInvoicesPaidAction([invoice],method,reference,true);refresh(member);
- return {ok:r.ok,message:r.ok?'Payment acknowledged. You can now admit this applicant.':r.message};
+ if(!r.ok)return r;
+ revalidatePath('/account');
+ return {ok:true,message:'Payment acknowledged. Invoice '+invoice+' successfully marked as PAID. '+r.message+' The member can view and download the paid invoice under Invoices & receipts in My Account. Admission remains a separate review decision.'};
 }
